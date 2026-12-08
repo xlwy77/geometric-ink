@@ -1,0 +1,91 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/paper_arena.gd" id="2"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Paper" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("2")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Sheet" type="PanelContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(488, 0)
+
+[node name="Margin" type="MarginContainer" parent="Center/Sheet"]
+layout_mode = 2
+theme_override_constants/margin_left = 34
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 30
+
+[node name="Modes" type="VBoxContainer" parent="Center/Sheet/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Sheet/Margin/Modes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "几何墨迹"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/Sheet/Margin/Modes"]
+layout_mode = 2
+text = "选择游戏模式"
+horizontal_alignment = 1
+
+[node name="Separator" type="HSeparator" parent="Center/Sheet/Margin/Modes"]
+layout_mode = 2
+
+[node name="FourWaves" type="Button" parent="Center/Sheet/Margin/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_neighbor_top = NodePath("../Sandbox")
+focus_neighbor_bottom = NodePath("../Sandbox")
+theme_override_font_sizes/font_size = 22
+text = "正式四波"
+
+[node name="FourWavesHint" type="Label" parent="Center/Sheet/Margin/Modes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "移动、躲避、捡墨，在波间自由作画。"
+horizontal_alignment = 1
+
+[node name="Sandbox" type="Button" parent="Center/Sheet/Margin/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_neighbor_top = NodePath("../FourWaves")
+focus_neighbor_bottom = NodePath("../FourWaves")
+theme_override_font_sizes/font_size = 22
+text = "试笔沙盒"
+
+[node name="SandboxHint" type="Label" parent="Center/Sheet/Margin/Modes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "随时画武器、摆木桩，没有固定波次。"
+horizontal_alignment = 1
+
+[node name="Notice" type="Label" parent="Center/Sheet/Margin/Modes"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1

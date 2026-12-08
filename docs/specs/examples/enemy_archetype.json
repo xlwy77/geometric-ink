@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "enemy.bulwark",
+  "name_key": "enemy.bulwark.name",
+  "description_key": "enemy.bulwark.description",
+  "tags": ["armored", "directional", "pursuer"],
+  "population_class": "regular",
+  "stats": {
+    "hp": 66.0,
+    "move_speed_px_s": 54.0,
+    "contact_damage": 13.0,
+    "body_radius_px": 17.0,
+    "hurt_radius_px": 18.0,
+    "knockback_received_scale": 1.0
+  },
+  "ai": {
+    "behavior_id": "ai.bulwark_chase",
+    "target_policy_id": "target.player",
+    "params": { "turn_rate_deg_s": 120.0 }
+  },
+  "resistances": {
+    "damage_multipliers": { "direct": 1.0, "area": 1.0, "contact": 1.0 },
+    "guard": {
+      "half_angle_deg": 63.0,
+      "multiplier": 0.34,
+      "affects": ["direct", "contact"]
+    }
+  },
+  "spawn": {
+    "threat_cost": 4,
+    "cap_per_arena": 14,
+    "placement_profile_id": "placement.bulwark_edge"
+  },
+  "drop_table_id": "drop.bulwark_basic",
+  "visual_profile_id": "visual.square_bulwark"
+}

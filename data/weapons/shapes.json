@@ -1,0 +1,97 @@
+[
+  {
+    "schema_version": 1,
+    "id": "stick",
+    "title": "长棍",
+    "summary": "朝最近的敌人挥出扇形横扫，打散贴近的怪群。",
+    "color": "#22262d",
+    "tier": 1,
+    "slot_weight": 1,
+    "required_strokes": 1,
+    "topology": {
+      "mode": "path", "closed": false,
+      "points": [[-1.0, 0.28], [1.0, -0.28]],
+      "strokes": [{ "type": "segment", "from": 0, "to": 1 }]
+    },
+    "upgrade_profile_id": "growth.mvp",
+    "combat": {
+      "behavior_id": "weapon.sweep_arc", "target_policy_id": "target.nearest_in_range", "damage_kind": "direct",
+      "damage": 25.0, "cooldown_s": 0.53, "reach_px": 92.0, "knockback_px_s": 155.0,
+      "params": { "arc_deg": 190.8, "max_hits": 96 }
+    }
+  },
+  {
+    "schema_version": 1,
+    "id": "triangle",
+    "title": "三角步枪",
+    "summary": "高速自动瞄准，发射沿直线穿透两个敌人的三角弹。",
+    "color": [0.1, 0.43, 0.4, 1],
+    "tier": 2,
+    "slot_weight": 1,
+    "required_strokes": 3,
+    "topology": {
+      "mode": "path", "closed": true,
+      "points": [[0, -1], [0.8660254037844386, 0.5], [-0.8660254037844386, 0.5]],
+      "strokes": [
+        { "type": "segment", "from": 0, "to": 1 }, { "type": "segment", "from": 1, "to": 2 },
+        { "type": "segment", "from": 2, "to": 0 }
+      ]
+    },
+    "upgrade_profile_id": "growth.mvp",
+    "combat": {
+      "behavior_id": "weapon.fire_projectile", "target_policy_id": "target.nearest_in_range", "damage_kind": "direct",
+      "damage": 15.0, "cooldown_s": 0.24, "reach_px": 550.0, "knockback_px_s": 36.0,
+      "params": { "speed_px_s": 830.0, "penetration": 2, "spread_deg": 0.0, "projectiles_per_fire": 1 }
+    }
+  },
+  {
+    "schema_version": 1,
+    "id": "square",
+    "title": "方形环盾",
+    "summary": "环绕自身旋转的重盾，挡住碰到盾面的敌方射线，并击退敌人。",
+    "color": [0.61, 0.32, 0.09, 1],
+    "tier": 2,
+    "slot_weight": 1,
+    "required_strokes": 4,
+    "topology": {
+      "mode": "path", "closed": true,
+      "points": [[0.7071067811865476, -0.7071067811865476], [0.7071067811865476, 0.7071067811865476], [-0.7071067811865476, 0.7071067811865476], [-0.7071067811865476, -0.7071067811865476]],
+      "strokes": [
+        { "type": "segment", "from": 0, "to": 1 }, { "type": "segment", "from": 1, "to": 2 },
+        { "type": "segment", "from": 2, "to": 3 }, { "type": "segment", "from": 3, "to": 0 }
+      ]
+    },
+    "upgrade_profile_id": "growth.mvp",
+    "combat": {
+      "behavior_id": "weapon.orbit_shield", "target_policy_id": "target.self", "damage_kind": "contact",
+      "damage": 23.0, "cooldown_s": 0.18, "reach_px": 25.0, "knockback_px_s": 185.0,
+      "params": { "orbit_radius_px": 48.0, "angular_speed_deg_s": 163.29297161228463, "intercepts_projectiles": true }
+    }
+  },
+  {
+    "schema_version": 1,
+    "id": "octagon",
+    "title": "八卦法阵",
+    "summary": "在脚下布下持续旋转的法阵，减速敌人并绕过方形壁垒的正面减伤。",
+    "color": [0.4, 0.28, 0.64, 1],
+    "tier": 2,
+    "slot_weight": 1,
+    "required_strokes": 8,
+    "topology": {
+      "mode": "path", "closed": true,
+      "points": [[0.3826834323650898, -0.9238795325112867], [0.9238795325112867, -0.3826834323650898], [0.9238795325112867, 0.3826834323650898], [0.3826834323650898, 0.9238795325112867], [-0.3826834323650898, 0.9238795325112867], [-0.9238795325112867, 0.3826834323650898], [-0.9238795325112867, -0.3826834323650898], [-0.3826834323650898, -0.9238795325112867]],
+      "strokes": [
+        { "type": "segment", "from": 0, "to": 1 }, { "type": "segment", "from": 1, "to": 2 },
+        { "type": "segment", "from": 2, "to": 3 }, { "type": "segment", "from": 3, "to": 4 },
+        { "type": "segment", "from": 4, "to": 5 }, { "type": "segment", "from": 5, "to": 6 },
+        { "type": "segment", "from": 6, "to": 7 }, { "type": "segment", "from": 7, "to": 0 }
+      ]
+    },
+    "upgrade_profile_id": "growth.mvp",
+    "combat": {
+      "behavior_id": "weapon.place_field", "target_policy_id": "target.self", "damage_kind": "area",
+      "damage": 14.0, "cooldown_s": 4.1, "reach_px": 118.0, "knockback_px_s": 20.0,
+      "params": { "duration_s": 3.25, "tick_s": 0.36, "slow_factor": 0.5, "slow_duration_s": 0.62 }
+    }
+  }
+]

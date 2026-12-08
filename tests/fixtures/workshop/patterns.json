@@ -1,0 +1,16 @@
+[
+  { "id": "tip", "points": [[0,0],[4,1],[4,3]], "edges": [[0,1],[1,2],[2,0]], "shape": "TRIANGLE", "form": "TIP_TRIANGLE", "rings": 1 },
+  { "id": "wide", "points": [[2,0],[0,3],[4,3]], "edges": [[0,1],[1,2],[2,0]], "shape": "TRIANGLE", "form": "WIDE_TRIANGLE", "rings": 1 },
+  { "id": "line_split", "points": [[0,2],[2,2],[4,2]], "edges": [[0,1],[1,2]], "shape": "LINE", "form": "LONG_STICK", "rings": 0 },
+  { "id": "bend", "points": [[1,2],[3,2],[4,0]], "edges": [[0,1],[1,2]], "shape": "BEND", "form": "BEND", "rings": 0 },
+  { "id": "t_junction", "points": [[0,2],[4,2],[2,2],[2,4]], "edges": [[0,1],[2,3]], "shape": "NONE", "form": "FALLBACK_WHIP", "rings": 0 },
+  { "id": "cross_no_join", "points": [[0,0],[4,4],[4,0],[0,4]], "edges": [[0,1],[2,3]], "shape": "LINE", "form": "LONG_STICK", "rings": 0 },
+  { "id": "square", "points": [[1,1],[3,1],[3,3],[1,3]], "edges": [[0,1],[1,2],[2,3],[3,0]], "shape": "SQUARE", "form": "FALLBACK_HAMMER", "rings": 1 },
+  { "id": "rectangle", "points": [[0,1],[4,1],[4,3],[0,3]], "edges": [[0,1],[1,2],[2,3],[3,0]], "shape": "RECTANGLE", "form": "FALLBACK_HAMMER", "rings": 1 },
+  { "id": "pentagon", "points": [[2,0],[4,1],[4,3],[2,4],[0,2]], "edges": [[0,1],[1,2],[2,3],[3,4],[4,0]], "shape": "PENTAGON", "form": "FALLBACK_HAMMER", "rings": 1 },
+  { "id": "star", "points": [[2,0],[4,1],[4,3],[2,4],[0,2]], "edges": [[0,2],[2,4],[4,1],[1,3],[3,0]], "shape": "STAR", "form": "FALLBACK_HAMMER", "rings": 1 },
+  { "id": "bow_tie", "points": [[0,0],[4,4],[4,0],[0,4]], "edges": [[0,1],[1,2],[2,3],[3,0]], "shape": "NONE", "form": "FALLBACK_HAMMER", "rings": 1 },
+  { "id": "tip_with_tail", "points": [[0,0],[4,1],[4,3],[4,2],[3,2]], "edges": [[0,1],[1,2],[2,0],[3,4]], "shape": "TRIANGLE", "form": "TIP_TRIANGLE", "rings": 1 },
+  { "id": "reversed_duplicate", "points": [[0,0],[4,4]], "edges": [[0,1],[1,0]], "shape": "NONE", "form": "EMPTY", "rings": 0 },
+  { "id": "empty", "points": [], "edges": [], "shape": "NONE", "form": "EMPTY", "rings": 0 }
+]

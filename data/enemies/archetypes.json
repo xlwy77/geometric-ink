@@ -1,0 +1,51 @@
+[
+  {
+    "schema_version": 1,
+    "id": "enemy.dot",
+    "population_class": "regular",
+    "stats": { "hp": 21.0, "move_speed_px_s": 82.0, "contact_damage": 8.0, "body_radius_px": 9.0, "hurt_radius_px": 10.0, "knockback_received_scale": 1.0 },
+    "ai": { "behavior_id": "ai.dot_chase", "target_policy_id": "target.player", "params": { "turn_rate_rad_s": 14.0 } },
+    "resistances": { "damage_multipliers": {}, "guard": null },
+    "mvp": {
+      "hp_per_wave": 2.0, "speed_per_wave": 4.0, "speed_variation": 16.0, "damage_per_wave": 1.0,
+      "contact_radius_px": 11.0, "contact_knockback_px_s": 105.0, "arena_margin_px": 13.0,
+      "drop": { "rare_chance": 0.12, "plain_value": 1, "rare_value": 5 }
+    }
+  },
+  {
+    "schema_version": 1,
+    "id": "enemy.sniper",
+    "population_class": "regular",
+    "stats": { "hp": 32.0, "move_speed_px_s": 86.0, "contact_damage": 8.0, "body_radius_px": 13.0, "hurt_radius_px": 14.0, "knockback_received_scale": 1.0 },
+    "ai": {
+      "behavior_id": "ai.sniper_keep_distance", "target_policy_id": "target.player",
+      "params": {
+        "near_px": 145.0, "far_px": 310.0, "creep_from_px": 230.0, "creep_speed_factor": 0.65,
+        "windup_s": 0.9, "recover_s": 0.44, "initial_aim_delay_s": 0.55, "aim_delay_variation_s": 0.55, "repeat_aim_delay_s": 0.9,
+        "shot_speed_px_s": 1120.0, "shot_range_px": 1400.0, "shot_bonus_damage": 7.0, "shot_knockback_px_s": 130.0
+      }
+    },
+    "resistances": { "damage_multipliers": {}, "guard": null },
+    "mvp": {
+      "hp_per_wave": 3.0, "speed_per_wave": 0.0, "speed_variation": 10.0, "damage_per_wave": 1.0,
+      "contact_radius_px": 15.0, "contact_knockback_px_s": 105.0, "arena_margin_px": 22.0,
+      "drop": { "rare_chance": 0.26, "plain_value": 2, "rare_value": 5 }
+    }
+  },
+  {
+    "schema_version": 1,
+    "id": "enemy.bulwark",
+    "population_class": "regular",
+    "stats": { "hp": 66.0, "move_speed_px_s": 54.0, "contact_damage": 13.0, "body_radius_px": 17.0, "hurt_radius_px": 18.0, "knockback_received_scale": 1.0 },
+    "ai": { "behavior_id": "ai.bulwark_chase", "target_policy_id": "target.player", "params": { "turn_rate_deg_s": 120.32113697747289 } },
+    "resistances": {
+      "damage_multipliers": {},
+      "guard": { "half_angle_deg": 63.256316049597, "multiplier": 0.34, "affects": ["direct", "contact"] }
+    },
+    "mvp": {
+      "hp_per_wave": 7.0, "speed_per_wave": 3.0, "speed_variation": 0.0, "damage_per_wave": 1.0,
+      "contact_radius_px": 19.0, "contact_knockback_px_s": 105.0, "arena_margin_px": 22.0,
+      "drop": { "rare_chance": 0.26, "plain_value": 2, "rare_value": 5 }
+    }
+  }
+]

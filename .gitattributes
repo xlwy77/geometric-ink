@@ -1,0 +1,2 @@
+# Keep text consistent across Windows and other Git clients.
+* text=auto eol=lf

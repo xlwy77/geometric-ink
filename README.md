@@ -1,0 +1,248 @@
+# 几何墨迹 · M2 四波自由画板
+
+最新设计统一见 [总设计蓝图固定入口](docs/几何墨迹-总设计蓝图.md)。M2 的独立试笔沙盒已接入；手持动作、折角修订、长度计价与尺寸成长仍待实现。沙盒先使用现有 M2 的武器和计价建立对照。
+
+用 Godot **4.7.2 标准版**导入 `project.godot` 后按 **F5**，在启动菜单选择「正式四波」或「试笔沙盒」。本机导出后也可直接运行 `builds/GeometryInk-M2-Menu.exe`。正式四波用 **WASD 或方向键**移动，靠近墨滴自动收集，武器自动攻击。有效战斗共 72 秒，不含安全回收和波间编辑；胜利或失败后按 **Enter** 重开同一模式。
+
+- 波间只有一个画框，默认 **5×5 格点、最多 12 笔**。拖动或依次点两个格点连线；右击擦除，或用「选笔」选中线段后加粗／擦除。`Ctrl+Z` 撤销。较淡的笔画不会参战。
+- 可以让免费长棍接长或变成折角，也可以补成尖束／广角三角；未命中的开放图与有环图分别给多节鞭与不规则重锤。推荐先给起手横线接一条斜边，第二次开板时对照补三角和保留折角的攻击预览。
+- 「出发」才提交编辑、装备和黑墨变动。删历史笔按实付黑墨逐笔返还 60%（向下取整）；撤销本次试画不退款。没有改动也能直接出发。
+- `data/workshop/slice.json` 定义格点、经济、攻击档和固定敌群；`data/weapons/patterns/slice.json` 定义 v2 识别规则、优先级和格点范本。尺寸与笔画上限分开，`WorkshopLedger.expand_grid()` 可在两次编辑之间扩格，保留已有笔画坐标、ID 和实付墨水；本切片不开放扩格购买。
+
+**旧三分钟 MVP 保留：**在编辑器打开 `scenes/game.tscn` 后按 **F6**，或使用旧的 `builds/GeometryInk.exe`。原版是六波、满墨暂停并用鼠标或数字键 1–3 选牌。下文的旧节点结构及玩法参数仍是它的回归基线。
+
+## 试笔沙盒
+
+在启动菜单选择「试笔沙盒」。开发时也可在 Godot 编辑器打开 [`scenes/weapon_sandbox.tscn`](scenes/weapon_sandbox.tscn) 后按 **F6**，或在工程目录运行 `godot --path . res://scenes/weapon_sandbox.tscn`，跳过菜单直接启动。
+
+- **Tab** 或工具栏「画板」随时暂停作画。「应用」原地换装，留住目标和敌方射击，清掉旧武器的连击、玩家弹和残影；「取消」或再次按 **Tab** 按原样返回。画板里仍可用 **Ctrl+Z** 撤销。
+- 可选普通木桩、壁垒正面／背面木桩，或真实的点怪／狙击／壁垒 AI。「按预设生成」以纸面十字为起点，可放正前、正前加两翼、射程内外；「场内点放」可用左键指定一个位置，右键取消。场内标注各目标命中数和实扣伤害，工具栏显示最近命中的坐标。
+- 「复位玩家」恢复耐久并回到测试十字，保留目标；「清场」清除目标、弹体和计数，保留武器和黑墨。耐久归零时原地补满，不结束测试。
+- 默认「无限试画」仍显示真实报价，允许模拟余额为负。「有限黑墨」可输入本地余额并正常扣返款；切换模式不重置装备或购买历史。沙盒没有正式波次、存档或解锁。
+
+## 1. 项目目录树
+
+```text
+res://
+├── project.godot
+├── export_presets.cfg
+├── README.md
+├── data/
+│   ├── weapons/{shapes.json,patterns/slice.json}
+│   ├── enemies/archetypes.json
+│   ├── recipes/fusion.json
+│   ├── waves/timelines.json
+│   └── workshop/slice.json
+├── scenes/
+│   ├── game.tscn
+│   ├── main_menu.tscn
+│   ├── workshop_game.tscn
+│   ├── weapon_sandbox.tscn
+│   ├── actors/
+│   │   ├── player.tscn
+│   │   └── enemy.tscn
+│   ├── combat/
+│   │   └── projectile.tscn
+│   ├── weapons/
+│   │   └── ink_weapon.tscn
+│   ├── world/
+│   │   └── ink_pickup.tscn
+│   └── ui/
+│       ├── hud.tscn
+│       ├── upgrade_board.tscn
+│       └── run_result.tscn
+├── scripts/
+│   ├── game.gd
+│   ├── workshop_game.gd
+│   ├── weapon_sandbox.gd
+│   ├── actors/
+│   │   ├── player.gd
+│   │   └── enemy.gd
+│   ├── combat/
+│   │   ├── health_component.gd
+│   │   ├── hitbox_component.gd
+│   │   ├── hurtbox_component.gd
+│   │   └── projectile.gd
+│   ├── core/
+│   │   ├── config/
+│   │   ├── ink_art.gd
+│   │   └── ink_rules.gd
+│   ├── progression/workshop/
+│   ├── weapons/
+│   │   ├── ink_weapon.gd
+│   │   ├── workshop_weapon.gd
+│   │   ├── recipe_book.gd
+│   │   ├── weapon_rack.gd
+│   │   └── weapon_recipe.gd
+│   ├── world/
+│   │   ├── ink_pickup.gd
+│   │   ├── ink_spark.gd
+│   │   └── paper_arena.gd
+│   └── ui/
+│       ├── main_menu.gd
+│       ├── free_workshop.gd
+│       ├── workshop_grid.gd
+│       ├── workshop_attack_preview.gd
+│       ├── ink_hud.gd
+│       ├── ink_type.gd
+│       ├── run_result.gd
+│       ├── upgrade_board.gd
+│       └── upgrade_card.gd
+└── tests/
+    ├── config_test.gd
+    ├── main_menu_test.gd
+    ├── smoke_test.gd
+    ├── workshop_test.gd
+    ├── weapon_sandbox_test.gd
+    └── workshop_run_test.gd
+```
+
+### Git 仓库范围
+
+- **纳入版本控制：**`project.godot`、`export_presets.cfg`、`scenes/`、`scripts/`、`data/`、`tests/`、`docs/` 和项目说明。引擎生成的 `*.gd.uid` 是脚本的稳定标识，跟脚本一起提交。
+- **只留在本机：**`.godot/` 缓存、`builds/` 导出产物和本机导出凭据。干净检出没有 EXE；用 F5 可以直接验证，或按文末命令重新导出。要分享试玩 EXE 时可单独作为 GitHub Release 附件上传，不用提交到源码历史里。
+- `docs/几何墨迹-总设计蓝图.md` 是蓝图入口；`docs/history/` 是历史记录，`docs/specs/` 是设计样例，正式运行只读 `data/`。没有仓库外的文档或 Canvas 依赖。
+
+## 2. 项目设置
+
+- **Application → Run → Main Scene**：`res://scenes/main_menu.tscn`（模式选择）。`workshop_game.tscn`、`weapon_sandbox.tscn` 和旧 `game.tscn` 仍可用 F6 单独运行。
+- **Display → Window**：逻辑分辨率 `1152 × 720`，`canvas_items` 拉伸，保留宽高比；渲染器为 Compatibility。
+- **Input Map**：`move_left` = A / ←，`move_right` = D / →，`move_up` = W / ↑，`move_down` = S / ↓。画板数字键和 Esc 仅在画板可见时处理；结算按钮用 Godot 默认 `ui_accept`（Enter）。
+- **Layer Names → 2D Physics**：1 `PlayerBody`；2 `EnemyBody`；3 `PlayerHitbox`；4 `EnemyHitbox`；5 `PlayerHurtbox`；6 `EnemyHurtbox`；7 `EnemyProjectile`；8 `ShieldInterceptor`；9 `InkPickup`。
+- **Mask 分工**：敌人身体仅和其他敌人碰撞，敌人接触伤害检测 5；玩家攻击检测 6；敌方射线检测 5 和 8；墨滴只检测 1。投射物按每物理帧的运动段扫射线，不靠高速弹体恰好在某一帧与目标重叠。场地边界由 `InkRules` 限制，不另设墙碰撞。
+- **资源**：图形、网格、预警、墨滴、UI 预览和命中反馈全由 `_draw()` 绘制，没有外部图片。线条用抗锯齿线段和圆形端点拼接，没有 `Line2D` 子节点或需手调的 `joint_mode`。中文 UI 优先使用系统字体（Windows 首选微软雅黑）。
+
+## 3. 场景节点树与脚本挂载
+
+```text
+game.tscn
+Game (Node2D) — scripts/game.gd
+  Paper (Node2D, z_index=-3) — world/paper_arena.gd
+  Camera (Camera2D, position=576,360；受击时短暂偏移)
+  Drops (Node2D, z_index=-1) — 运行时加入墨滴
+  Enemies (Node2D) — 运行时加入敌人
+  Player (player.tscn 实例, position=576,398)
+  Shots (Node2D) — 双方弹体和命中特效
+  UI (CanvasLayer, Process Mode=Always)
+    HUD (hud.tscn 实例)
+    UpgradeBoard (upgrade_board.tscn 实例)
+    RunResult (run_result.tscn 实例)
+
+player.tscn
+Player (CharacterBody2D, Floating, 层 1 / 掩码空) — actors/player.gd
+  BodyShape (CollisionShape2D, 圆半径 10)
+  Health (Node, 100 HP, 受击无敌 0.62 秒) — combat/health_component.gd
+  Hurtbox (Area2D, 层 5 / 掩码空, Monitoring=false, Health 指向 ../Health) — combat/hurtbox_component.gd
+    Shape (CollisionShape2D, 圆半径 13)
+  WeaponRack (Node2D) — weapons/weapon_rack.gd；运行时加入武器
+
+enemy.tscn
+Enemy (CharacterBody2D, Floating, 层 2 / 掩码 2) — actors/enemy.gd
+  BodyShape (CollisionShape2D, 圆半径按敌人种类调整)
+  Health (Node, 血量按种类及波次调整) — combat/health_component.gd
+  Hurtbox (Area2D, 层 6 / 掩码空, Health 指向 ../Health) — combat/hurtbox_component.gd
+    Shape (CollisionShape2D, 圆)
+  Contact (Area2D, 层 4 / 掩码 5, Monitoring=true) — combat/hitbox_component.gd
+    Shape (CollisionShape2D, 圆)
+
+ink_weapon.tscn
+InkWeapon (Node2D, z_index=1) — weapons/ink_weapon.gd
+  Hitbox (Area2D, 层 3 / 掩码 6, Monitoring=false；主动查碰撞) — combat/hitbox_component.gd
+  ShieldInterceptor (Area2D, 闭合成盾后才启用层 8 / 掩码空)
+    Shape (CollisionShape2D, 矩形，Local To Scene=true)
+
+projectile.tscn
+Projectile (Node2D) — combat/projectile.gd
+  Hitbox (Area2D, 无子碰撞形状，创建时设为层 3 或 7) — combat/hitbox_component.gd
+
+ink_pickup.tscn
+InkPickup (Area2D, 层 9 / 掩码 1, Monitoring=true) — world/ink_pickup.gd
+  Shape (CollisionShape2D, 圆半径 10)
+
+hud.tscn
+HUD (Control, Full Rect, Mouse Filter=Ignore) — ui/ink_hud.gd
+
+upgrade_board.tscn
+UpgradeBoard (Control, Full Rect, 初始隐藏) — ui/upgrade_board.gd
+  Shade (ColorRect, Full Rect, 半透明遮罩)
+  Sheet (Panel, 居中 912×434)
+    Heading (Label)
+    Meta (Label)
+    Slots (HBoxContainer)
+      Slot1 (Button, Toggle Mode)
+      Slot2 (Button, Toggle Mode)
+      Slot3 (Button, Toggle Mode)
+    Cards (HBoxContainer)
+      Card1 (Button, Expand Fill) — ui/upgrade_card.gd
+      Card2 (Button, Expand Fill) — ui/upgrade_card.gd
+      Card3 (Button, Expand Fill) — ui/upgrade_card.gd
+    Footer (Label)
+    Back (Button)
+
+run_result.tscn
+RunResult (Control, Full Rect, 初始隐藏) — ui/run_result.gd
+  Shade (ColorRect, Full Rect, 半透明遮罩)
+  Sheet (Panel, 居中 562×252)
+    Heading (Label)
+    Stats (Label)
+    Hint (Label)
+    Restart (Button)
+```
+
+脚本简写路径以上都位于 `res://scripts/`。升级与结算时只有 `UI` 继续处理输入，敌人、波次计时、墨滴和武器动画一并暂停。
+
+## 4. 完整源码索引
+
+先读这 5 个文件，就能跟着走完一轮：
+
+1. [game.gd](scripts/game.gd) — 刷怪、掉落、暂停扣墨、波次、结算。
+2. [player.gd](scripts/actors/player.gd) — 移动、速度平滑、火柴人动画、受击反馈。
+3. [enemy.gd](scripts/actors/enemy.gd) — 三种敌人、狙击预警和开火。
+4. [weapon_recipe.gd](scripts/weapons/weapon_recipe.gd) — 强类型配方、闭合线段、未来组合轮廓。
+5. [ink_weapon.gd](scripts/weapons/ink_weapon.gd) — `OPEN → CLOSING → CLOSED`，笔画 Tween 与四种自动攻击。
+
+其余完整文件：
+
+- 战斗：[health_component.gd](scripts/combat/health_component.gd)、[hitbox_component.gd](scripts/combat/hitbox_component.gd)、[hurtbox_component.gd](scripts/combat/hurtbox_component.gd)、[projectile.gd](scripts/combat/projectile.gd)。
+- 武器：[recipe_book.gd](scripts/weapons/recipe_book.gd)、[weapon_rack.gd](scripts/weapons/weapon_rack.gd)。
+- 世界：[paper_arena.gd](scripts/world/paper_arena.gd)、[ink_pickup.gd](scripts/world/ink_pickup.gd)、[ink_spark.gd](scripts/world/ink_spark.gd)。
+- UI：[ink_hud.gd](scripts/ui/ink_hud.gd)、[ink_type.gd](scripts/ui/ink_type.gd)、[upgrade_board.gd](scripts/ui/upgrade_board.gd)、[upgrade_card.gd](scripts/ui/upgrade_card.gd)、[run_result.gd](scripts/ui/run_result.gd)。
+- 公共：[ink_art.gd](scripts/core/ink_art.gd)、[ink_rules.gd](scripts/core/ink_rules.gd)。
+- 测试：[smoke_test.gd](tests/smoke_test.gd)。
+
+### 玩法与调参入口
+
+- **墨水**：点怪掉落的普通墨滴值 1，狙击和壁垒的普通墨滴值 2，稀有彩墨值 5 且吸附范围稍大。阈值从 8 起步，每次加 2，最高 22。超额墨水保留，可连续开画板。掉率和价值在 `data/enemies/archetypes.json` 的 `mvp.drop` 改，阈值在 `ink_rules.gd` 改。
+- **结构笔画**：开场 1 笔，每次结构升级只加 1 笔。3 / 4 / 8 笔是三种闭合终点，不是强制依序晋级。达到闭合笔数前仍是长棍，也可改去尚未越过的目标形状；闭合后的槽继续强化，想尝试另一形态就给别的槽添笔。最多 3 个画框。
+- **武器数值**：在 `data/weapons/shapes.json` 改伤害、射程、节奏等。加粗增加伤害与击退，延长提高有效距离，平行线提高攻击频率、环盾转速或法阵跳伤频率。三角弹可以穿透第二目标，方盾只拦截真正经过盾面的射线，八角阵留在落笔地点且无视方形敌人的正面减伤。武器 ID 保留为 `stick`、`triangle`、`square`、`octagon`。
+- **组合预留**：`WeaponRecipe.component_ids` 支持按原料和数量匹配；`composition_edges` 能存房子等多图形的绘制线段；`WeaponRack.topological_recipe_for()` 按已闭合槽位查配方。本阶段没有实装合成按钮、装备替换、炮台小屋或其他作品彩蛋。
+- **通关目标**：6 波，每波 30 秒，进入下一波恢复少量耐久；三分钟到即完成草稿。本阶段不含 Boss、永久成长、外部美术或 Steam SDK。
+
+### M1 配置入口
+
+`ContentBootstrap` 在启动时一次性读取 `data/` 下的正式 JSON，校验后发布强类型 `ContentCatalog`；查询返回快照，不会改写目录。配置错误会报告文件、条目和字段，游戏停止启动，不回退到旧 `.tres`。现有三类敌人的基础值、随波成长、狙击预警和掉落可在 `data/enemies/archetypes.json` 调整。
+
+`data/recipes/fusion.json`、`data/waves/timelines.json` 已接入 v2 读取和校验，目前正式表为空。四波切片使用自己的数据，六波 MVP 继续使用 `InkRules` 和现有刷怪流程。`docs/specs/` 是设计夹具，不进发布包；图纸解锁、备战仓库、融合和完整 15 波不在 M2。
+
+### 重跑验证
+
+在项目目录运行。Windows 可把 `godot` 换成实际的 `Godot_v4.7.2-stable_win64_console.exe` 路径。
+
+```powershell
+godot --headless --path . --editor --import
+godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/main_menu_test.gd
+godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/config_test.gd
+godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/workshop_test.gd
+godot --headless --path . --fixed-fps 60 --quit-after 1200 --script res://tests/weapon_sandbox_test.gd
+godot --headless --path . --fixed-fps 60 --quit-after 9500 --script res://tests/workshop_run_test.gd
+godot --headless --path . --fixed-fps 60 --quit-after 14500 --script res://tests/smoke_test.gd
+```
+
+菜单测试用鼠标与键盘验证两种模式都能从默认入口启动。配置测试检查新版配方、波次、切片和形状规则。画板测试覆盖格点等价、扩格、T 接点、历史费用与撤销；沙盒测试验证实际输入、换装与取消、目标伤害、两种钱包及退出后的隔离。四波集成测试用实际画板输入完成一次胜局，并检查折角两侧错时命中、两档三角射击、波末安全回收和同帧死亡优先。旧 `smoke_test.gd` 仍验证三分钟胜局、旧武器闭合与原有暂停升级。
+
+Windows 发布需安装与编辑器版本一致的 Windows x86_64 Release 导出模板。`Windows Desktop` 预设会把正式 JSON 打进单文件 EXE。导出后可以双击，也可以把 EXE 放到工程外，用 `--headless --fixed-fps 60 --quit-after 180 --log-file <日志路径>` 验证启动。
+
+```powershell
+New-Item -ItemType Directory -Force builds
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M2-Menu.exe
+```

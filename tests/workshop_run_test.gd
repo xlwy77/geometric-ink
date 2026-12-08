@@ -1,0 +1,308 @@
+extends SceneTree
+
+const SCENE: String = "res://scenes/workshop_game.tscn"
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if change_scene_to_file(SCENE) != OK:
+		quit(1)
+		return
+	await scene_changed
+	var game: WorkshopGame = current_scene as WorkshopGame
+	_check(game != null and game.scene_file_path == SCENE, "four-wave mode can still start directly")
+	_check(game.combat_weapon.equipped_form == GridPatternRecognizer.Form.STICK and game.ledger.strokes().size() == 1
+		and game.player.rack.slots.is_empty(), "slice equips one free active stick and no legacy slots")
+	await _play_naturally(game)
+	if game.finished and paused:
+		_key(KEY_ENTER)
+		await _ticks(5)
+		var restarted: WorkshopGame = current_scene as WorkshopGame
+		_check(restarted != null and restarted != game and not paused and restarted.ledger.balance == 0
+			and restarted.wave == 1 and restarted.combat_weapon.equipped_form == GridPatternRecognizer.Form.STICK, "real Enter restart discards ink and shapes")
+		if restarted != null and restarted != game:
+			await _verify_attacks(restarted)
+			await _verify_recovery(restarted)
+	await _verify_death_priority()
+	_check(_checks >= 27, "all game paths ran")
+	print("INK WORKSHOP RUN %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
+	quit(0 if _failures == 0 else 1)
+
+
+func _play_naturally(game: WorkshopGame) -> void:
+	var opened: int = 0
+	var kinds: Dictionary[InkEnemy.Kind, bool] = {}
+	var old_picker_seen: bool = false
+	for i: int in 830:
+		if game.finished:
+			break
+		old_picker_seen = old_picker_seen or game.workshop.visible
+		for node: Node in game.enemies.get_children():
+			var enemy: InkEnemy = node as InkEnemy
+			kinds[enemy.kind] = true
+		if game.phase == WorkshopGame.Phase.WORKSHOP:
+			_drive(Vector2.ZERO)
+			opened += 1
+			if not await _between_waves(game, opened):
+				break
+		else:
+			_drive(_pilot(game))
+		await _ticks(8)
+	_drive(Vector2.ZERO)
+	print("Workshop run: %.2fs, wave %d, %d kills, %d paid moves, %.0f HP" % [
+		game.elapsed, game.wave, game.kills, game.level, game.player.health.current])
+	_check(not old_picker_seen and opened == 3, "three inter-wave boards replace all mid-combat upgrades")
+	_check(kinds.size() == 3 and game.kills > 0, "fixed encounters have real enemies, impacts and kills")
+	_check(game.finished and paused and game.wave == 4 and game.result.heading.text == "试笔完成", "natural four-wave route reaches victory")
+	_check(is_equal_approx(game.elapsed, 72.0), "effective battle clock excludes recovery and editing")
+
+
+func _between_waves(game: WorkshopGame, index: int) -> bool:
+	var board: FreeWorkshop = game.editor
+	var grid: WorkshopGrid = board.grid
+	_check(paused and board.visible and game.enemies.get_child_count() == 0 and game.shots.get_child_count() == 0,
+		"wave %d clears old threats before pausing" % index)
+	var before: float = game.elapsed
+	var ink_before: int = game.ledger.balance
+	await _ticks(13)
+	_check(is_equal_approx(game.elapsed, before) and game.ledger.balance == ink_before, "editing freezes time and income")
+	match index:
+		1:
+			_drag(grid, Vector2i(3, 2), Vector2i(2, 0))
+			_check(board._title.text == "折角" and game.ledger.strokes().size() == 1 and not board.depart_button.disabled, "real drag previews a fold without buying it")
+		2:
+			_tap_grid(grid, Vector2i(1, 2))
+			_tap_grid(grid, Vector2i(2, 0))
+			_check(board._title.text == "广角三角" and not board.depart_button.disabled, "real two-point click previews an affordable closed triangle")
+			_key(KEY_Z, true)
+			_check(board._title.text == "折角" and game.ledger.balance == ink_before, "Ctrl+Z keeps the fold without charging or refunding a trial stroke")
+		3:
+			var midpoint: Vector2 = _cell(grid, Vector2i(3, 2)).lerp(_cell(grid, Vector2i(2, 0)), 0.5)
+			_mouse(midpoint, MOUSE_BUTTON_RIGHT, true)
+			_mouse(midpoint, MOUSE_BUTTON_RIGHT, false)
+			_check("返 4" in board._wallet.text and game.ledger.balance == ink_before, "real right-click shows a historical refund without writing it")
+			_click(board.undo_button)
+			_click(board.select_button)
+			_mouse(midpoint, MOUSE_BUTTON_LEFT, true)
+			_mouse(midpoint, MOUSE_BUTTON_LEFT, false)
+			_click(board.thicken_button)
+			_check("有效加粗 0 → 1" in board._details.text and game.ledger.balance == ink_before, "select and thicken act only on the preview")
+			_click(board.undo_button)
+			_click(board.select_button)
+			_drag(grid, Vector2i(1, 2), Vector2i(2, 0))
+			_check(board._title.text == "广角三角" and not board.depart_button.disabled, "final draft can switch to a different behavior")
+	_click(board.depart_button)
+	await _ticks(2)
+	var departed: bool = not paused and not board.visible and game.wave == index + 1
+	_check(departed, "real departure advances only one wave")
+	if departed:
+		var expected: GridPatternRecognizer.Form = GridPatternRecognizer.Form.WIDE_TRIANGLE if index == 3 else GridPatternRecognizer.Form.BEND
+		_check(game.combat_weapon.equipped_form == expected, "battle equips exactly what the draft preview showed")
+	return departed
+
+
+func _verify_attacks(game: WorkshopGame) -> void:
+	game._next_spawn = game.config.waves[0].spawns.size()
+	var center: Vector2 = game.player.global_position
+	var weapon: WorkshopWeapon = game.combat_weapon
+	weapon.set_physics_process(false)
+	var fold: Array[BoardStroke] = [
+		BoardStroke.new(1, Vector2i(1, 2), Vector2i(3, 2)), BoardStroke.new(2, Vector2i(3, 2), Vector2i(2, 0))]
+	var fold_result: GridPatternRecognizer.MatchResult = GridPatternRecognizer.recognize(fold, game.config.board)
+	weapon.equip(game.config, fold_result, fold, game.shots)
+	var front: InkEnemy = _test_enemy(game, center + Vector2(52.0, 0.0))
+	var top: InkEnemy = _test_enemy(game, center + Vector2.from_angle(-1.0) * 87.0)
+	var bottom: InkEnemy = _test_enemy(game, center + Vector2.from_angle(1.0) * 87.0)
+	await _ticks(3)
+	weapon.set_physics_process(true)
+	await _ticks(4)
+	_check(top.health.current < 120.0 and front.health.current == 120.0 and bottom.health.current == 120.0,
+		"fold physically hits one side first and misses the nearer front target")
+	await _ticks(8)
+	_check(bottom.health.current < 120.0 and front.health.current == 120.0 and is_equal_approx(top.health.current, bottom.health.current),
+		"fold's delayed second side hits without duplicating damage")
+	weapon.set_physics_process(false)
+	game._remove_children(game.enemies)
+	await _ticks(2)
+	for broad: bool in [false, true]:
+		var point: Vector2i = Vector2i(2, 0) if broad else Vector2i(0, 0)
+		var lines: Array[BoardStroke] = [
+			BoardStroke.new(1, Vector2i(1, 2), Vector2i(3, 2)),
+			BoardStroke.new(2, Vector2i(3, 2), point), BoardStroke.new(3, Vector2i(1, 2), point)]
+		weapon.equip(game.config, GridPatternRecognizer.recognize(lines, game.config.board), lines, game.shots)
+		_test_enemy(game, center + Vector2(165.0, 0.0))
+		await _ticks(3)
+		weapon.set_physics_process(true)
+		await _ticks(2)
+		_check(game.shots.get_child_count() == (3 if broad else 1), "triangle sends its actual configured projectile count")
+		weapon.set_physics_process(false)
+		game._remove_children(game.enemies)
+		game._remove_children(game.shots)
+		await _ticks(2)
+
+
+func _verify_recovery(game: WorkshopGame) -> void:
+	var center: Vector2 = game.player.global_position
+	_check(game.ledger.expand_grid(Vector2i(8, 7)), "grow a running slice between editing sessions")
+	_test_drop(game, center + Vector2(46, 0), 2)
+	_test_drop(game, center + Vector2(245, 0), 7)
+	var kills: int = game.kills
+	_test_enemy(game, center + Vector2(165, 0))
+	game.wave_elapsed = game.config.waves[0].seconds - 0.005
+	await _ticks(5)
+	_check(game.phase == WorkshopGame.Phase.RECOVERY and game.enemies.get_child_count() == 0 and game.kills == kills,
+		"recovery clears living enemies without kill rewards")
+	var battle_end: float = game.elapsed
+	await _ticks(195)
+	_check(game.phase == WorkshopGame.Phase.WORKSHOP and game.drops.get_child_count() == 0 and game.ledger.balance == 11,
+		"only the nearby drop is collected during safe recovery; untouched ink is not credited")
+	_check(is_equal_approx(game.elapsed, battle_end), "safe recovery is excluded from effective combat time")
+	_check(game.editor._grid_caption.text.begins_with("8 × 7"), "live board adopts both expanded axes")
+	_drag(game.editor.grid, Vector2i(3, 2), Vector2i(6, 2))
+	_check(game.editor._title.text == "接长长棍" and not game.editor.depart_button.disabled, "expanded UI can snap beyond the original 5×5 bounds")
+	_click(game.editor.depart_button)
+	await _ticks(2)
+	_check(game.combat_weapon.equipped_form == GridPatternRecognizer.Form.LONG_STICK
+		and game.ledger.strokes()[0].id == 1 and game.ledger.strokes()[0].b == Vector2i(3, 2),
+		"the post-expansion commit equips the longer attack and preserves the starter")
+
+
+func _verify_death_priority() -> void:
+	paused = false
+	if change_scene_to_file(SCENE) != OK:
+		_check(false, "load death-priority fixture")
+		return
+	await scene_changed
+	var game: WorkshopGame = current_scene as WorkshopGame
+	game._next_spawn = game.config.waves[0].spawns.size()
+	game.wave_elapsed = game.config.waves[0].seconds - 0.005
+	game._battle(0.016)
+	game.player.health.take_damage(999.0)
+	await _ticks(3)
+	_check(game.finished and game.result.heading.text == "纸面已破损" and not game.editor.visible and game.ledger.balance == 0,
+		"a lethal hit on the wave-end frame beats clearing and no workshop reward is paid")
+
+
+func _test_enemy(game: WorkshopGame, location: Vector2) -> InkEnemy:
+	game._spawn_enemy_at(InkEnemy.Kind.DOT, location, 0.0)
+	var enemy: InkEnemy = game.enemies.get_child(-1) as InkEnemy
+	enemy.health.maximum = 120.0
+	enemy.health.current = 120.0
+	enemy.set_physics_process(false)
+	return enemy
+
+
+func _test_drop(game: WorkshopGame, location: Vector2, value: int) -> void:
+	var drop: InkPickup = InkGame.PICKUP_SCENE.instantiate() as InkPickup
+	drop.position = game.drops.to_local(location)
+	drop.setup(game.player, false, value)
+	drop.collected.connect(game._collect_ink)
+	game.drops.add_child(drop)
+
+
+func _pilot(game: WorkshopGame) -> Vector2:
+	var player_pos: Vector2 = game.player.global_position
+	var best_direction: Vector2 = Vector2.ZERO
+	var best: float = -INF
+	var targets: Array[Node] = game.enemies.get_children()
+	var available_ink: InkPickup
+	var ink_score: float = 270.0
+	for child: Node in game.drops.get_children():
+		var drop: InkPickup = child as InkPickup
+		var rank: float = player_pos.distance_to(drop.global_position)
+		if not drop.magnetized and rank < ink_score:
+			available_ink = drop
+			ink_score = rank
+	for i: int in 13:
+		var candidate: Vector2 = Vector2.from_angle(TAU * i / 12.0) if i < 12 else Vector2.ZERO
+		var destination: Vector2 = InkRules.clamp_to_arena(player_pos + candidate * 78.0, 27.0)
+		var score: float = -destination.distance_to(InkRules.ARENA.get_center()) * 0.045
+		var nearest: float = INF
+		for node: Node in targets:
+			var enemy: InkEnemy = node as InkEnemy
+			var distance: float = minf(destination.distance_to(enemy.global_position), player_pos.lerp(destination, 0.5).distance_to(enemy.global_position) + 10)
+			score -= maxf(0.0, (92.0 if enemy.kind == InkEnemy.Kind.BULWARK else 68.0) - distance) * 2.4
+			nearest = minf(nearest, distance)
+			if enemy.kind == InkEnemy.Kind.SNIPER and enemy.action == InkEnemy.Action.AIM:
+				var rel: Vector2 = destination - enemy.global_position
+				if rel.dot(enemy.aim) > 0.0:
+					score -= maxf(0.0, 45.0 - absf(rel.cross(enemy.aim))) * (2.5 if enemy.action_left < 0.45 else 0.75)
+		if available_ink != null:
+			score -= destination.distance_to(available_ink.global_position) * 0.34
+		elif nearest < INF:
+			var comfort: float = 139.0 if game.combat_weapon.equipped_form == GridPatternRecognizer.Form.WIDE_TRIANGLE else 83.0
+			score -= absf(nearest - comfort) * 0.22
+		if score > best:
+			best = score
+			best_direction = candidate
+	return best_direction
+
+
+func _drive(axis: Vector2) -> void:
+	Input.action_release(&"move_left")
+	Input.action_release(&"move_right")
+	Input.action_release(&"move_up")
+	Input.action_release(&"move_down")
+	if absf(axis.x) > 0.001:
+		Input.action_press(&"move_right" if axis.x > 0.0 else &"move_left", absf(axis.x))
+	if absf(axis.y) > 0.001:
+		Input.action_press(&"move_down" if axis.y > 0.0 else &"move_up", absf(axis.y))
+
+
+func _key(code: Key, ctrl: bool = false) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		event.ctrl_pressed = ctrl
+		root.push_input(event, true)
+
+
+func _mouse(point: Vector2, button: MouseButton, down: bool) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.position = point
+	event.global_position = point
+	event.button_index = button
+	event.pressed = down
+	root.push_input(event, true)
+
+
+func _cell(grid: WorkshopGrid, point: Vector2i) -> Vector2:
+	return grid.get_global_transform() * grid.cell_center(point)
+
+
+func _drag(grid: WorkshopGrid, from: Vector2i, to: Vector2i) -> void:
+	_mouse(_cell(grid, from), MOUSE_BUTTON_LEFT, true)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = _cell(grid, to)
+	motion.global_position = motion.position
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion, true)
+	_mouse(motion.position, MOUSE_BUTTON_LEFT, false)
+
+
+func _tap_grid(grid: WorkshopGrid, point: Vector2i) -> void:
+	_mouse(_cell(grid, point), MOUSE_BUTTON_LEFT, true)
+	_mouse(_cell(grid, point), MOUSE_BUTTON_LEFT, false)
+
+
+func _click(control: Control) -> void:
+	_mouse(control.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, true)
+	_mouse(control.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, false)
+
+
+func _ticks(count: int) -> void:
+	for i: int in count:
+		await physics_frame
+
+
+func _check(condition: bool, message: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures += 1
+		push_error(message)

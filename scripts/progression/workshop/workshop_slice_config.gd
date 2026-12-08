@@ -1,0 +1,60 @@
+class_name WorkshopSliceConfig
+extends Resource
+
+enum Mode { SWEEP, SPLIT_SWEEP, PROJECTILES, HAMMER }
+
+@export_storage var board: BoardRules
+@export_storage var starter_from: Vector2i
+@export_storage var starter_to: Vector2i
+@export_storage var waves: Array[Wave] = []
+@export_storage var recovery_s: float
+@export_storage var between_wave_heal: float
+@export_storage var spawn_variation: float
+@export_storage var thick_damage_bonus: float
+@export_storage var thick_knockback_bonus: float
+@export_storage var whip_step_deg: float
+@export_storage var whip_max_steps: int
+@export_storage var profiles: Dictionary[int, CombatProfile] = {}
+
+
+class CombatProfile extends Resource:
+	@export_storage var title: String
+	@export_storage var summary: String
+	@export_storage var color: Color
+	@export_storage var mode: Mode
+	@export_storage var damage: float
+	@export_storage var reach: float
+	@export_storage var cooldown: float
+	@export_storage var knockback: float
+	@export_storage var arc_deg: float
+	@export_storage var offset_deg: float
+	@export_storage var delay_s: float
+	@export_storage var speed: float
+	@export_storage var penetration: int
+	@export_storage var shot_count: int
+	@export_storage var spread_deg: float
+
+
+class Spawn extends Resource:
+	@export_storage var at_s: float
+	@export_storage var enemy_id: StringName
+	@export_storage var side: StringName
+	@export_storage var lane: float
+
+
+class Wave extends Resource:
+	@export_storage var seconds: float
+	@export_storage var clear_ink: int
+	@export_storage var hint: String
+	@export_storage var spawns: Array[Spawn] = []
+
+
+func profile(form: GridPatternRecognizer.Form) -> CombatProfile:
+	return profiles.get(form)
+
+
+func half_angle(profile_data: CombatProfile, identified: GridPatternRecognizer.MatchResult) -> float:
+	var sweep: float = profile_data.arc_deg
+	if identified.form == GridPatternRecognizer.Form.FALLBACK_WHIP:
+		sweep += whip_step_deg * mini(identified.turns, whip_max_steps)
+	return deg_to_rad(minf(sweep, 360.0) * 0.5)

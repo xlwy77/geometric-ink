@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "shape.triangle",
+  "name_key": "weapon.triangle.name",
+  "description_key": "weapon.triangle.description",
+  "tags": ["ranged", "directional", "piercing"],
+  "tier": 2,
+  "slot_weight": 1,
+  "required_strokes": 3,
+  "topology": {
+    "mode": "path",
+    "closed": true,
+    "points": [[0.0, -1.0], [0.866, 0.5], [-0.866, 0.5]],
+    "strokes": [
+      { "type": "segment", "from": 0, "to": 1 },
+      { "type": "segment", "from": 1, "to": 2 },
+      { "type": "segment", "from": 2, "to": 0 }
+    ]
+  },
+  "evolution_from_ids": ["shape.line"],
+  "upgrade_profile_id": "growth.projectile",
+  "combat": {
+    "behavior_id": "weapon.fire_projectile",
+    "target_policy_id": "target.nearest_in_range",
+    "damage_kind": "direct",
+    "damage": 15.0,
+    "cooldown_s": 0.24,
+    "reach_px": 550.0,
+    "knockback_px_s": 36.0,
+    "params": {
+      "speed_px_s": 830.0,
+      "penetration": 2,
+      "spread_deg": 0.0,
+      "projectiles_per_fire": 1
+    }
+  },
+  "visual_profile_id": "visual.teal_triangle"
+}

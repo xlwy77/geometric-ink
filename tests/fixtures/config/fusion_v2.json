@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "id": "fusion.inkhouse",
+  "name_key": "fusion.inkhouse.name",
+  "description_key": "fusion.inkhouse.description",
+  "tier": 3,
+  "result_id": "construct.inkhouse",
+  "ingredients": [
+    { "shape_id": "shape.triangle", "count": 1 },
+    { "shape_id": "shape.square", "count": 1 }
+  ],
+  "cost": { "black_ink": 0, "color_ink": 2 },
+  "requires": { "not_before_wave": 10, "run_flag_ids": [] },
+  "visibility": "public",
+  "inheritance_policy_id": "inherit.half_max_per_stat",
+  "max_completions_per_run": 1
+}

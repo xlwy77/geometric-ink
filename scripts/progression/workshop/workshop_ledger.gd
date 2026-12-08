@@ -1,0 +1,149 @@
+class_name WorkshopLedger
+extends RefCounted
+
+
+class Quote:
+	var match_result: GridPatternRecognizer.MatchResult
+	var spent: int = 0
+	var refunded: int = 0
+	var balance_after: int = 0
+	var next_purchases: int = 0
+	var error: String = ""
+	var committed: bool = false
+	var new_costs: Dictionary[int, int] = {}
+
+
+var balance: int:
+	get:
+		return _balance
+var purchases: int:
+	get:
+		return _purchases
+
+var _rules: BoardRules
+var _balance: int = 0
+var _purchases: int = 0
+var _revision: int = 0
+var _next_id: int = 2
+var _strokes: Array[BoardStroke] = []
+var _active: WorkshopDraft
+var _sandbox: bool
+var _allow_overdraft: bool = false
+
+
+func _init(rules: BoardRules, starter_from: Vector2i, starter_to: Vector2i, sandbox: bool = false) -> void:
+	_rules = rules.copy()
+	_sandbox = sandbox
+	_strokes.append(BoardStroke.new(1, starter_from, starter_to))
+
+
+func strokes() -> Array[BoardStroke]:
+	return BoardStroke.copies(_strokes)
+
+
+func rules() -> BoardRules:
+	return _rules.copy()
+
+
+func recognize() -> GridPatternRecognizer.MatchResult:
+	return GridPatternRecognizer.recognize(_strokes, _rules)
+
+
+func credit(amount: int) -> void:
+	if amount > 0:
+		_balance += amount
+		_revision += 1
+
+
+## Only the isolated test session can set its wallet. Existing stroke costs
+## and purchase history still go through the standard quote and commit.
+func set_sandbox_budget(amount: int, unlimited: bool) -> bool:
+	if not _sandbox or _active != null or amount < 0:
+		return false
+	_balance = amount
+	_allow_overdraft = unlimited
+	_revision += 1
+	return true
+
+
+func begin() -> WorkshopDraft:
+	_active = WorkshopDraft.new(_rules, _strokes, _revision)
+	return _active
+
+
+func discard() -> void:
+	_active = null
+
+
+## Future board upgrades can call this between editing sessions. Existing
+## coordinates, purchase prices, IDs, and the separate stroke cap are kept.
+func expand_grid(new_size: Vector2i) -> bool:
+	if _active != null or new_size == _rules.grid_size or new_size.x < _rules.grid_size.x or new_size.y < _rules.grid_size.y:
+		return false
+	if new_size.x > BoardRules.MAX_AXIS or new_size.y > BoardRules.MAX_AXIS:
+		return false
+	_rules.grid_size = new_size
+	_revision += 1
+	return true
+
+
+func quote(draft: WorkshopDraft) -> Quote:
+	var result: Quote = Quote.new()
+	result.balance_after = _balance
+	result.next_purchases = _purchases
+	if draft == null or draft != _active or draft.base_revision != _revision:
+		result.error = "画板已失效，请重新打开。"
+		return result
+	var lines: Array[BoardStroke] = draft.strokes()
+	result.match_result = GridPatternRecognizer.recognize(lines, _rules)
+	var originals: Dictionary[int, BoardStroke] = {}
+	var still_present: Dictionary[int, bool] = {}
+	for line: BoardStroke in _strokes:
+		originals[line.id] = line
+	for line: BoardStroke in lines:
+		still_present[line.id] = true
+	for old: BoardStroke in _strokes:
+		if not still_present.has(old.id):
+			result.refunded += _rules.refund(old.paid_black_ink)
+	# Net new lines are priced first, then thickness upgrades; both queues
+	# use unoriented endpoint order, not the order of mouse clicks.
+	lines.sort_custom(BoardStroke.by_geometry)
+	for line: BoardStroke in lines:
+		if originals.has(line.id):
+			continue
+		var cost: int = _rules.price(result.next_purchases)
+		result.new_costs[line.id] = cost
+		result.spent += cost
+		result.next_purchases += 1
+	for line: BoardStroke in lines:
+		var old: BoardStroke = originals.get(line.id)
+		var previous: int = 0 if old == null else old.thickness
+		for i: int in range(previous, line.thickness):
+			result.spent += _rules.price(result.next_purchases)
+			result.next_purchases += 1
+	result.balance_after += result.refunded - result.spent
+	if result.match_result.form == GridPatternRecognizer.Form.EMPTY:
+		result.error = "至少保留一笔可用的图形。"
+	elif result.balance_after < 0 and not _allow_overdraft:
+		result.error = "黑墨不足，还差 %d。" % -result.balance_after
+	return result
+
+
+func commit(draft: WorkshopDraft) -> Quote:
+	var plan: Quote = quote(draft)
+	if not plan.error.is_empty():
+		return plan
+	var next_lines: Array[BoardStroke] = draft.strokes()
+	for line: BoardStroke in next_lines:
+		if line.id < 0:
+			line.paid_black_ink = plan.new_costs[line.id]
+			line.id = _next_id
+			_next_id += 1
+	_strokes = next_lines
+	_balance = plan.balance_after
+	_purchases = plan.next_purchases
+	_revision += 1
+	_active = null
+	plan.committed = true
+	plan.match_result = recognize()
+	return plan

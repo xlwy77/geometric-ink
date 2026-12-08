@@ -1,0 +1,290 @@
+class_name WeaponSandbox
+extends Node2D
+
+enum TargetKind { DUMMY, GUARD_FRONT, GUARD_BACK, DOT, SNIPER, BULWARK }
+enum Preset { FRONT, FLANKS, RANGE_EDGE }
+
+const START: Vector2 = Vector2(576, 398)
+const MAX_TARGETS: int = 16
+const ENEMY_SCENE: PackedScene = preload("res://scenes/actors/enemy.tscn")
+
+class Reading:
+	var serial: int
+	var target: Node2D
+	var hits: int = 0
+	var damage: float = 0.0
+
+var config: WorkshopSliceConfig
+var ledger: WorkshopLedger
+var combat_weapon: WorkshopWeapon
+var editing: bool = false
+var unlimited: bool = true
+var _finite_ink: int = 24
+var _placing: bool = false
+var _next_serial: int = 1
+var _readings: Dictionary[int, Reading] = {}
+var _notice: String = "WASD 移动 · 按预设生成，或在场内点放目标。"
+var _catalog: ContentCatalog
+
+@onready var player: InkPlayer = $Player
+@onready var targets: Node2D = $Targets
+@onready var player_effects: Node2D = $PlayerEffects
+@onready var enemy_shots: Node2D = $EnemyShots
+@onready var tools: WeaponSandboxTools = $UI/Tools
+@onready var editor: FreeWorkshop = $UI/FreeWorkshop
+
+
+func _ready() -> void:
+	_catalog = ContentCatalog.current()
+	if _catalog == null:
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	config = _catalog.workshop_slice()
+	ledger = WorkshopLedger.new(config.board, config.starter_from, config.starter_to, true)
+	ledger.set_sandbox_budget(_finite_ink, unlimited)
+	player.global_position = START
+	player.health.died.connect(_restore_health)
+	player.health.changed.connect(_on_player_health_changed)
+	combat_weapon = WorkshopWeapon.new()
+	player.rack.add_child(combat_weapon)
+	combat_weapon.equip(config, ledger.recognize(), ledger.strokes(), player_effects)
+	tools.workshop_requested.connect(_toggle_workshop)
+	tools.budget_requested.connect(_set_budget)
+	tools.preset_requested.connect(_spawn_preset)
+	tools.placement_changed.connect(_set_placement)
+	tools.clear_requested.connect(clear_field)
+	tools.reset_requested.connect(reset_player)
+	editor.departure_requested.connect(_apply)
+	editor.cancel_requested.connect(_cancel)
+	tools.sync_budget(_finite_ink, unlimited)
+	_refresh_status()
+
+
+func _exit_tree() -> void:
+	if editing:
+		get_tree().paused = false
+
+
+func _toggle_workshop() -> void:
+	if editing:
+		_cancel()
+		return
+	editing = true
+	get_tree().paused = true
+	tools.hide()
+	editor.open_sandbox(ledger, config, unlimited)
+
+
+func _apply(draft: WorkshopDraft) -> void:
+	if not editing:
+		return
+	var result: WorkshopLedger.Quote = ledger.commit(draft)
+	if not result.committed:
+		editor.show_issue(result.error)
+		return
+	# All player-owned projectiles and transient world effects are under one
+	# branch; hostiles stay under EnemyShots and continue from the same state.
+	_clear_children(player_effects)
+	combat_weapon.equip(config, result.match_result, ledger.strokes(), player_effects)
+	if not unlimited:
+		_finite_ink = ledger.balance
+		tools.sync_budget(_finite_ink, unlimited)
+	_set_notice("已原地换装 · 返 %d，花 %d。清场可重新计数。" % [result.refunded, result.spent])
+	_leave_editor()
+
+
+func _cancel() -> void:
+	if not editing:
+		return
+	ledger.discard()
+	_leave_editor()
+
+
+func _leave_editor() -> void:
+	editor.close()
+	tools.show()
+	editing = false
+	get_tree().paused = false
+
+
+func _set_budget(amount: int, trial_unlimited: bool) -> void:
+	if editing or not ledger.set_sandbox_budget(amount, trial_unlimited):
+		return
+	_finite_ink = amount
+	unlimited = trial_unlimited
+	tools.sync_budget(_finite_ink, unlimited)
+	_set_notice("无限试画仍显示真实报价。" if unlimited else "有限黑墨已设置；装备和购买历史保留。")
+
+
+func _set_placement(enabled: bool) -> void:
+	_placing = enabled
+	_set_notice("点击场地放置一个目标，右键取消。" if enabled else "已取消点放。")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _placing or editing or not event is InputEventMouseButton or not event.pressed:
+		return
+	var point: Vector2 = get_canvas_transform().affine_inverse() * event.position
+	if event.button_index == MOUSE_BUTTON_LEFT and InkRules.ARENA.has_point(point):
+		_disarm()
+		_spawn_group(tools.target_picker.selected as TargetKind, [point], player.global_position)
+		get_viewport().set_input_as_handled()
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		_disarm()
+		_set_notice("已取消点放。")
+		get_viewport().set_input_as_handled()
+
+
+func _disarm() -> void:
+	_placing = false
+	tools.disarm()
+
+
+func _spawn_preset(target_kind: int, preset: int) -> void:
+	_disarm()
+	var points: Array[Vector2]
+	match preset:
+		Preset.FLANKS:
+			points = [START + Vector2(52.0, 0.0), START + Vector2(40.0, -68.0), START + Vector2(40.0, 68.0)]
+		Preset.RANGE_EDGE:
+			var reach: float = config.profile(combat_weapon.equipped_form).reach
+			points = [START + Vector2(reach - 26.0, 0.0), START + Vector2(reach + 36.0, 0.0)]
+		_:
+			points = [START + Vector2(52.0, 0.0)]
+	_spawn_group(target_kind as TargetKind, points, START)
+
+
+func _spawn_group(kind: TargetKind, points: Array[Vector2], reference: Vector2) -> void:
+	if editing:
+		return
+	if targets.get_child_count() + points.size() > MAX_TARGETS:
+		_set_notice("目标上限 %d；请先清场。" % MAX_TARGETS)
+		return
+	for point: Vector2 in points:
+		var placed: Vector2 = InkRules.clamp_to_arena(point, 24.0)
+		if kind < TargetKind.DOT:
+			_spawn_dummy(kind, placed, reference)
+		else:
+			_spawn_enemy((kind - TargetKind.DOT) as InkEnemy.Kind, placed)
+	_set_notice("已生成 %d 个目标。预设以纸面十字为起点，点放以当前位置为参照。" % points.size())
+	queue_redraw()
+
+
+func _spawn_dummy(kind: TargetKind, point: Vector2, reference: Vector2) -> void:
+	var dummy: SandboxDummy = SandboxDummy.new()
+	var guard: EnemyArchetype = _catalog.enemy(EnemyArchetype.MVP_IDS[InkEnemy.Kind.BULWARK]) if kind != TargetKind.DUMMY else null
+	var facing: Vector2 = point.direction_to(reference)
+	if facing == Vector2.ZERO:
+		facing = Vector2.LEFT
+	dummy.setup(guard, -facing if kind == TargetKind.GUARD_BACK else facing)
+	dummy.position = targets.to_local(point)
+	targets.add_child(dummy)
+	_track(dummy, dummy.health)
+
+
+func _spawn_enemy(kind: InkEnemy.Kind, point: Vector2) -> void:
+	var enemy: InkEnemy = ENEMY_SCENE.instantiate() as InkEnemy
+	enemy.position = targets.to_local(point)
+	enemy.setup(kind, player, enemy_shots, 1, 0.5, _catalog.enemy(EnemyArchetype.MVP_IDS[kind]))
+	targets.add_child(enemy)
+	_track(enemy, enemy.health)
+
+
+func _track(target: Node2D, health: HealthComponent) -> void:
+	var reading: Reading = Reading.new()
+	reading.serial = _next_serial
+	_next_serial += 1
+	reading.target = target
+	_readings[reading.serial] = reading
+	health.damaged.connect(_on_hit.bind(reading))
+	target.tree_exited.connect(_forget.bind(reading.serial))
+
+
+func _forget(serial: int) -> void:
+	_readings.erase(serial)
+	queue_redraw()
+
+
+func _on_hit(amount: float, reading: Reading) -> void:
+	reading.hits += 1
+	reading.damage += amount
+	var point: Vector2 = reading.target.global_position
+	_set_notice("#%02d (%d, %d) · 命中 %d 次 · 实扣 %.1f（本次 %.1f）" % [
+		reading.serial, roundi(point.x), roundi(point.y), reading.hits, reading.damage, amount])
+
+
+func clear_field() -> void:
+	if editing:
+		return
+	_disarm()
+	_clear_children(targets)
+	_clear_children(player_effects)
+	_clear_children(enemy_shots)
+	combat_weapon.reset_attack()
+	_next_serial = 1
+	_set_notice("已清场，保留武器和黑墨。")
+	queue_redraw()
+
+
+func reset_player() -> void:
+	if editing:
+		return
+	_disarm()
+	player.global_position = START
+	player.drive = Vector2.ZERO
+	player.impulse = Vector2.ZERO
+	player.velocity = Vector2.ZERO
+	player.facing = 1.0
+	player.health.immunity_left = 0.0
+	player.flash = 0.0
+	_restore_health()
+	_set_notice("玩家已回到十字起点；目标保留。")
+
+
+func _restore_health() -> void:
+	player.health.current = player.health.maximum
+	_refresh_status()
+
+
+func _on_player_health_changed(_current: float, _maximum: float) -> void:
+	_refresh_status()
+
+
+func _set_notice(message: String) -> void:
+	_notice = message
+	_refresh_status()
+
+
+func _refresh_status() -> void:
+	var profile: WorkshopSliceConfig.CombatProfile = config.profile(combat_weapon.equipped_form)
+	tools.show_summary("%s · 距离 %.0f px · 耐久 %.0f/%.0f · %s  |  %s" % [
+		profile.title, profile.reach, player.health.current, player.health.maximum,
+		"无限试画" if unlimited else "黑墨 %d" % ledger.balance, _notice])
+
+
+func _physics_process(_delta: float) -> void:
+	if not _readings.is_empty():
+		queue_redraw()
+
+
+func _draw() -> void:
+	var start: Vector2 = to_local(START)
+	draw_line(start - Vector2(10.0, 0.0), start + Vector2(10.0, 0.0), InkArt.MUTED, 1.0)
+	draw_line(start - Vector2(0.0, 10.0), start + Vector2(0.0, 10.0), InkArt.MUTED, 1.0)
+	for reading: Reading in _readings.values():
+		if not is_instance_valid(reading.target):
+			continue
+		var point: Vector2 = reading.target.global_position
+		var caption: Vector2 = InkRules.clamp_to_arena(point + Vector2(0.0, 38.0), 24.0)
+		draw_string(InkType.font(), to_local(caption) - Vector2(69.0, 0.0),
+			"#%02d  (%d, %d)" % [reading.serial, roundi(point.x), roundi(point.y)],
+			HORIZONTAL_ALIGNMENT_CENTER, 138.0, 12, InkArt.MUTED)
+		draw_string(InkType.font(), to_local(caption) - Vector2(69.0, -15.0),
+			"%d击 / %.1f伤" % [reading.hits, reading.damage],
+			HORIZONTAL_ALIGNMENT_CENTER, 138.0, 13, InkArt.INK)
+
+
+func _clear_children(parent: Node) -> void:
+	for child: Node in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()

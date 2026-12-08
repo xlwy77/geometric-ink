@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "id": "wave.draft_page_standard",
+  "arena_id": "arena.draft_page",
+  "duration_s": 900.0,
+  "budget_profile_id": "budget.draft_page",
+  "difficulty_profile_id": "difficulty.draft_page",
+  "phases": [
+    {
+      "id": "phase.learn",
+      "from_s": 0.0,
+      "to_s": 150.0,
+      "regular_per_s": { "start": 0.9, "end": 1.3 },
+      "regular_threat_cap": 16,
+      "mix": [
+        { "enemy_id": "enemy.dot", "weight": 90 },
+        { "enemy_id": "enemy.sniper", "weight": 10, "available_from_s": 84.0 }
+      ],
+      "events": [
+        { "id": "event.guide_ink", "at_s": 65.0, "kind": "environment", "payload": { "rule_profile_id": "rule.guide_ink", "telegraph_s": 2.0, "duration_s": 10.0 } },
+        { "id": "event.first_sniper", "at_s": 75.0, "kind": "spawn", "payload": { "archetype_id": "enemy.sniper", "count": 1, "telegraph_s": 1.0 } },
+        { "id": "event.workshop_learn", "at_s": 85.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.none" } },
+        { "id": "event.heavy_dot", "at_s": 125.0, "kind": "spawn", "payload": { "archetype_id": "enemy.heavy_dot", "count": 1, "telegraph_s": 2.0 } },
+        { "id": "event.workshop_learn_exit", "at_s": 144.0, "kind": "workshop", "payload": { "window_s": 10.0, "grant_profile_id": "grant.learn_fallback" } }
+      ]
+    },
+    {
+      "id": "phase.choose",
+      "from_s": 150.0,
+      "to_s": 300.0,
+      "regular_per_s": { "start": 1.3, "end": 1.8 },
+      "regular_threat_cap": 30,
+      "mix": [
+        { "enemy_id": "enemy.dot", "weight": 70 },
+        { "enemy_id": "enemy.sniper", "weight": 15 },
+        { "enemy_id": "enemy.bulwark", "weight": 15, "available_from_s": 170.0 }
+      ],
+      "events": [
+        { "id": "event.first_bulwark", "at_s": 151.0, "kind": "spawn", "payload": { "archetype_id": "enemy.bulwark", "count": 1, "telegraph_s": 1.0 } },
+        { "id": "event.eraser", "at_s": 210.0, "kind": "environment", "payload": { "rule_profile_id": "rule.eraser_patch", "telegraph_s": 2.0, "duration_s": 18.0 } },
+        { "id": "event.workshop_choose", "at_s": 225.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.none" } },
+        { "id": "event.double_line", "at_s": 285.0, "kind": "spawn", "payload": { "archetype_id": "enemy.double_line", "count": 1, "telegraph_s": 2.0 } },
+        { "id": "event.workshop_choose_exit", "at_s": 294.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.choose_fallback" } }
+      ]
+    },
+    {
+      "id": "phase.press",
+      "from_s": 300.0,
+      "to_s": 450.0,
+      "regular_per_s": { "start": 1.8, "end": 2.3 },
+      "regular_threat_cap": 48,
+      "mix": [
+        { "enemy_id": "enemy.dot", "weight": 55 },
+        { "enemy_id": "enemy.sniper", "weight": 16 },
+        { "enemy_id": "enemy.bulwark", "weight": 17 },
+        { "enemy_id": "enemy.flanker_ring", "weight": 12 }
+      ],
+      "events": [
+        { "id": "event.compact", "at_s": 360.0, "kind": "environment", "payload": { "rule_profile_id": "rule.compass_compact", "telegraph_s": 3.0, "duration_s": 17.0 } },
+        { "id": "event.workshop_press", "at_s": 379.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.none" } },
+        { "id": "event.open_square", "at_s": 435.0, "kind": "spawn", "payload": { "archetype_id": "enemy.open_square", "count": 1, "telegraph_s": 2.5 } },
+        { "id": "event.workshop_press_exit", "at_s": 444.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.press_fallback" } }
+      ]
+    },
+    {
+      "id": "phase.build",
+      "from_s": 450.0,
+      "to_s": 600.0,
+      "regular_per_s": { "start": 2.1, "end": 2.7 },
+      "regular_threat_cap": 62,
+      "mix": [
+        { "enemy_id": "enemy.dot", "weight": 48 },
+        { "enemy_id": "enemy.sniper", "weight": 17 },
+        { "enemy_id": "enemy.bulwark", "weight": 20 },
+        { "enemy_id": "enemy.flanker_ring", "weight": 15 }
+      ],
+      "events": [
+        { "id": "event.workshop_build", "at_s": 455.0, "kind": "workshop", "payload": { "window_s": 15.0, "grant_profile_id": "grant.none" } },
+        { "id": "event.blank_island", "at_s": 495.0, "kind": "environment", "payload": { "rule_profile_id": "rule.blank_island", "telegraph_s": 2.0, "duration_s": 20.0 } },
+        { "id": "event.roving_edge", "at_s": 535.0, "kind": "spawn", "payload": { "archetype_id": "enemy.roving_edge", "count": 1, "telegraph_s": 2.0 } },
+        { "id": "event.workshop_build_exit", "at_s": 575.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.none" } }
+      ]
+    },
+    {
+      "id": "phase.remix",
+      "from_s": 600.0,
+      "to_s": 750.0,
+      "regular_per_s": { "start": 2.5, "end": 3.1 },
+      "regular_threat_cap": 80,
+      "mix": [
+        { "enemy_id": "enemy.dot", "weight": 42 },
+        { "enemy_id": "enemy.sniper", "weight": 17 },
+        { "enemy_id": "enemy.bulwark", "weight": 18 },
+        { "enemy_id": "enemy.flanker_ring", "weight": 15 },
+        { "enemy_id": "enemy.line_copyist", "weight": 8 }
+      ],
+      "events": [
+        { "id": "event.overwrite_corridor", "at_s": 645.0, "kind": "environment", "payload": { "rule_profile_id": "rule.overwrite_corridor", "telegraph_s": 3.0, "duration_s": 18.0 } },
+        { "id": "event.workshop_remix", "at_s": 666.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.none" } },
+        { "id": "event.crosspage_cutter", "at_s": 705.0, "kind": "spawn", "payload": { "archetype_id": "enemy.crosspage_cutter", "count": 1, "telegraph_s": 2.5 } },
+        { "id": "event.workshop_remix_exit", "at_s": 735.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.remix_fallback" } }
+      ]
+    },
+    {
+      "id": "phase.exam",
+      "from_s": 750.0,
+      "to_s": 900.0,
+      "regular_per_s": { "start": 3.0, "end": 3.4 },
+      "regular_threat_cap": 96,
+      "mix": [
+        { "enemy_id": "enemy.dot", "weight": 39 },
+        { "enemy_id": "enemy.sniper", "weight": 19 },
+        { "enemy_id": "enemy.bulwark", "weight": 18 },
+        { "enemy_id": "enemy.flanker_ring", "weight": 15 },
+        { "enemy_id": "enemy.line_copyist", "weight": 9 }
+      ],
+      "events": [
+        { "id": "event.workshop_exam", "at_s": 780.0, "kind": "workshop", "payload": { "window_s": 12.0, "grant_profile_id": "grant.none" } },
+        { "id": "event.fold_page", "at_s": 795.0, "kind": "environment", "payload": { "rule_profile_id": "rule.fold_page", "telegraph_s": 3.0, "duration_s": 18.0 } },
+        { "id": "event.massive_drop", "at_s": 855.0, "kind": "spawn", "payload": { "archetype_id": "enemy.massive_drop", "count": 1, "telegraph_s": 2.0 } },
+        { "id": "event.workshop_final", "at_s": 870.0, "kind": "workshop", "payload": { "window_s": 25.0, "grant_profile_id": "grant.last_color_ink" } },
+        { "id": "event.stop_regular", "at_s": 890.0, "kind": "regular_cutoff", "payload": { "flush_pending": true } }
+      ]
+    }
+  ],
+  "boss": {
+    "at_s": 900.0,
+    "enemy_id": "enemy.closer",
+    "phase_profile_id": "boss.closer_three_phases",
+    "suppress_regular_spawns": true,
+    "clear_unspawned_regular": true,
+    "win_condition": "boss_defeated_player_alive"
+  }
+}

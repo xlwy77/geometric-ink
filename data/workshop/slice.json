@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "board": {
+    "grid_size": [5, 5],
+    "stroke_limit": 12,
+    "starter": [[1, 2], [3, 2]],
+    "tip_angle_deg": 35,
+    "long_stick_length": 3,
+    "thick_limit": 2
+  },
+  "economy": { "base_price": 8, "price_step": 2, "max_price": 22, "refund_percent": 60 },
+  "growth": { "thick_damage_bonus": 0.20, "thick_knockback_bonus": 0.15, "whip_step_deg": 16, "whip_max_steps": 3 },
+  "run": { "recovery_s": 3, "between_wave_heal": 10, "spawn_variation": 0.5 },
+  "profiles": {
+    "STICK": {
+      "title": "长棍", "summary": "近距扇扫，适合把敌群拉到同一侧再截击。", "color": "#22262d",
+      "mode": "sweep", "damage": 25, "reach_px": 92, "cooldown_s": 0.53, "knockback_px_s": 155,
+      "arc_deg": 190.8
+    },
+    "LONG_STICK": {
+      "title": "接长长棍", "summary": "覆盖更远、更早截敌，但出手比原长棍慢。", "color": "#375755",
+      "mode": "sweep", "damage": 29, "reach_px": 144, "cooldown_s": 0.84, "knockback_px_s": 165,
+      "arc_deg": 164
+    },
+    "BEND": {
+      "title": "折角", "summary": "左右两侧错时扫击，正前留缝。可绕着敌群，让两侧轮流吃到扫击。", "color": "#79542e",
+      "mode": "split_sweep", "damage": 29, "reach_px": 114, "cooldown_s": 0.66, "knockback_px_s": 155,
+      "arc_deg": 94, "offset_deg": 56, "delay_s": 0.13
+    },
+    "TIP_TRIANGLE": {
+      "title": "尖束三角", "summary": "窄而远的直线尖弹，能穿过两个目标。适合把敌人拉成一列。", "color": "#146663",
+      "mode": "projectiles", "damage": 21, "reach_px": 460, "cooldown_s": 0.29, "knockback_px_s": 37,
+      "shot_speed_px_s": 850, "penetration": 2, "shot_count": 1, "spread_deg": 0
+    },
+    "WIDE_TRIANGLE": {
+      "title": "广角三角", "summary": "三枚短程散射尖弹，近处能同时照顾正前和两侧。", "color": "#217a69",
+      "mode": "projectiles", "damage": 17, "reach_px": 245, "cooldown_s": 0.43, "knockback_px_s": 66,
+      "shot_speed_px_s": 690, "penetration": 1, "shot_count": 3, "spread_deg": 68
+    },
+    "FALLBACK_WHIP": {
+      "title": "多节鞭", "summary": "开放图保底。更多拐折只会有限地扩大扫幅，不会叠加同轮命中。", "color": "#6d507b",
+      "mode": "sweep", "damage": 24, "reach_px": 104, "cooldown_s": 0.75, "knockback_px_s": 120,
+      "arc_deg": 136
+    },
+    "FALLBACK_HAMMER": {
+      "title": "不规则重锤", "summary": "有环图保底。身边固定范围锤击，不按图形占地扩大输出。", "color": "#855c34",
+      "mode": "hammer", "damage": 33, "reach_px": 79, "cooldown_s": 0.92, "knockback_px_s": 180
+    }
+  },
+  "waves": [
+    { "duration_s": 15, "clear_ink": 9, "hint": "点怪小群，从相对的边线交替靠近。",
+      "groups": [
+        { "enemy_id": "enemy.dot", "start_s": 0.4, "interval_s": 1.12, "lanes": [
+          ["left",0.52],["right",0.52],["top",0.52],["bottom",0.48],["left",0.31],["right",0.68],
+          ["top",0.34],["bottom",0.64],["left",0.66],["right",0.35],["top",0.62],["bottom",0.33]
+        ] }
+      ] },
+    { "duration_s": 17, "clear_ink": 11, "hint": "两侧会分批来怪；后半有一名狙击手，留意红线。",
+      "groups": [
+        { "enemy_id": "enemy.dot", "start_s": 0.35, "interval_s": 0.92, "lanes": [
+          ["left",0.27],["left",0.73],["right",0.31],["right",0.70],["top",0.30],["top",0.71],
+          ["bottom",0.30],["bottom",0.71],["left",0.22],["right",0.72],["left",0.74],["right",0.22],
+          ["top",0.34],["bottom",0.60],["left",0.55],["right",0.49]
+        ] },
+        { "enemy_id": "enemy.sniper", "start_s": 9.0, "interval_s": 1.0, "lanes": [["top",0.55]] }
+      ] },
+    { "duration_s": 19, "clear_ink": 12, "hint": "两侧成对来怪，夹着远处狙击。试试留下折角或换覆盖。",
+      "groups": [
+        { "enemy_id": "enemy.dot", "start_s": 0.4, "interval_s": 0.91, "lanes": [
+          ["left",0.22],["right",0.78],["left",0.78],["right",0.22],["top",0.28],["top",0.73],
+          ["bottom",0.27],["bottom",0.72],["right",0.56],["left",0.50],["right",0.20],["left",0.81],
+          ["top",0.32],["bottom",0.64],["right",0.71],["left",0.21],["top",0.56],["bottom",0.52]
+        ] },
+        { "enemy_id": "enemy.sniper", "start_s": 5.2, "interval_s": 6.8, "lanes": [["left",0.55],["right",0.42]] }
+      ] },
+    { "duration_s": 21, "clear_ink": 0, "hint": "正面有壁垒，侧面有点群与狙击。绕开壁垒正面再打。",
+      "groups": [
+        { "enemy_id": "enemy.dot", "start_s": 0.3, "interval_s": 0.91, "lanes": [
+          ["top",0.22],["top",0.77],["bottom",0.22],["bottom",0.77],["left",0.36],["right",0.66],
+          ["left",0.70],["right",0.29],["top",0.38],["top",0.65],["bottom",0.30],["bottom",0.67],
+          ["left",0.21],["right",0.80],["left",0.77],["right",0.25],["top",0.46],["bottom",0.54],
+          ["left",0.50],["right",0.50]
+        ] },
+        { "enemy_id": "enemy.bulwark", "start_s": 3.8, "interval_s": 7.3, "lanes": [["top",0.53],["bottom",0.46]] },
+        { "enemy_id": "enemy.sniper", "start_s": 7.8, "interval_s": 7.0, "lanes": [["right",0.37],["left",0.63]] }
+      ] }
+  ]
+}

@@ -1,0 +1,14 @@
+# Godot editor cache, local exports and local export credentials.
+/.godot/
+/builds/
+/export_credentials.cfg
+/*.exe
+/*.pck
+
+# Local editor and OS output.
+*.translation
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
