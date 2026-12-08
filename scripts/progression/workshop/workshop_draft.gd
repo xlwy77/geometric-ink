@@ -4,8 +4,12 @@ extends RefCounted
 var base_revision: int:
 	get:
 		return _base_revision
+var edit_serial: int:
+	get:
+		return _edit_serial
 
 var _base_revision: int
+var _edit_serial: int
 var _rules: BoardRules
 var _original: Array[BoardStroke]
 var _lines: Array[BoardStroke]
@@ -28,6 +32,13 @@ func strokes() -> Array[BoardStroke]:
 	return BoardStroke.copies(_lines)
 
 
+func fork_for_preview() -> WorkshopDraft:
+	var result: WorkshopDraft = WorkshopDraft.new(_rules, _original, _base_revision)
+	result._lines = strokes()
+	result._next_temp_id = _next_temp_id
+	return result
+
+
 func can_undo() -> bool:
 	return not _undo.is_empty()
 
@@ -36,6 +47,7 @@ func undo() -> bool:
 	if not can_undo():
 		return false
 	_lines.assign(_undo.pop_back())
+	_edit_serial += 1
 	return true
 
 
@@ -95,3 +107,4 @@ func thicken(stroke_id: int) -> String:
 
 func _remember() -> void:
 	_undo.append(BoardStroke.copies(_lines))
+	_edit_serial += 1

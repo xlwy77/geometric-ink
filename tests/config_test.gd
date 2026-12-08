@@ -38,6 +38,9 @@ func _run() -> void:
 	var slice: WorkshopSliceConfig = production.workshop_slice()
 	_check(slice != null and slice.waves.size() == 4 and slice.board.grid_size == Vector2i(5, 5), "separate M2 slice is loaded at startup")
 	_check(slice.board.patterns.size() == 5 and slice.board.patterns[3].variant_id == &"variant.triangle_tip", "v2 pattern table connects templates to slice variants")
+	_check(slice.board.structure_ink_per_grid_centi == 400 and slice.board.structure_rounding_centi == 5
+		and slice.board.thicken_price_centi == 500 and slice.board.refund_percent == 60 and slice.waves[0].clear_ink == 9,
+		"M2 economy uses exact centi prices; authored wave rewards still use whole ink")
 	slice.board.grid_size = Vector2i(7, 8)
 	slice.board.patterns[3].priority = -1
 	_check(production.workshop_slice().board.grid_size == Vector2i(5, 5)
@@ -102,7 +105,10 @@ func _run() -> void:
 	_check(ContentCatalog.current() == production, "invalid loads do not replace the live catalog")
 
 	var bad_slice: Dictionary = DataLoader.read_json("res://data/" + SLICE, [])
+	bad_slice["schema_version"] = 1
 	bad_slice["board"]["grid_size"] = [5.5, 5]
+	bad_slice["economy"]["structure_rounding_centi"] = 7
+	bad_slice["economy"]["thicken_price_centi"] = 2.5
 	bad_slice["waves"][0]["groups"][0]["enemy_id"] = "enemy.not_found"
 	bad_slice["waves"][0]["groups"][0]["start_s"] = 20
 	_write_tables(weapons, enemies, [fusion], [wave])
@@ -116,7 +122,10 @@ func _run() -> void:
 	_write(PATTERNS, JSON.stringify(bad_patterns))
 	errors.clear()
 	_check(ContentCatalog.load_directory(_root, errors, profiles) == null, "invalid M2 slice is rejected atomically")
+	_expect_error(errors, "slice.json.schema_version", "[3, 3]")
 	_expect_error(errors, "slice.json.board.grid_size[0]", "integer")
+	_expect_error(errors, "slice.json.economy.structure_rounding_centi", "exact centi-ink refunds")
+	_expect_error(errors, "slice.json.economy.thicken_price_centi", "integer")
 	_expect_error(errors, "slice.json.waves[0].groups[0].enemy_id", "unknown enemy ID")
 	_expect_error(errors, "slice.json.waves[0].groups[0].lanes[0]", "before wave end")
 	_expect_error(errors, "slice.json[0](pattern.line).template.edges[0].to", "distinct endpoint")

@@ -5,6 +5,7 @@ signal stroke_drawn(a: Vector2i, b: Vector2i)
 signal stroke_selected(id: int)
 signal stroke_erased(id: int)
 signal notice(message: String)
+signal candidate_changed(a: Vector2i, b: Vector2i)
 
 const NO_POINT: Vector2i = Vector2i(-1, -1)
 var select_mode: bool = false
@@ -16,6 +17,8 @@ var _selected_id: int = 0
 var _armed: Vector2i = NO_POINT
 var _pressed: Vector2i = NO_POINT
 var _hover: Vector2i = NO_POINT
+var _candidate_from: Vector2i = NO_POINT
+var _candidate_to: Vector2i = NO_POINT
 
 
 func _ready() -> void:
@@ -36,6 +39,7 @@ func cancel_pencil() -> void:
 	_armed = NO_POINT
 	_pressed = NO_POINT
 	_hover = NO_POINT
+	_refresh_candidate()
 	queue_redraw()
 
 
@@ -72,6 +76,7 @@ func _line_at(position_in_grid: Vector2) -> int:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_hover = _point_at(event.position)
+		_refresh_candidate()
 		queue_redraw()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
@@ -101,6 +106,7 @@ func _gui_input(event: InputEvent) -> void:
 				notice.emit("请从格点开始画线。")
 			if not event.pressed:
 				_pressed = NO_POINT
+		_refresh_candidate()
 		queue_redraw()
 		accept_event()
 
@@ -112,7 +118,20 @@ func _draw_line_request(a: Vector2i, b: Vector2i) -> void:
 
 func _clear_hover() -> void:
 	_hover = NO_POINT
+	_refresh_candidate()
 	queue_redraw()
+
+
+func _refresh_candidate() -> void:
+	var start: Vector2i = _pressed if _pressed != NO_POINT else _armed
+	var finish: Vector2i = _hover
+	if select_mode or start == NO_POINT or start == finish or finish == NO_POINT:
+		start = NO_POINT
+		finish = NO_POINT
+	if _candidate_from != start or _candidate_to != finish:
+		_candidate_from = start
+		_candidate_to = finish
+		candidate_changed.emit(start, finish)
 
 
 func _draw() -> void:

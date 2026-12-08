@@ -19,7 +19,8 @@ var ledger: WorkshopLedger
 var combat_weapon: WorkshopWeapon
 var editing: bool = false
 var unlimited: bool = true
-var _finite_ink: int = 24
+var _comparison_fold: bool = false
+var _finite_ink: int = 24 * BoardRules.CENTI_PER_INK
 var _placing: bool = false
 var _next_serial: int = 1
 var _readings: Dictionary[int, Reading] = {}
@@ -49,13 +50,16 @@ func _ready() -> void:
 	player.rack.add_child(combat_weapon)
 	combat_weapon.equip(config, ledger.recognize(), ledger.strokes(), player_effects)
 	tools.workshop_requested.connect(_toggle_workshop)
+	tools.fold_comparison_requested.connect(_set_comparison_fold)
 	tools.budget_requested.connect(_set_budget)
+	tools.budget_rejected.connect(_set_notice)
 	tools.preset_requested.connect(_spawn_preset)
 	tools.placement_changed.connect(_set_placement)
 	tools.clear_requested.connect(clear_field)
 	tools.reset_requested.connect(reset_player)
 	editor.departure_requested.connect(_apply)
 	editor.cancel_requested.connect(_cancel)
+	tools.sync_fold_comparison(_comparison_fold)
 	tools.sync_budget(_finite_ink, unlimited)
 	_refresh_status()
 
@@ -72,7 +76,7 @@ func _toggle_workshop() -> void:
 	editing = true
 	get_tree().paused = true
 	tools.hide()
-	editor.open_sandbox(ledger, config, unlimited)
+	editor.open_sandbox(ledger, config, unlimited, combat_weapon.attack, _comparison_fold)
 
 
 func _apply(draft: WorkshopDraft) -> void:
@@ -82,15 +86,22 @@ func _apply(draft: WorkshopDraft) -> void:
 	if not result.committed:
 		editor.show_issue(result.error)
 		return
-	# All player-owned projectiles and transient world effects are under one
-	# branch; hostiles stay under EnemyShots and continue from the same state.
-	_clear_children(player_effects)
-	combat_weapon.equip(config, result.match_result, ledger.strokes(), player_effects)
+	var resolved: WorkshopAttack = editor.attack_for(draft)
+	if resolved == null:
+		resolved = WorkshopAttack.resolve(config, result.match_result, ledger.strokes(), _comparison_fold)
+	_equip_attack(resolved)
 	if not unlimited:
 		_finite_ink = ledger.balance
 		tools.sync_budget(_finite_ink, unlimited)
-	_set_notice("已原地换装 · 返 %d，花 %d。清场可重新计数。" % [result.refunded, result.spent])
+	_set_notice("已原地换装 · 返 %s，花 %s。清场可重新计数。" % [
+		BoardRules.format_ink(result.refunded), BoardRules.format_ink(result.spent)])
 	_leave_editor()
+
+
+func _equip_attack(resolved: WorkshopAttack) -> void:
+	# Clear both world effects and held-weapon attack state; never clear EnemyShots.
+	_clear_children(player_effects)
+	combat_weapon.equip_attack(resolved, player_effects)
 
 
 func _cancel() -> void:
@@ -105,6 +116,17 @@ func _leave_editor() -> void:
 	tools.show()
 	editing = false
 	get_tree().paused = false
+
+
+func _set_comparison_fold(enabled: bool) -> void:
+	if editing or enabled == _comparison_fold:
+		tools.sync_fold_comparison(_comparison_fold)
+		return
+	if combat_weapon.equipped_form == GridPatternRecognizer.Form.BEND:
+		_equip_attack(WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes(), enabled))
+	_comparison_fold = enabled
+	tools.sync_fold_comparison(enabled)
+	_set_notice("仅沙盒折角：两拍横扫对照。" if enabled else "仅沙盒折角：默认回旋镖。")
 
 
 func _set_budget(amount: int, trial_unlimited: bool) -> void:
@@ -147,11 +169,26 @@ func _spawn_preset(target_kind: int, preset: int) -> void:
 		Preset.FLANKS:
 			points = [START + Vector2(52.0, 0.0), START + Vector2(40.0, -68.0), START + Vector2(40.0, 68.0)]
 		Preset.RANGE_EDGE:
-			var reach: float = config.profile(combat_weapon.equipped_form).reach
-			points = [START + Vector2(reach - 26.0, 0.0), START + Vector2(reach + 36.0, 0.0)]
+			# The reach is measured from the player, including the boomerang's
+			# advertised forward limit, rather than from a projectile muzzle.
+			var reach: float = combat_weapon.attack.acquisition_reach()
+			var axis: Vector2 = _range_axis(reach + 26.0)
+			if axis == Vector2.ZERO:
+				_set_notice("此武器射程的外侧超出测试纸面，无法准确放置。")
+				return
+			points = [START + axis * (reach - 26.0), START + axis * (reach + 26.0)]
 		_:
 			points = [START + Vector2(52.0, 0.0)]
 	_spawn_group(target_kind as TargetKind, points, START)
+
+
+func _range_axis(distance: float) -> Vector2:
+	var inner: Rect2 = InkRules.ARENA.grow(-25.0)
+	if inner.has_point(START + Vector2.RIGHT * distance):
+		return Vector2.RIGHT
+	# Long shots may need the diagonal; never clamp an “outside” dummy inward.
+	var corner: Vector2 = Vector2(inner.end.x - 1.0, inner.position.y + 1.0)
+	return START.direction_to(corner) if START.distance_to(corner) >= distance else Vector2.ZERO
 
 
 func _spawn_group(kind: TargetKind, points: Array[Vector2], reference: Vector2) -> void:
@@ -256,10 +293,11 @@ func _set_notice(message: String) -> void:
 
 
 func _refresh_status() -> void:
-	var profile: WorkshopSliceConfig.CombatProfile = config.profile(combat_weapon.equipped_form)
+	var profile: WorkshopAttack = combat_weapon.attack
+	var distance: float = profile.acquisition_reach() if profile.mode == WorkshopSliceConfig.Mode.BOOMERANG else profile.reach
 	tools.show_summary("%s · 距离 %.0f px · 耐久 %.0f/%.0f · %s  |  %s" % [
-		profile.title, profile.reach, player.health.current, player.health.maximum,
-		"无限试画" if unlimited else "黑墨 %d" % ledger.balance, _notice])
+		profile.title, distance, player.health.current, player.health.maximum,
+		"无限试画" if unlimited else "黑墨 %s" % BoardRules.format_ink(ledger.balance), _notice])
 
 
 func _physics_process(_delta: float) -> void:

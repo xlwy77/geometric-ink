@@ -2,26 +2,49 @@ class_name WorkshopWeapon
 extends Node2D
 
 const PROJECTILE: PackedScene = preload("res://scenes/combat/projectile.tscn")
-const EFFECT_S: float = 0.19
+const TRAIL_S: float = 0.22
+const CATCH_S: float = 0.13
 
+class Trail extends RefCounted:
+	var center: Vector2
+	var angle: float
+	var half: float
+	var sweep_trace: bool
+	var left: float = TRAIL_S
+
+class Flight extends RefCounted:
+	var reference: Transform2D
+	var position: Vector2
+	var progress: float
+	var spin: float
+	var returning: bool
+
+class FlightMark extends RefCounted:
+	var from: Vector2
+	var to: Vector2
+	var returning: bool
+	var left: float = TRAIL_S
+
+var attack: WorkshopAttack
 var equipped_form: GridPatternRecognizer.Form = GridPatternRecognizer.Form.EMPTY
-var _config: WorkshopSliceConfig
-var _profile: WorkshopSliceConfig.CombatProfile
 var _shots: Node2D
 var _hitbox: HitboxComponent
-var _glyph: PackedVector2Array = []
-var _sweep_half: float
+var _player: InkPlayer
 var _cooldown: float
-var _second_left: float
-var _fold_axis: Vector2
-var _effect_left: float
-var _effect_axis: Vector2
-var _effect_center: Vector2
-var _thickness: int
+var _age: float = -1.0
+var _next_beat: int
+var _axis: Vector2 = Vector2.RIGHT
+var _trails: Array[Trail] = []
+var _flight: Flight
+var _flight_marks: Array[FlightMark] = []
+var _catch_left: float
+var _hand: Transform2D
+var _last_center: Vector2
 
 
 func _ready() -> void:
 	z_index = 1
+	_player = get_parent().get_parent() as InkPlayer
 	_hitbox = HitboxComponent.new()
 	_hitbox.collision_layer = InkRules.PLAYER_HIT
 	_hitbox.collision_mask = InkRules.ENEMY_HURT
@@ -31,60 +54,127 @@ func _ready() -> void:
 
 
 func equip(config: WorkshopSliceConfig, identified: GridPatternRecognizer.MatchResult, strokes: Array[BoardStroke], shots: Node2D) -> void:
-	_config = config
+	equip_attack(WorkshopAttack.resolve(config, identified, strokes), shots)
+
+
+func equip_attack(resolved: WorkshopAttack, shots: Node2D) -> void:
+	attack = resolved
 	_shots = shots
-	_profile = _config.profile(identified.form)
-	equipped_form = identified.form
-	_thickness = identified.thickness
-	_sweep_half = _config.half_angle(_profile, identified)
-	_hitbox.damage = _profile.damage * (1.0 + _config.thick_damage_bonus * _thickness)
-	_hitbox.knockback = _profile.knockback * (1.0 + _config.thick_knockback_bonus * _thickness)
-	_hitbox.bypass_guard = _profile.mode == WorkshopSliceConfig.Mode.HAMMER
-	_glyph = _make_glyph(strokes, identified)
+	equipped_form = attack.form if attack != null else GridPatternRecognizer.Form.EMPTY
+	if attack != null:
+		_hitbox.damage = attack.damage
+		_hitbox.knockback = attack.knockback
+		_hitbox.bypass_guard = attack.mode == WorkshopSliceConfig.Mode.HAMMER
 	reset_attack()
 
 
 func reset_attack() -> void:
 	_cooldown = 0.0
-	_second_left = 0.0
-	_effect_left = 0.0
+	_age = -1.0
+	_next_beat = 0
+	_trails.clear()
+	_flight = null
+	_flight_marks.clear()
+	_catch_left = 0.0
+	_last_center = global_position
 	_hitbox.reset_hits()
-	queue_redraw()
+	_set_pose(-1.0)
 
 
 func _physics_process(delta: float) -> void:
-	if _profile == null:
+	if attack == null:
 		return
-	var redraw: bool = _effect_left > 0.0
-	_effect_left = maxf(0.0, _effect_left - delta)
+	for i: int in range(_trails.size() - 1, -1, -1):
+		var trail: Trail = _trails[i]
+		trail.left -= delta
+		if trail.left <= 0.0:
+			_trails.remove_at(i)
+	for i: int in range(_flight_marks.size() - 1, -1, -1):
+		var mark: FlightMark = _flight_marks[i]
+		mark.left -= delta
+		if mark.left <= 0.0:
+			_flight_marks.remove_at(i)
 	_cooldown = maxf(0.0, _cooldown - delta)
-	if _second_left > 0.0:
-		_second_left -= delta
-		if _second_left <= 0.0:
-			_sweep(_fold_axis.rotated(deg_to_rad(_profile.offset_deg)), _sweep_half)
-	if redraw:
-		queue_redraw()
-	if _cooldown > 0.0:
-		return
-	var target: Node2D = _nearest(_profile.reach)
-	if target == null:
-		return
-	var axis: Vector2 = global_position.direction_to(target.global_position)
-	if axis == Vector2.ZERO:
-		axis = Vector2.RIGHT
-	_hitbox.reset_hits()
-	match _profile.mode:
-		WorkshopSliceConfig.Mode.SWEEP:
-			_sweep(axis, _sweep_half)
-		WorkshopSliceConfig.Mode.SPLIT_SWEEP:
-			_fold_axis = axis
-			_second_left = _profile.delay_s
-			_sweep(axis.rotated(-deg_to_rad(_profile.offset_deg)), _sweep_half)
-		WorkshopSliceConfig.Mode.PROJECTILES:
-			_fire(axis)
-		WorkshopSliceConfig.Mode.HAMMER:
-			_sweep(axis, PI)
-	_cooldown = _profile.cooldown
+	_catch_left = maxf(0.0, _catch_left - delta)
+	if _flight != null:
+		_advance_flight(delta)
+	var pose_age: float = -1.0
+	if _age >= 0.0:
+		var before: float = _age
+		_age += delta
+		pose_age = _age
+		if attack.mode == WorkshopSliceConfig.Mode.SWEEP:
+			_sweep_step(before, _age, delta)
+		while attack.mode != WorkshopSliceConfig.Mode.SWEEP and has_pending_beat() and _age >= attack.beats[_next_beat].at:
+			var beat: WorkshopAttack.Beat = attack.beats[_next_beat]
+			_strike(beat)
+			# Draw the exact contact pose on the frame that generated the hit.
+			pose_age = beat.at
+			_next_beat += 1
+		if _age >= attack.action_duration():
+			_age = -1.0
+	if _age < 0.0 and _cooldown <= 0.0 and _flight == null and _catch_left <= 0.0:
+		var target: Node2D = _nearest(attack.acquisition_reach())
+		if target != null:
+			var direction: Vector2 = global_position.direction_to(target.global_position)
+			if not direction.is_zero_approx():
+				_axis = direction
+			_hitbox.reset_hits()
+			_next_beat = 0
+			_age = 0.0
+			pose_age = 0.0
+			_cooldown = attack.cooldown
+	if _age < 0.0 and _flight == null and _catch_left <= 0.0 and is_instance_valid(_player) and not _player.drive.is_zero_approx():
+		_axis = _player.drive.normalized()
+	_last_center = global_position
+	_set_pose(pose_age)
+
+
+func has_pending_beat() -> bool:
+	return attack != null and _age >= 0.0 and _next_beat < attack.beats.size()
+
+
+func has_trails() -> bool:
+	return not _trails.is_empty() or not _flight_marks.is_empty()
+
+
+func is_in_flight() -> bool:
+	return _flight != null
+
+
+func is_returning() -> bool:
+	return _flight != null and _flight.returning
+
+
+func _set_pose(age: float) -> void:
+	if attack != null:
+		var catch_distance: float = _flight.position.distance_to(_catch_point()) if is_returning() else INF
+		var catch: bool = _catch_left > 0.0 or catch_distance < 72.0
+		var grip: Transform2D = attack.reference_pose(age)
+		var effort: float = attack.effort_at(age)
+		if catch:
+			var blend: float = _catch_left / CATCH_S if _catch_left > 0.0 else 1.0 - catch_distance / 72.0
+			grip = grip.interpolate_with(attack.catch_pose(), smoothstep(0.0, 1.0, blend))
+			effort = blend if _catch_left > 0.0 else -blend
+		_hand = Transform2D(_axis.angle(), Vector2.ZERO) * grip
+		if is_instance_valid(_player):
+			var gesture: InkPlayer.WorkshopGesture = InkPlayer.WorkshopGesture.IDLE
+			if catch:
+				gesture = InkPlayer.WorkshopGesture.CATCH
+			elif age >= 0.0 and age < attack.action_duration():
+				match attack.action:
+					WorkshopSliceConfig.Action.TIP_CAST, WorkshopSliceConfig.Action.WIDE_CAST:
+						gesture = InkPlayer.WorkshopGesture.SHOT
+					WorkshopSliceConfig.Action.SLAM:
+						gesture = InkPlayer.WorkshopGesture.SLAM
+					WorkshopSliceConfig.Action.THROW:
+						gesture = InkPlayer.WorkshopGesture.THROW
+					_:
+						gesture = InkPlayer.WorkshopGesture.SWEEP
+			_player.set_workshop_pose(to_global(_hand.origin), _axis, gesture, effort)
+	elif is_instance_valid(_player):
+		_player.clear_workshop_hand()
+	queue_redraw()
 
 
 func _nearest(reach: float) -> Node2D:
@@ -92,63 +182,144 @@ func _nearest(reach: float) -> Node2D:
 	var nearest_squared: float = reach * reach
 	for node: Node in get_tree().get_nodes_in_group(&"ink_enemies"):
 		var enemy: Node2D = node as Node2D
+		if enemy == null or enemy.is_queued_for_deletion():
+			continue
 		var squared: float = global_position.distance_squared_to(enemy.global_position)
-		if squared < nearest_squared:
+		if squared <= nearest_squared and (best == null or squared < nearest_squared):
 			best = enemy
 			nearest_squared = squared
 	return best
 
 
-func _sweep(axis: Vector2, half_angle: float) -> void:
-	_hitbox.strike_circle(global_position, _profile.reach, axis, half_angle)
-	_effect_axis = axis
-	_effect_center = global_position
-	_effect_left = EFFECT_S
-	queue_redraw()
+func _strike(beat: WorkshopAttack.Beat) -> void:
+	var center: Vector2 = global_position + beat.origin.rotated(_axis.angle())
+	if attack.mode == WorkshopSliceConfig.Mode.PROJECTILES:
+		_fire(center)
+		return
+	if attack.mode == WorkshopSliceConfig.Mode.BOOMERANG:
+		_flight = Flight.new()
+		_flight.reference = Transform2D(_axis.angle(), global_position)
+		_flight.position = center
+		_flight.spin = _axis.angle()
+		return
+	var sweep_axis: Vector2 = _axis.rotated(beat.offset)
+	_hitbox.strike_circle(center, attack.reach, sweep_axis, beat.half_angle, 96, _spark)
+	var trail: Trail = Trail.new()
+	trail.center = center
+	trail.angle = sweep_axis.angle()
+	trail.half = beat.half_angle
+	_trails.append(trail)
 
 
-func _fire(axis: Vector2) -> void:
-	var degrees: float = 0.0
-	for i: int in _profile.shot_count:
-		if _profile.shot_count > 1:
-			degrees = lerpf(-_profile.spread_deg * 0.5, _profile.spread_deg * 0.5, float(i) / float(_profile.shot_count - 1))
-		var direction: Vector2 = axis.rotated(deg_to_rad(degrees))
+func _sweep_step(before: float, after: float, delta: float) -> void:
+	var start: float = attack.beats[0].at
+	var end: float = start + attack.sweep_time
+	if after < start or before >= end:
+		return
+	_next_beat = 1
+	var t0: float = maxf(before, start)
+	var t1: float = minf(after, end)
+	var c0: Vector2 = _last_center.lerp(global_position, clampf((t0 - before) / delta, 0.0, 1.0))
+	var c1: Vector2 = _last_center.lerp(global_position, clampf((t1 - before) / delta, 0.0, 1.0))
+	var angle0: float = attack.sweep_angle(t0) + _axis.angle()
+	var angle1: float = attack.sweep_angle(t1) + _axis.angle()
+	# Substep fast tip travel (and player translation) using the transformed
+	# live strokes, so the interior is not an invisible full-radius sector.
+	var samples: int = maxi(1, ceili((absf(angle1 - angle0) * attack.reach + c0.distance_to(c1)) / 5.0))
+	for i: int in range(samples + 1):
+		var fraction: float = float(i) / float(samples)
+		var angle: float = lerpf(angle0, angle1, fraction)
+		var center: Vector2 = c0.lerp(c1, fraction)
+		var pose: Transform2D = Transform2D(angle, center + Vector2.from_angle(angle) * WorkshopAttack.GRIP_RADIUS)
+		for stroke: int in attack.widths.size():
+			_hitbox.strike_capsule(pose * attack.endpoints[2 * stroke], pose * attack.endpoints[2 * stroke + 1],
+				attack.widths[stroke] * 0.5, center, _spark)
+	var trail: Trail = Trail.new()
+	trail.center = c1
+	trail.angle = (angle0 + angle1) * 0.5
+	trail.half = absf(angle1 - angle0) * 0.5
+	trail.sweep_trace = true
+	_trails.append(trail)
+
+
+func _catch_point() -> Vector2:
+	return global_position + attack.catch_pose().origin.rotated(_axis.angle())
+
+
+func _advance_flight(delta: float) -> void:
+	var old: Vector2 = _flight.position
+	var returning: bool = _flight.returning
+	_flight.spin += delta * TAU * 2.8
+	if not returning:
+		_flight.progress = minf(1.0, _flight.progress + attack.speed * delta / (attack.reach - attack.flight_radius))
+		_flight.position = _flight.reference * attack.flight_point(_flight.progress)
+		_flight.returning = _flight.progress >= 1.0
+	else:
+		# The hand belongs to the live moving player, not the takeoff position.
+		_flight.position = old.move_toward(_catch_point(), attack.return_speed * delta)
+	_hitbox.strike_capsule(old, _flight.position, attack.flight_radius, old, _spark)
+	var mark: FlightMark = FlightMark.new()
+	mark.from = old
+	mark.to = _flight.position
+	mark.returning = returning
+	_flight_marks.append(mark)
+	if returning and _flight.position.is_equal_approx(_catch_point()):
+		_flight = null
+		_catch_left = CATCH_S
+
+
+func _spark(point: Vector2) -> void:
+	InkSpark.spawn(_shots, point, attack.color, 12.0)
+
+
+func _fire(center: Vector2) -> void:
+	for ray: Vector2 in attack.rays:
+		var direction: Vector2 = ray.rotated(_axis.angle())
 		var shot: InkProjectile = PROJECTILE.instantiate() as InkProjectile
-		shot.position = _shots.to_local(global_position + direction * 11.0)
-		shot.setup(direction, _profile.speed, _profile.reach, _hitbox.damage, _hitbox.knockback, _profile.penetration, false, _profile.color)
+		shot.position = _shots.to_local(center)
+		shot.confirmed_hit_spark = true
+		shot.setup(direction, attack.speed, attack.reach, attack.damage, attack.knockback, attack.penetration, false, attack.color)
 		_shots.add_child(shot)
 
 
-func _make_glyph(strokes: Array[BoardStroke], identified: GridPatternRecognizer.MatchResult) -> PackedVector2Array:
-	var points: PackedVector2Array = []
-	for line: BoardStroke in strokes:
-		if line.id in identified.usable_strokes:
-			points.append(Vector2(line.a))
-			points.append(Vector2(line.b))
-	if points.is_empty():
-		return points
-	var extent: Rect2 = Rect2(points[0], Vector2.ZERO)
-	for point: Vector2 in points:
-		extent = extent.expand(point)
-	var center: Vector2 = extent.get_center()
-	var scale_factor: float = 22.0 / maxf(maxf(extent.size.x, extent.size.y), 1.0)
-	for i: int in points.size():
-		points[i] = (points[i] - center) * scale_factor
-	return points
-
-
 func _draw() -> void:
-	if _profile == null:
+	if attack == null:
 		return
-	if _effect_left > 0.0:
-		var center: Vector2 = to_local(_effect_center)
-		var fade: float = _effect_left / EFFECT_S
-		var half_angle: float = PI if _profile.mode == WorkshopSliceConfig.Mode.HAMMER else _sweep_half
-		var axis: float = _effect_axis.angle()
-		draw_arc(center, _profile.reach, axis - half_angle, axis + half_angle, 48, Color(_profile.color, fade * 0.8), 3.0 + _thickness, true)
-		draw_arc(center, _profile.reach * 0.82, axis - half_angle, axis + half_angle, 40, Color(_profile.color, fade * 0.33), 1.5, true)
-	var glyph_origin: Vector2 = Vector2(0, 40)
-	draw_rect(Rect2(glyph_origin - Vector2(16, 15), Vector2(32, 30)), Color(InkArt.PAPER, 0.95))
-	draw_rect(Rect2(glyph_origin - Vector2(16, 15), Vector2(32, 30)), Color(InkArt.MUTED, 0.65), false, 1.0)
-	for i: int in range(0, _glyph.size(), 2):
-		InkArt.stroke(self, glyph_origin + _glyph[i], glyph_origin + _glyph[i + 1], _profile.color, 2.0 + _thickness * 0.6)
+	for trail: Trail in _trails:
+		var center: Vector2 = to_local(trail.center)
+		var fade: float = clampf(trail.left / TRAIL_S, 0.0, 1.0)
+		var from: float = trail.angle - trail.half
+		var to: float = trail.angle + trail.half
+		if trail.sweep_trace:
+			if trail.half > 0.0001:
+				draw_arc(center, attack.reach, from, to, 12, Color(attack.color, fade * 0.75), 2.6, true)
+				if attack.action == WorkshopSliceConfig.Action.WHIP:
+					draw_arc(center, attack.reach * 0.86, from, to, 10, Color(attack.color, fade * 0.28), 1.6, true)
+			continue
+		draw_arc(center, attack.reach, from, to, 48, Color(attack.color, fade * 0.85), 2.8, true)
+		draw_arc(center, attack.reach * 0.80, from, to, 36, Color(attack.color, fade * 0.30), 1.5, true)
+		if attack.action == WorkshopSliceConfig.Action.WHIP:
+			draw_arc(center, attack.reach * 0.63, from, to, 28, Color(attack.color, fade * 0.22), 1.5, true)
+		if trail.half < PI:
+			for angle: float in [from, to]:
+				InkArt.stroke(self, center, center + Vector2.from_angle(angle) * attack.reach, Color(attack.color, fade * 0.25), 1.2)
+		else:
+			draw_circle(center, 4.0, Color(attack.color, fade * 0.65), false, 1.8, true)
+	for mark: FlightMark in _flight_marks:
+		var fade: float = clampf(mark.left / TRAIL_S, 0.0, 1.0)
+		InkArt.stroke(self, to_local(mark.from), to_local(mark.to),
+			Color(attack.color, fade * (0.32 if mark.returning else 0.58)), 2.6 if mark.returning else 4.0)
+	if _flight != null:
+		if _flight.returning:
+			InkArt.dashed(self, to_local(_flight.position), to_local(_catch_point()), Color(attack.color, 0.54), 1.5, 5.0, 4.0)
+		_draw_ink(Transform2D(_flight.spin, to_local(_flight.position)), attack.flight_ink)
+		return
+	_draw_ink(_hand, attack.endpoints)
+	draw_circle(_hand.origin, 2.8, InkArt.INK, true, -1.0, true)
+
+
+func _draw_ink(pose: Transform2D, points: PackedVector2Array) -> void:
+	for i: int in attack.widths.size():
+		InkArt.stroke(self, pose * points[i * 2], pose * points[i * 2 + 1], InkArt.PAPER, attack.widths[i] + WorkshopAttack.PAPER_RIM)
+	for i: int in attack.widths.size():
+		InkArt.stroke(self, pose * points[i * 2], pose * points[i * 2 + 1], attack.color, attack.widths[i])

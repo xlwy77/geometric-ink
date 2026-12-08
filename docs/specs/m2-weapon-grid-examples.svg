@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="310" viewBox="0 0 640 310" role="img" aria-labelledby="title description">
+  <title id="title">M2 武器的格点范例</title>
+  <desc id="description">八个五乘五格点示意依次为长棍、接长长棍、折角、尖束三角、广角三角、多节鞭、不规则重锤和带单尾的广角三角。最后一图的淡色尾线不参战。</desc>
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.5" fill="#b0a78f"/>
+    </pattern>
+    <g id="grid">
+      <rect x="-7" y="-7" width="94" height="94" rx="8" fill="#f3eddd" stroke="#cbc0a6"/>
+      <rect width="80" height="80" fill="url(#dots)"/>
+    </g>
+  </defs>
+  <rect x="0" y="0" width="640" height="310" rx="14" fill="#fbf8ee"/>
+  <g font-family="Microsoft YaHei, Noto Sans SC, sans-serif" font-size="15" font-weight="600" fill="#262b31" text-anchor="middle">
+    <text x="80" y="135">长棍</text>
+    <text x="240" y="135">接长长棍</text>
+    <text x="400" y="135">折角</text>
+    <text x="560" y="135">尖束三角</text>
+    <text x="80" y="280">广角三角</text>
+    <text x="240" y="280">多节鞭</text>
+    <text x="400" y="280">不规则重锤</text>
+    <text x="560" y="280">三角＋不生效单尾</text>
+  </g>
+  <g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(40 28)">
+      <use href="#grid"/>
+      <path d="M24 40 H56" stroke="#22262d"/>
+    </g>
+    <g transform="translate(200 28)">
+      <use href="#grid"/>
+      <path d="M8 40 H72" stroke="#375755"/>
+    </g>
+    <g transform="translate(360 28)">
+      <use href="#grid"/>
+      <path d="M24 40 H56 L40 8" stroke="#79542e"/>
+    </g>
+    <g transform="translate(520 28)">
+      <use href="#grid"/>
+      <path d="M24 40 H56 L8 8 Z" stroke="#146663"/>
+    </g>
+    <g transform="translate(40 173)">
+      <use href="#grid"/>
+      <path d="M24 40 H56 L40 8 Z" stroke="#217a69"/>
+    </g>
+    <g transform="translate(200 173)">
+      <use href="#grid"/>
+      <path d="M8 40 H72 M40 40 V8" stroke="#6d507b"/>
+      <circle cx="40" cy="40" r="3" fill="#6d507b" stroke="#fbf8ee" stroke-width="1.25"/>
+    </g>
+    <g transform="translate(360 173)">
+      <use href="#grid"/>
+      <path d="M24 24 H56 V56 H24 Z" stroke="#855c34"/>
+    </g>
+    <g transform="translate(520 173)">
+      <use href="#grid"/>
+      <path d="M40 8 H72" stroke="#a49f91" stroke-dasharray="3 5"/>
+      <path d="M24 40 H56 L40 8 Z" stroke="#217a69"/>
+    </g>
+  </g>
+</svg>

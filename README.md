@@ -1,13 +1,16 @@
 # 几何墨迹 · M2 四波自由画板
 
-最新设计统一见 [总设计蓝图固定入口](docs/几何墨迹-总设计蓝图.md)。M2 的独立试笔沙盒已接入；手持动作、折角修订、长度计价与尺寸成长仍待实现。沙盒先使用现有 M2 的武器和计价建立对照。
+最新设计统一见 [总设计蓝图固定入口](docs/几何墨迹-总设计蓝图.md)。**当前发布版本是 M2.0，M1 与 M2 里程碑已完成。** 当前可玩内容是正式四波、独立试笔沙盒、长度计价和尺寸成长。结档时的格点例子、识别边界和实战用途见 [M2 武器规则卡](docs/history/M2阶段测试文档/M2-武器规则卡.md)。下一项是 v2.0 的 M3，代码尚未开始。
 
-用 Godot **4.7.2 标准版**导入 `project.godot` 后按 **F5**，在启动菜单选择「正式四波」或「试笔沙盒」。本机导出后也可直接运行 `builds/GeometryInk-M2-Menu.exe`。正式四波用 **WASD 或方向键**移动，靠近墨滴自动收集，武器自动攻击。有效战斗共 72 秒，不含安全回收和波间编辑；胜利或失败后按 **Enter** 重开同一模式。
+用 Godot **4.7.2 标准版**导入 `project.godot` 后按 **F5**，在启动菜单选择「正式四波」或「试笔沙盒」。本机导出后也可直接运行 `builds/GeometryInk-M2-Expressive.exe`。正式四波用 **WASD 或方向键**移动，靠近墨滴自动收集，武器自动攻击。有效战斗共 72 秒，不含安全回收和波间编辑；胜利或失败后按 **Enter** 重开同一模式。
 
 - 波间只有一个画框，默认 **5×5 格点、最多 12 笔**。拖动或依次点两个格点连线；右击擦除，或用「选笔」选中线段后加粗／擦除。`Ctrl+Z` 撤销。较淡的笔画不会参战。
 - 可以让免费长棍接长或变成折角，也可以补成尖束／广角三角；未命中的开放图与有环图分别给多节鞭与不规则重锤。推荐先给起手横线接一条斜边，第二次开板时对照补三角和保留折角的攻击预览。
-- 「出发」才提交编辑、装备和黑墨变动。删历史笔按实付黑墨逐笔返还 60%（向下取整）；撤销本次试画不退款。没有改动也能直接出发。
-- `data/workshop/slice.json` 定义格点、经济、攻击档和固定敌群；`data/weapons/patterns/slice.json` 定义 v2 识别规则、优先级和格点范本。尺寸与笔画上限分开，`WorkshopLedger.expand_grid()` 可在两次编辑之间扩格，保留已有笔画坐标、ID 和实付墨水；本切片不开放扩格购买。
+- 「出发」才提交编辑、装备和黑墨变动。结构线初测 4 墨／格，按欧氏长度计价，共线整笔与拆笔同价。删历史笔按原实付结构墨返 60%，精确到 0.01 墨；免费起手笔和加粗费用不返。没有改动也能直接出发。
+- 生效笔迹可大于角色，躯干和手臂随武器出手，武器不遮头。长棍／鞭的可见尖端与扫迹标出真实外边界；重锤用落点冲击圈，三角从可见枪口发弹。画板预演、手持动作和真实攻击共用解析结果；武器尺寸取生效端点最大跨度，同类距离平滑增长并封顶，淡线不提高战力。
+- 正式折角会自动掷出再飞回当前的手；横移可把返程线拉向不同目标。原型中同一投掷对同一目标至多命中一次，去返程共用去重，不自动追加伤害。这是技术占位；伤害、出手节奏和相对强度留到 M4 细调。
+- 连线时下方的「拟画」会先显示这一笔的价格、预计形态与距离，或提示不参战、余额不足。虚线随指针预览当前候选，不会自动补线或提交。
+- `data/workshop/slice.json`（schema v3）定义格点、厘墨（0.01 墨）经济、攻击动作与尺寸曲线、固定敌群；`data/weapons/patterns/slice.json` 仍用 v2 识别规则、优先级和格点范本。`WorkshopLedger.expand_grid()` 可在两次编辑之间独立扩格，保留已有笔画坐标、ID 和实付墨水；本切片不开放扩格购买。
 
 **旧三分钟 MVP 保留：**在编辑器打开 `scenes/game.tscn` 后按 **F6**，或使用旧的 `builds/GeometryInk.exe`。原版是六波、满墨暂停并用鼠标或数字键 1–3 选牌。下文的旧节点结构及玩法参数仍是它的回归基线。
 
@@ -15,9 +18,10 @@
 
 在启动菜单选择「试笔沙盒」。开发时也可在 Godot 编辑器打开 [`scenes/weapon_sandbox.tscn`](scenes/weapon_sandbox.tscn) 后按 **F6**，或在工程目录运行 `godot --path . res://scenes/weapon_sandbox.tscn`，跳过菜单直接启动。
 
-- **Tab** 或工具栏「画板」随时暂停作画。「应用」原地换装，留住目标和敌方射击，清掉旧武器的连击、玩家弹和残影；「取消」或再次按 **Tab** 按原样返回。画板里仍可用 **Ctrl+Z** 撤销。
+- **Tab** 或工具栏「画板」随时暂停作画。「应用」原地换装，留住目标和敌方射击，清掉旧武器的连击、回旋镖、其他玩家弹和残影；「取消」或再次按 **Tab** 按原样返回。画板里仍可用 **Ctrl+Z** 撤销。
 - 可选普通木桩、壁垒正面／背面木桩，或真实的点怪／狙击／壁垒 AI。「按预设生成」以纸面十字为起点，可放正前、正前加两翼、射程内外；「场内点放」可用左键指定一个位置，右键取消。场内标注各目标命中数和实扣伤害，工具栏显示最近命中的坐标。
 - 「复位玩家」恢复耐久并回到测试十字，保留目标；「清场」清除目标、弹体和计数，保留武器和黑墨。耐久归零时原地补满，不结束测试。
+- 折角默认用正式回旋镖；旧定时双翼扫仅在沙盒作可选对照，不出现在正式局或正式画板，不产生解锁或持久进度。
 - 默认「无限试画」仍显示真实报价，允许模拟余额为负。「有限黑墨」可输入本地余额并正常扣返款；切换模式不重置装备或购买历史。沙盒没有正式波次、存档或解锁。
 
 ## 1. 项目目录树
@@ -70,6 +74,7 @@ res://
 │   ├── progression/workshop/
 │   ├── weapons/
 │   │   ├── ink_weapon.gd
+│   │   ├── workshop_attack.gd
 │   │   ├── workshop_weapon.gd
 │   │   ├── recipe_book.gd
 │   │   ├── weapon_rack.gd
@@ -92,6 +97,7 @@ res://
     ├── config_test.gd
     ├── main_menu_test.gd
     ├── smoke_test.gd
+    ├── workshop_attack_test.gd
     ├── workshop_test.gd
     ├── weapon_sandbox_test.gd
     └── workshop_run_test.gd
@@ -233,16 +239,19 @@ godot --headless --path . --editor --import
 godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/main_menu_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/config_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/workshop_test.gd
+godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/workshop_attack_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 1200 --script res://tests/weapon_sandbox_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 9500 --script res://tests/workshop_run_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 14500 --script res://tests/smoke_test.gd
 ```
 
-菜单测试用鼠标与键盘验证两种模式都能从默认入口启动。配置测试检查新版配方、波次、切片和形状规则。画板测试覆盖格点等价、扩格、T 接点、历史费用与撤销；沙盒测试验证实际输入、换装与取消、目标伤害、两种钱包及退出后的隔离。四波集成测试用实际画板输入完成一次胜局，并检查折角两侧错时命中、两档三角射击、波末安全回收和同帧死亡优先。旧 `smoke_test.gd` 仍验证三分钟胜局、旧武器闭合与原有暂停升级。
+回归范围包括：两种模式的菜单入口；新版配方、波次、切片和形状配置；格点等价、整笔／拆笔同价、扩格、T 接点、原笔退款与撤销；攻击尺寸曲线、范围封顶、发弹与落点原点。沙盒和四波重点复查回旋镖去返程、当前手位接回、单次投掷去重、换装／切波清理、旧双翼对照隔离、两档三角射击、波末安全回收和同帧死亡优先。旧 `smoke_test.gd` 仍用于验证三分钟胜局、旧武器闭合与原有暂停升级。
+
+真人复验建议先在沙盒用「射程内外」对照棍尖、锤击圆和枪口，用「正前＋两翼」以及真实追兵试回旋镖：掷出后横移，观察返程是否朝当前手位改变。再打一局最新正式四波，确认不同武器的动作与范围一眼可辨、接长后差别明显，以及知道怎么补成三角后是否还愿意留折角、用走位接回。技术检查与自动通关不替代这轮真人复验。
 
 Windows 发布需安装与编辑器版本一致的 Windows x86_64 Release 导出模板。`Windows Desktop` 预设会把正式 JSON 打进单文件 EXE。导出后可以双击，也可以把 EXE 放到工程外，用 `--headless --fixed-fps 60 --quit-after 180 --log-file <日志路径>` 验证启动。
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M2-Menu.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M2-Expressive.exe
 ```

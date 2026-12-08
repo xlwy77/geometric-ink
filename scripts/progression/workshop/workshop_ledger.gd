@@ -4,15 +4,18 @@ extends RefCounted
 
 class Quote:
 	var match_result: GridPatternRecognizer.MatchResult
+	# All quoted monetary amounts are in centi-ink.
 	var spent: int = 0
 	var refunded: int = 0
 	var balance_after: int = 0
+	var lost_thickened_strokes: int = 0
 	var next_purchases: int = 0
 	var error: String = ""
 	var committed: bool = false
 	var new_costs: Dictionary[int, int] = {}
 
 
+## Wallet in centi-ink.
 var balance: int:
 	get:
 		return _balance
@@ -56,7 +59,7 @@ func credit(amount: int) -> void:
 
 
 ## Only the isolated test session can set its wallet. Existing stroke costs
-## and purchase history still go through the standard quote and commit.
+## and purchase history still go through the standard centi-ink quote and commit.
 func set_sandbox_budget(amount: int, unlimited: bool) -> bool:
 	if not _sandbox or _active != null or amount < 0:
 		return false
@@ -88,13 +91,21 @@ func expand_grid(new_size: Vector2i) -> bool:
 
 
 func quote(draft: WorkshopDraft) -> Quote:
+	return _quote(draft, draft)
+
+
+func preview_quote(active: WorkshopDraft, trial: WorkshopDraft) -> Quote:
+	return _quote(active, trial)
+
+
+func _quote(active: WorkshopDraft, trial: WorkshopDraft) -> Quote:
 	var result: Quote = Quote.new()
 	result.balance_after = _balance
 	result.next_purchases = _purchases
-	if draft == null or draft != _active or draft.base_revision != _revision:
+	if active == null or active != _active or active.base_revision != _revision or trial == null or trial.base_revision != _revision:
 		result.error = "画板已失效，请重新打开。"
 		return result
-	var lines: Array[BoardStroke] = draft.strokes()
+	var lines: Array[BoardStroke] = trial.strokes()
 	result.match_result = GridPatternRecognizer.recognize(lines, _rules)
 	var originals: Dictionary[int, BoardStroke] = {}
 	var still_present: Dictionary[int, bool] = {}
@@ -105,27 +116,24 @@ func quote(draft: WorkshopDraft) -> Quote:
 	for old: BoardStroke in _strokes:
 		if not still_present.has(old.id):
 			result.refunded += _rules.refund(old.paid_black_ink)
-	# Net new lines are priced first, then thickness upgrades; both queues
-	# use unoriented endpoint order, not the order of mouse clicks.
-	lines.sort_custom(BoardStroke.by_geometry)
-	for line: BoardStroke in lines:
-		if originals.has(line.id):
-			continue
-		var cost: int = _rules.price(result.next_purchases)
-		result.new_costs[line.id] = cost
-		result.spent += cost
-		result.next_purchases += 1
+			if old.thickness > 0:
+				result.lost_thickened_strokes += 1
 	for line: BoardStroke in lines:
 		var old: BoardStroke = originals.get(line.id)
-		var previous: int = 0 if old == null else old.thickness
-		for i: int in range(previous, line.thickness):
-			result.spent += _rules.price(result.next_purchases)
+		if old == null:
+			var cost: int = _rules.structure_cost(line.a, line.b)
+			result.new_costs[line.id] = cost
+			result.spent += cost
 			result.next_purchases += 1
+		var previous: int = 0 if old == null else old.thickness
+		var added_levels: int = line.thickness - previous
+		result.spent += added_levels * _rules.thicken_price_centi
+		result.next_purchases += added_levels
 	result.balance_after += result.refunded - result.spent
 	if result.match_result.form == GridPatternRecognizer.Form.EMPTY:
 		result.error = "至少保留一笔可用的图形。"
 	elif result.balance_after < 0 and not _allow_overdraft:
-		result.error = "黑墨不足，还差 %d。" % -result.balance_after
+		result.error = "黑墨不足，还差 %s。" % BoardRules.format_ink(-result.balance_after)
 	return result
 
 

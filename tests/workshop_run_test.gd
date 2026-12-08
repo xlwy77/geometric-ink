@@ -74,7 +74,9 @@ func _between_waves(game: WorkshopGame, index: int) -> bool:
 	match index:
 		1:
 			_drag(grid, Vector2i(3, 2), Vector2i(2, 0))
-			_check(board._title.text == "折角" and game.ledger.strokes().size() == 1 and not board.depart_button.disabled, "real drag previews a fold without buying it")
+			_check(board._title.text == "折角" and "花 8.95" in board._wallet.text
+				and ink_before >= 900 and game.ledger.strokes().size() == 1 and not board.depart_button.disabled,
+				"first-wave rewards cover the exact length-priced drag without buying on preview")
 		2:
 			_tap_grid(grid, Vector2i(1, 2))
 			_tap_grid(grid, Vector2i(2, 0))
@@ -85,24 +87,32 @@ func _between_waves(game: WorkshopGame, index: int) -> bool:
 			var midpoint: Vector2 = _cell(grid, Vector2i(3, 2)).lerp(_cell(grid, Vector2i(2, 0)), 0.5)
 			_mouse(midpoint, MOUSE_BUTTON_RIGHT, true)
 			_mouse(midpoint, MOUSE_BUTTON_RIGHT, false)
-			_check("返 4" in board._wallet.text and game.ledger.balance == ink_before, "real right-click shows a historical refund without writing it")
+			_check("返 5.37" in board._wallet.text and game.ledger.balance == ink_before, "real right-click shows a historical refund without writing it")
 			_click(board.undo_button)
 			_click(board.select_button)
 			_mouse(midpoint, MOUSE_BUTTON_LEFT, true)
 			_mouse(midpoint, MOUSE_BUTTON_LEFT, false)
 			_click(board.thicken_button)
-			_check("有效加粗 0 → 1" in board._details.text and game.ledger.balance == ink_before, "select and thicken act only on the preview")
+			_check("有效加粗 0 → 1" in board._details.text and "花 5 " in board._wallet.text
+				and game.ledger.balance == ink_before, "thickening previews its own flat price and does not change the wallet")
 			_click(board.undo_button)
 			_click(board.select_button)
 			_drag(grid, Vector2i(1, 2), Vector2i(2, 0))
 			_check(board._title.text == "广角三角" and not board.depart_button.disabled, "final draft can switch to a different behavior")
+	var previewed: WorkshopAttack = board._preview.attack
 	_click(board.depart_button)
 	await _ticks(2)
 	var departed: bool = not paused and not board.visible and game.wave == index + 1
 	_check(departed, "real departure advances only one wave")
 	if departed:
 		var expected: GridPatternRecognizer.Form = GridPatternRecognizer.Form.WIDE_TRIANGLE if index == 3 else GridPatternRecognizer.Form.BEND
-		_check(game.combat_weapon.equipped_form == expected, "battle equips exactly what the draft preview showed")
+		_check(game.combat_weapon.equipped_form == expected and game.combat_weapon.attack == previewed,
+			"battle freezes exactly the attack snapshot that the draft preview showed")
+		if expected == GridPatternRecognizer.Form.BEND:
+			_check(game.combat_weapon.attack.mode == WorkshopSliceConfig.Mode.BOOMERANG,
+				"the official wave equips the returning fold, never the sandbox comparison")
+		_check(game.ledger.balance == ink_before - (0 if index == 2 else 895),
+			"formal departure settles exactly what the draft quoted")
 	return departed
 
 
@@ -111,23 +121,47 @@ func _verify_attacks(game: WorkshopGame) -> void:
 	var center: Vector2 = game.player.global_position
 	var weapon: WorkshopWeapon = game.combat_weapon
 	weapon.set_physics_process(false)
+	await _verify_direct_swing(game)
 	var fold: Array[BoardStroke] = [
 		BoardStroke.new(1, Vector2i(1, 2), Vector2i(3, 2)), BoardStroke.new(2, Vector2i(3, 2), Vector2i(2, 0))]
 	var fold_result: GridPatternRecognizer.MatchResult = GridPatternRecognizer.recognize(fold, game.config.board)
-	weapon.equip(game.config, fold_result, fold, game.shots)
+	weapon.equip_attack(WorkshopAttack.resolve(game.config, fold_result, fold, true), game.shots)
 	var front: InkEnemy = _test_enemy(game, center + Vector2(52.0, 0.0))
 	var top: InkEnemy = _test_enemy(game, center + Vector2.from_angle(-1.0) * 87.0)
 	var bottom: InkEnemy = _test_enemy(game, center + Vector2.from_angle(1.0) * 87.0)
+	var immune: InkEnemy = _test_enemy(game, center + Vector2(70.0, -32.0))
+	immune.health.immunity_left = 5.0
 	await _ticks(3)
 	weapon.set_physics_process(true)
 	await _ticks(4)
-	_check(top.health.current < 120.0 and front.health.current == 120.0 and bottom.health.current == 120.0,
-		"fold physically hits one side first and misses the nearer front target")
-	await _ticks(8)
-	_check(bottom.health.current < 120.0 and front.health.current == 120.0 and is_equal_approx(top.health.current, bottom.health.current),
-		"fold's delayed second side hits without duplicating damage")
+	_check(front.health.current == 120.0 and game.shots.get_child_count() == 0,
+		"the windup neither deals damage nor emits a hit effect")
+	await _ticks(4)
+	var front_after_first: float = front.health.current
+	_check(top.health.current < 120.0 and front_after_first < 120.0 and bottom.health.current == 120.0,
+		"fold first beat hits the nearer target on the aim axis and only one flank")
+	_check(immune.health.current == 120.0 and game.shots.get_child_count() == 2,
+		"target sparks are emitted for damage, not for the immune target")
+	await _ticks(9)
+	_check(bottom.health.current < 120.0 and front.health.current == front_after_first
+		and is_equal_approx(top.health.current, bottom.health.current),
+		"fold's second beat hits its exclusive flank without repeating damage in the overlap")
 	weapon.set_physics_process(false)
 	game._remove_children(game.enemies)
+	game._remove_children(game.shots)
+	await _verify_returning_fold(game, fold, fold_result)
+	weapon.equip(game.config, fold_result, fold, game.shots)
+	game._spawn_enemy_at(InkEnemy.Kind.DOT, center + Vector2(176.0, 0.0), 0.0)
+	var pursuer: InkEnemy = game.enemies.get_child(-1) as InkEnemy
+	pursuer.health.maximum = 120.0
+	pursuer.health.current = 120.0
+	weapon.set_physics_process(true)
+	await _ticks(70)
+	_check(is_instance_valid(pursuer) and pursuer.global_position.distance_to(center) < 176.0 and pursuer.health.current < 120.0,
+		"the returning fold damages a live pursuer approaching along the auto-aim axis")
+	weapon.set_physics_process(false)
+	game._remove_children(game.enemies)
+	game._remove_children(game.shots)
 	await _ticks(2)
 	for broad: bool in [false, true]:
 		var point: Vector2i = Vector2i(2, 0) if broad else Vector2i(0, 0)
@@ -137,13 +171,98 @@ func _verify_attacks(game: WorkshopGame) -> void:
 		weapon.equip(game.config, GridPatternRecognizer.recognize(lines, game.config.board), lines, game.shots)
 		_test_enemy(game, center + Vector2(165.0, 0.0))
 		await _ticks(3)
+		var origins: Array[Vector2] = []
+		game.shots.child_entered_tree.connect(func(node: Node) -> void:
+			origins.append((node as InkProjectile).global_position), CONNECT_ONE_SHOT)
 		weapon.set_physics_process(true)
-		await _ticks(2)
+		await _ticks(ceili(weapon.attack.beats[0].at * 60.0) + 2)
 		_check(game.shots.get_child_count() == (3 if broad else 1), "triangle sends its actual configured projectile count")
+		_check(origins.size() == 1 and origins[0].is_equal_approx(center + weapon.attack.beats[0].origin),
+			"live projectile release starts at the same origin as the hand and preview")
 		weapon.set_physics_process(false)
 		game._remove_children(game.enemies)
 		game._remove_children(game.shots)
 		await _ticks(2)
+
+
+func _verify_returning_fold(game: WorkshopGame, fold: Array[BoardStroke], match_result: GridPatternRecognizer.MatchResult) -> void:
+	var center: Vector2 = game.player.global_position
+	var weapon: WorkshopWeapon = game.combat_weapon
+	weapon.equip(game.config, match_result, fold, game.shots)
+	var front: InkEnemy = _test_enemy(game, center + Vector2(52.0, 0.0))
+	var lateral: InkEnemy = _test_enemy(game, center + Vector2(87.0, -49.0))
+	await _ticks(3)
+	weapon.set_physics_process(true)
+	for i: int in 35:
+		if weapon.is_returning():
+			break
+		await _ticks(1)
+	var first_hp: float = front.health.current
+	_check(weapon.is_returning() and first_hp < 120.0 and lateral.health.current == 120.0,
+		"the outward fold hits the front target and reverses at the authored end")
+	game.player.global_position = center + Vector2(0.0, -118.0)
+	if weapon.is_returning():
+		var before: Vector2 = weapon._flight.position
+		await _ticks(4)
+		_check(weapon.is_returning() and weapon._flight.position.y < before.y - 5.0,
+			"the return path bends toward the player's live shifted position")
+		await _capture_expressive("Return")
+	for i: int in 45:
+		if not weapon.is_in_flight():
+			break
+		await _ticks(1)
+	_check(not weapon.is_in_flight() and weapon._catch_left > 0.0 and lateral.health.current < 120.0
+		and front.health.current == first_hp, "the curved return covers a new lane and is caught without stacking the hit")
+	weapon.set_physics_process(false)
+	game.player.global_position = center
+	game._remove_children(game.enemies)
+	game._remove_children(game.shots)
+	await _ticks(2)
+	weapon.equip(game.config, match_result, fold, game.shots)
+	var overlap: InkEnemy = _test_enemy(game, center + Vector2(57.0, 0.0))
+	await _ticks(2)
+	weapon.set_physics_process(true)
+	for i: int in 55:
+		if weapon._catch_left > 0.0:
+			break
+		await _ticks(1)
+	_check(weapon._catch_left > 0.0 and is_equal_approx(overlap.health.current, 120.0 - weapon.attack.damage),
+		"overlapping outgoing and returning contacts admit one hit for a single throw")
+	weapon.set_physics_process(false)
+	game._remove_children(game.enemies)
+	game._remove_children(game.shots)
+	await _ticks(2)
+
+
+func _verify_direct_swing(game: WorkshopGame) -> void:
+	var center: Vector2 = game.player.global_position
+	var long_ink: Array[BoardStroke] = [BoardStroke.new(1, Vector2i(0, 2), Vector2i(4, 2))]
+	var weapon: WorkshopWeapon = game.combat_weapon
+	weapon.equip(game.config, GridPatternRecognizer.recognize(long_ink, game.config.board), long_ink, game.shots)
+	var front: InkEnemy = _test_enemy(game, center + Vector2(129.0, 0.0))
+	var first_wing: InkEnemy = _test_enemy(game, center + Vector2.from_angle(-1.25) * 136.0)
+	var outside: InkEnemy = _test_enemy(game, center + Vector2(174.0, 0.0))
+	await _ticks(2)
+	weapon.set_physics_process(true)
+	await _ticks(8)
+	_check(first_wing.health.current < 120.0 and front.health.current == 120.0,
+		"the visible early stroke hits the first wing before it reaches the front")
+	await _ticks(4)
+	_check(front.health.current < 120.0 and outside.health.current == 120.0,
+		"the front is hit later when the visible stroke reaches it and the outside target remains out of reach")
+	weapon.set_physics_process(false)
+	await _capture_expressive("Staff")
+	game._remove_children(game.enemies)
+	game._remove_children(game.shots)
+	await _ticks(2)
+
+
+func _capture_expressive(label: String) -> void:
+	if not "--capture-expressive" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var path: String = ProjectSettings.globalize_path("res://builds/GeometryInk-M2-Expressive-%s.png" % label)
+	_check(root.get_texture().get_image().save_png(path) == OK, "capture the actual %s combat frame" % label)
 
 
 func _verify_recovery(game: WorkshopGame) -> void:
@@ -159,11 +278,12 @@ func _verify_recovery(game: WorkshopGame) -> void:
 		"recovery clears living enemies without kill rewards")
 	var battle_end: float = game.elapsed
 	await _ticks(195)
-	_check(game.phase == WorkshopGame.Phase.WORKSHOP and game.drops.get_child_count() == 0 and game.ledger.balance == 11,
+	_check(game.phase == WorkshopGame.Phase.WORKSHOP and game.drops.get_child_count() == 0 and game.ledger.balance == 1100
+		and game.hud.ink == 1100 and game.hud.ink_target == 400,
 		"only the nearby drop is collected during safe recovery; untouched ink is not credited")
 	_check(is_equal_approx(game.elapsed, battle_end), "safe recovery is excluded from effective combat time")
 	_check(game.editor._grid_caption.text.begins_with("8 × 7"), "live board adopts both expanded axes")
-	_drag(game.editor.grid, Vector2i(3, 2), Vector2i(6, 2))
+	_drag(game.editor.grid, Vector2i(3, 2), Vector2i(5, 2))
 	_check(game.editor._title.text == "接长长棍" and not game.editor.depart_button.disabled, "expanded UI can snap beyond the original 5×5 bounds")
 	_click(game.editor.depart_button)
 	await _ticks(2)

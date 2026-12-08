@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 signal hit_feedback
 
+enum WorkshopGesture { IDLE, SWEEP, SHOT, SLAM, THROW, CATCH }
+
 const WALK_SPEED: float = 245.0
 const ACCELERATION: float = 1550.0
 const DECELERATION: float = 2020.0
@@ -13,6 +15,12 @@ var gait_blend: float = 0.0
 var flash: float = 0.0
 var impulse: Vector2 = Vector2.ZERO
 var drive: Vector2 = Vector2.ZERO
+var _workshop_hand: Vector2
+var _workshop_axis: Vector2 = Vector2.RIGHT
+var _workshop_side: float = 1.0
+var _workshop_gesture: WorkshopGesture = WorkshopGesture.IDLE
+var _workshop_effort: float = 0.0
+var _has_workshop_hand: bool = false
 
 @onready var health: HealthComponent = $Health
 @onready var hurtbox: HurtboxComponent = $Hurtbox
@@ -31,6 +39,31 @@ func _on_damaged(_amount: float) -> void:
 
 func _on_impact(direction: Vector2, _slow_duration: float) -> void:
 	impulse += direction
+
+
+func set_workshop_hand(point: Vector2) -> void:
+	set_workshop_pose(point, point - global_position, WorkshopGesture.IDLE, 0.0)
+
+
+## The grip is a global point; axis is a direction in screen axes (right/down).
+## Effort is clamped to [-1, 1]: -1 is anticipation, 0 neutral, +1 contact/release.
+func set_workshop_pose(point: Vector2, axis: Vector2, gesture: WorkshopGesture, effort: float) -> void:
+	_workshop_hand = to_local(point)
+	_workshop_axis = Vector2(facing, 0.0) if axis.is_zero_approx() else axis.normalized()
+	if not _has_workshop_hand:
+		_workshop_side = facing
+	# Keep the same leading shoulder while aiming nearly straight up or down.
+	if absf(_workshop_axis.x) > 0.21:
+		_workshop_side = signf(_workshop_axis.x)
+	_workshop_gesture = gesture
+	_workshop_effort = clampf(effort, -1.0, 1.0)
+	_has_workshop_hand = true
+	queue_redraw()
+
+
+func clear_workshop_hand() -> void:
+	_has_workshop_hand = false
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -55,15 +88,140 @@ func _draw() -> void:
 	for index: int in range(shadow.size()):
 		shadow[index] = shadow[index] * Vector2(16.0, 4.0) + Vector2(0.0, 21.0)
 	draw_colored_polygon(shadow, Color(InkArt.INK, 0.13))
-	var stride: float = sin(gait) * 8.0 * gait_blend * facing
-	var bounce: float = absf(sin(gait)) * 2.3 * gait_blend
+	var cycle: float = sin(gait)
+	var stride: float = cycle * 8.0 * gait_blend * facing
+	var bounce: float = absf(cycle) * 2.3 * gait_blend
+	var left_foot: Vector2 = Vector2(-5.0 + stride, 18.0 - maxf(0.0, -cycle * 5.0) * gait_blend)
+	var right_foot: Vector2 = Vector2(5.0 - stride, 18.0 - maxf(0.0, cycle * 5.0) * gait_blend)
+	if _has_workshop_hand:
+		_draw_workshop_body(color, stride, bounce, left_foot, right_foot)
+		return
+
 	var skull: Vector2 = Vector2(2.0 * facing, -17.0 - bounce)
 	var shoulder: Vector2 = Vector2(1.0 * facing, -7.0 - bounce)
 	var hip: Vector2 = Vector2(0.0, 6.0 - bounce)
-	draw_circle(skull, 6.8, InkArt.PAPER, true, -1.0, true)
-	draw_circle(skull, 7.0, color, false, 3.2, true)
+	_draw_skull(skull, color)
 	InkArt.stroke(self, shoulder, hip, color, 3.6)
 	InkArt.stroke(self, shoulder, shoulder + Vector2(-7.0 * facing - stride * 0.6, 8.0), color)
 	InkArt.stroke(self, shoulder, shoulder + Vector2(8.0 * facing + stride * 0.6, 6.0), color)
-	InkArt.stroke(self, hip, Vector2(-5.0 + stride, 18.0 - maxf(0.0, -sin(gait) * 5.0) * gait_blend), color)
-	InkArt.stroke(self, hip, Vector2(5.0 - stride, 18.0 - maxf(0.0, sin(gait) * 5.0) * gait_blend), color)
+	InkArt.stroke(self, hip, left_foot, color)
+	InkArt.stroke(self, hip, right_foot, color)
+
+
+func _draw_workshop_body(color: Color, stride: float, bounce: float, left_foot: Vector2, right_foot: Vector2) -> void:
+	var aim: Vector2 = _workshop_axis
+	var side: float = _workshop_side
+	var windup: float = maxf(0.0, -_workshop_effort)
+	var contact: float = maxf(0.0, _workshop_effort)
+	var strength: float = 0.0 if _workshop_gesture == WorkshopGesture.IDLE else windup + contact
+	var lean: Vector2 = Vector2.ZERO
+	var counter: Vector2 = Vector2.ZERO
+	var elbow_bend: Vector2 = Vector2(-2.0 * side, 5.0)
+	var tuck: Vector2 = Vector2.ZERO
+	var roll: float = 0.0
+	var compression: float = 0.0
+	var spread: float = 0.0
+	var step: float = 0.0
+	var lead_lift: float = 0.0
+	var rear_lift: float = 0.0
+
+	match _workshop_gesture:
+		WorkshopGesture.SWEEP:
+			# Twist with the grip's travel across the aim line, including reverse sweeps.
+			var cross_axis: Vector2 = aim.orthogonal()
+			var cross_body: float = clampf(_workshop_hand.dot(cross_axis) / 12.0, -1.0, 1.0)
+			lean = aim * (7.0 * contact - 5.0 * windup) + cross_axis * (5.0 * cross_body * strength)
+			counter = aim * (7.0 * windup - 10.0 * contact) - cross_axis * (7.0 * cross_body * strength)
+			elbow_bend += -aim * (5.0 * windup) + cross_axis * (5.0 * cross_body * strength)
+			roll = 3.0 * cross_axis.y * cross_body * strength
+			compression = 1.5 * windup + 2.0 * contact
+			spread = 4.5 * strength
+			step = 3.0 * contact - 2.0 * windup
+			rear_lift = 3.0 * contact
+		WorkshopGesture.SHOT:
+			# Set the shoulder into the shot, then let recoil travel back up the torso.
+			var recoil: float = contact * contact
+			lean = aim * (3.0 * windup + 5.0 * contact - 12.0 * recoil) + Vector2.UP * (2.0 * recoil)
+			counter = aim * (4.0 * windup - 7.0 * recoil) + Vector2.UP * (4.0 * windup)
+			elbow_bend += Vector2.DOWN * (3.5 * windup + 5.0 * recoil)
+			tuck = -aim * (2.5 * recoil) + Vector2.DOWN * (1.5 * windup)
+			roll = 2.0 * recoil - 1.5 * windup
+			compression = 2.0 * windup + 1.0 * recoil
+			spread = 3.5 * strength
+			step = -2.0 * recoil
+		WorkshopGesture.SLAM:
+			# Load tall with the off-arm up, then bend deeply over a planted stance.
+			lean = aim * (5.0 * contact - 3.0 * windup) + Vector2.UP * (5.5 * windup)
+			counter = aim * (5.0 * windup - 5.0 * contact) + Vector2.UP * (10.0 * windup) + Vector2.DOWN * (4.0 * contact)
+			elbow_bend += Vector2(-6.0 * side, -6.0) * windup + Vector2.DOWN * (5.0 * contact)
+			tuck = Vector2.DOWN * (2.5 * contact)
+			roll = 3.0 * contact - 3.0 * windup
+			compression = 7.0 * contact - 1.5 * windup
+			spread = 6.0 * strength
+			step = 3.0 * contact
+		WorkshopGesture.THROW:
+			# Rock onto the rear foot, then reach through the release with a trailing foot.
+			lean = aim * (11.0 * contact - 8.0 * windup)
+			counter = aim * (9.0 * windup - 13.0 * contact) + Vector2.UP * (4.0 * windup + 4.0 * contact)
+			elbow_bend += Vector2(-5.0 * side, -9.0) * windup + Vector2.UP * (4.0 * contact)
+			tuck = aim * (2.0 * contact)
+			roll = 4.0 * windup - 3.0 * contact
+			compression = 2.5 * windup + 1.5 * contact
+			spread = 4.5 * strength
+			step = 6.0 * contact - 3.0 * windup
+			lead_lift = 4.0 * windup
+			rear_lift = 5.0 * contact
+		WorkshopGesture.CATCH:
+			# Meet the return before contact, then fold the elbows and sink to absorb it.
+			lean = aim * (8.0 * windup - 7.0 * contact)
+			counter = aim * (9.0 * windup + 3.0 * contact) + Vector2.UP * (6.0 * windup + 8.0 * contact)
+			elbow_bend += Vector2.UP * (4.0 * windup) + Vector2(-5.0 * side, 7.0) * contact
+			tuck = -aim * (2.5 * contact) + Vector2.DOWN * (2.0 * contact)
+			roll = 2.5 * contact - 2.0 * windup
+			compression = 5.0 * contact
+			spread = 3.0 * windup + 5.0 * contact
+			step = 3.0 * windup - 4.0 * contact
+			lead_lift = 2.0 * windup
+
+	var chest: Vector2 = Vector2(side, -7.0 - bounce + 0.68 * compression) + lean
+	var hips: Vector2 = Vector2(lean.x * 0.33 + side * step * 0.28, 6.0 - bounce + compression)
+	var shoulder_span: Vector2 = Vector2(3.4 * side, roll)
+	var lead_shoulder: Vector2 = chest + shoulder_span
+	var rear_shoulder: Vector2 = chest - shoulder_span
+	var skull: Vector2 = Vector2(2.0 * side, -17.0 - bounce)
+	skull += Vector2(lean.x * 0.53, lean.y * 0.36 + compression * 0.32) + tuck
+	skull = skull.limit_length(21.5)
+
+	# Retain the walk phase; at strong accents the feet settle into the gesture.
+	var lead_rest: Vector2 = Vector2(5.0 * side, 18.0)
+	var rear_rest: Vector2 = Vector2(-5.0 * side, 18.0)
+	var lead_foot: Vector2 = (right_foot if side > 0.0 else left_foot).lerp(lead_rest, strength * 0.65)
+	var rear_foot: Vector2 = (left_foot if side > 0.0 else right_foot).lerp(rear_rest, strength * 0.65)
+	lead_foot += Vector2(side * (spread + step), -lead_lift)
+	rear_foot += Vector2(side * (step * 0.65 - spread), -rear_lift)
+	var knee_bend: float = 1.5 + maxf(compression, 0.0) * 0.55
+
+	var off_hand: Vector2 = rear_shoulder + Vector2(-7.0 * side - stride * 0.45, 8.0) + counter
+	var grip_distance: float = lead_shoulder.distance_to(_workshop_hand)
+	var remaining_bend: float = clampf((24.0 - grip_distance) / 13.0, 0.15, 1.0)
+	_draw_bent_limb(rear_shoulder, off_hand, 0.5, Vector2(-2.5 * side, 3.5), color, 2.7)
+	_draw_bent_limb(hips - Vector2(1.5 * side, 0.0), rear_foot, 0.54, Vector2(side * knee_bend, 1.0), color, 2.7)
+	_draw_bent_limb(hips + Vector2(1.5 * side, 0.0), lead_foot, 0.54, Vector2(side * knee_bend, 1.0), color, 3.0)
+	InkArt.stroke(self, hips, chest, color, 3.6)
+	InkArt.stroke(self, rear_shoulder, lead_shoulder, color)
+	InkArt.stroke(self, chest, skull + Vector2(0.0, 4.0), color)
+	_draw_bent_limb(lead_shoulder, _workshop_hand, 0.5, elbow_bend * remaining_bend, color, 3.0)
+	_draw_skull(skull, color)
+
+
+func _draw_bent_limb(start: Vector2, end: Vector2, portion: float, bend: Vector2, color: Color, width: float) -> void:
+	# Only bend across the limb; the hand/foot stays pinned to its supplied endpoint.
+	var along: Vector2 = start.direction_to(end)
+	var joint: Vector2 = start.lerp(end, portion) + bend - along * bend.dot(along)
+	InkArt.stroke(self, start, joint, color, width)
+	InkArt.stroke(self, joint, end, color, width)
+
+
+func _draw_skull(skull: Vector2, color: Color) -> void:
+	draw_circle(skull, 6.8, InkArt.PAPER, true, -1.0, true)
+	draw_circle(skull, 7.0, color, false, 3.2, true)

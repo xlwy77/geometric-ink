@@ -7,6 +7,7 @@ var distance_left: float = 0.0
 var contacts_left: int = 1
 var hostile: bool = false
 var tint: Color = InkArt.TEAL
+var confirmed_hit_spark: bool = false
 var _damage: float = 0.0
 var _force: float = 0.0
 
@@ -63,6 +64,8 @@ func _physics_process(delta: float) -> void:
 		if hurtbox != null:
 			var impact_position: Vector2 = result["position"]
 			var landed: bool = hitbox.strike(hurtbox, impact_position - axis * 24.0)
+			if landed and confirmed_hit_spark:
+				InkSpark.spawn(get_parent(), hurtbox.global_position, tint, 11.0)
 			if landed or hostile:
 				contacts_left -= 1
 				if contacts_left <= 0:

@@ -93,7 +93,7 @@ func _on_enemy_defeated(point: Vector2, kind: InkEnemy.Kind) -> void:
 
 func _collect_ink(value: int) -> void:
 	if phase == Phase.BATTLE or phase == Phase.RECOVERY:
-		ledger.credit(value)
+		ledger.credit(value * BoardRules.CENTI_PER_INK)
 		_refresh_hud()
 
 
@@ -115,7 +115,7 @@ func _finish_recovery() -> void:
 	if phase != Phase.RECOVERY or finished:
 		return
 	_remove_children(drops)
-	ledger.credit(config.waves[wave - 1].clear_ink)
+	ledger.credit(config.waves[wave - 1].clear_ink * BoardRules.CENTI_PER_INK)
 	if wave == config.waves.size():
 		_finish(true)
 		return
@@ -123,7 +123,7 @@ func _finish_recovery() -> void:
 	camera.offset = Vector2.ZERO
 	_shake_left = 0.0
 	get_tree().paused = true
-	editor.open(ledger, config, wave + 1)
+	editor.open(ledger, config, wave + 1, combat_weapon.attack)
 	_refresh_hud()
 
 
@@ -134,7 +134,11 @@ func _depart(draft: WorkshopDraft) -> void:
 	if not committed.committed:
 		editor.show_issue(committed.error)
 		return
-	combat_weapon.equip(config, committed.match_result, ledger.strokes(), shots)
+	var resolved: WorkshopAttack = editor.attack_for(draft)
+	if resolved != null:
+		combat_weapon.equip_attack(resolved, shots)
+	else:
+		combat_weapon.equip(config, committed.match_result, ledger.strokes(), shots)
 	wave += 1
 	wave_elapsed = 0.0
 	_next_spawn = 0
@@ -155,14 +159,15 @@ func _refresh_hud() -> void:
 	hud.workshop_time = _recovery_left if phase == Phase.RECOVERY else maxf(0.0, config.waves[wave - 1].seconds - wave_elapsed)
 	match phase:
 		Phase.BATTLE:
-			hud.workshop_status = "本波剩余  /  " + config.profile(combat_weapon.equipped_form).title
+			hud.workshop_status = "本波剩余  /  " + combat_weapon.attack.title
 		Phase.RECOVERY:
 			hud.workshop_status = "安全回收：走近墨滴"
 		Phase.WORKSHOP:
 			hud.workshop_status = "波间自由画板"
 		Phase.FINISHED:
 			hud.workshop_status = "本局结束"
-	hud.sync(player.health.current, player.health.maximum, ink, config.board.price(level), elapsed, wave, kills, level)
+	hud.sync(player.health.current, player.health.maximum, ink,
+		config.board.structure_cost(Vector2i.ZERO, Vector2i.RIGHT), elapsed, wave, kills, level)
 
 
 func _finish(won: bool) -> void:

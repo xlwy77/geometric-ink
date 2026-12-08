@@ -16,6 +16,8 @@ func _run() -> void:
 	_check(fixtures.size() >= 14 and errors.is_empty(), "fixed geometry fixtures load")
 	for fixture: Dictionary in fixtures:
 		_verify_fixture(fixture, rules)
+	_verify_component_selection(rules)
+	_verify_length_prices(rules)
 	_verify_ledger(rules)
 	_check(_checks >= 40, "all fixture and ledger branches ran")
 	print("INK WORKSHOP %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
@@ -87,47 +89,112 @@ func _verify_priority(lines: Array[BoardStroke], rules: BoardRules) -> void:
 	_check(GridPatternRecognizer.recognize(lines, conflicted).form == GridPatternRecognizer.Form.WIDE_TRIANGLE, "explicit higher priority resolves a competing rule")
 
 
+func _verify_component_selection(rules: BoardRules) -> void:
+	var lines: Array[BoardStroke] = [
+		BoardStroke.new(1, Vector2i(0, 0), Vector2i(1, 0)),
+		BoardStroke.new(2, Vector2i(1, 0), Vector2i(2, 0)),
+		BoardStroke.new(3, Vector2i(2, 0), Vector2i(4, 0)),
+		BoardStroke.new(4, Vector2i(0, 3), Vector2i(2, 3)),
+		BoardStroke.new(5, Vector2i(2, 3), Vector2i(2, 4))]
+	var result: GridPatternRecognizer.MatchResult = GridPatternRecognizer.recognize(lines, rules)
+	_check(result.form == GridPatternRecognizer.Form.BEND and result.usable_strokes == [4, 5],
+		"three collinear origins count as one edge, so a separate bend wins")
+	lines = [
+		BoardStroke.new(4, Vector2i(0, 3), Vector2i(2, 3)),
+		BoardStroke.new(5, Vector2i(2, 3), Vector2i(2, 4)),
+		BoardStroke.new(6, Vector2i(0, 0), Vector2i(4, 0)),
+		BoardStroke.new(7, Vector2i(2, 0), Vector2i(2, 1))]
+	result = GridPatternRecognizer.recognize(lines, rules)
+	_check(result.edges == 3 and result.usable_strokes == [6, 7] and result.junctions == [Vector2i(2, 0)],
+		"a virtual T split counts its three edges and keeps the two original IDs")
+	lines = [
+		BoardStroke.new(-3, Vector2i(1, 4), Vector2i(2, 4)),
+		BoardStroke.new(-1, Vector2i(0, 0), Vector2i(2, 0)),
+		BoardStroke.new(-2, Vector2i(0, 4), Vector2i(1, 4))]
+	result = GridPatternRecognizer.recognize(lines, rules)
+	_check(result.usable_strokes == [-1], "normalized ties keep the earliest trial even with reordered input")
+	lines[0].id = 10
+	result = GridPatternRecognizer.recognize(lines, rules)
+	_check(result.usable_strokes == [10, -2], "a committed stroke is older than trials in a normalized tie")
+
+
+func _verify_length_prices(rules: BoardRules) -> void:
+	_check(rules.structure_cost(Vector2i.ZERO, Vector2i(2, 0)) == 800
+		and rules.structure_cost(Vector2i.ZERO, Vector2i(0, 1)) == 400, "horizontal and vertical structure costs follow length")
+	_check(rules.structure_cost(Vector2i(2, 2), Vector2i.ZERO) == 1130
+		and rules.structure_cost(Vector2i.ZERO, Vector2i(1, 1)) == 565, "a diagonal is rounded once per primitive step")
+	_check(rules.structure_cost(Vector2i.ZERO, Vector2i(4, 2)) == 1790
+		and rules.structure_cost(Vector2i.ZERO, Vector2i(2, 1)) == 895, "non-45-degree primitives also round before multiplying")
+	_check(BoardRules.format_ink(0) == "0" and BoardRules.format_ink(900) == "9"
+		and BoardRules.format_ink(1130) == "11.3" and BoardRules.format_ink(5) == "0.05"
+		and BoardRules.format_ink(-537) == "-5.37", "ink text is exact and trims unnecessary decimal zeroes")
+	for split: bool in [false, true]:
+		var ledger: WorkshopLedger = WorkshopLedger.new(rules, Vector2i(0, 4), Vector2i(1, 4))
+		ledger.credit(1130)
+		var draft: WorkshopDraft = ledger.begin()
+		if split:
+			draft.append_line(Vector2i.ZERO, Vector2i.ONE)
+			draft.append_line(Vector2i.ONE, Vector2i(2, 2))
+		else:
+			draft.append_line(Vector2i.ZERO, Vector2i(2, 2))
+		var quote: WorkshopLedger.Quote = ledger.commit(draft)
+		_check(quote.committed and quote.spent == 1130 and ledger.balance == 0 and quote.match_result.usable_strokes == [1],
+			"whole or split disjoint lines cost the same even when inactive")
+		draft = ledger.begin()
+		for line: BoardStroke in draft.strokes():
+			if line.id != 1:
+				draft.erase(line.id)
+		quote = ledger.commit(draft)
+		_check(quote.committed and quote.refunded == 678 and ledger.balance == 678,
+			"the same structure refunds exactly 60% whether whole or split")
+
+
 func _verify_ledger(rules: BoardRules) -> void:
 	var ledger: WorkshopLedger = WorkshopLedger.new(rules, Vector2i(1, 2), Vector2i(3, 2))
-	ledger.credit(9)
+	ledger.credit(900)
 	var draft: WorkshopDraft = ledger.begin()
 	_check(not ledger.expand_grid(Vector2i(6, 6)), "expansion waits until no draft is pending")
 	_check(not draft.append_line(Vector2i(2, 2), Vector2i(4, 2)).is_empty(), "partial collinear overlap costs nothing")
 	_check(not draft.append_line(Vector2i(3, 2), Vector2i(1, 2)).is_empty(), "reverse repeated line rejected")
-	_check(draft.append_line(Vector2i(3, 2), Vector2i(3, 4)).is_empty(), "append fold")
-	_check(draft.append_line(Vector2i(3, 4), Vector2i(1, 2)).is_empty(), "draft triangle")
-	_check(not ledger.commit(draft).committed and ledger.purchases == 0 and ledger.strokes().size() == 1 and ledger.balance == 9,
+	_check(draft.append_line(Vector2i(3, 2), Vector2i(2, 0)).is_empty(), "append fold")
+	_check(draft.append_line(Vector2i(2, 0), Vector2i(1, 2)).is_empty(), "draft triangle")
+	_check(not ledger.commit(draft).committed and ledger.purchases == 0 and ledger.strokes().size() == 1 and ledger.balance == 900,
 		"over-budget attempt leaves wallet/equipment untouched")
-	_check(draft.undo() and ledger.quote(draft).spent == 8 and ledger.quote(draft).refunded == 0, "undo of a trial stroke has no refund or price inflation")
-	_check(ledger.commit(draft).committed and ledger.balance == 1 and ledger.purchases == 1, "fold commits once")
+	_check(draft.undo() and ledger.quote(draft).spent == 895 and ledger.quote(draft).refunded == 0, "undo of a trial stroke simply cancels its pending price")
+	_check(ledger.commit(draft).committed and ledger.balance == 5 and ledger.purchases == 1, "nine-ink wave reward buys the fold with 0.05 left")
 	_check(not ledger.commit(draft).committed, "double submit is rejected")
 	var fold: BoardStroke = ledger.strokes()[1]
-	_check(fold.id > 1 and fold.paid_black_ink == 8 and ledger.recognize().form == GridPatternRecognizer.Form.BEND,
+	_check(fold.id > 1 and fold.paid_black_ink == 895 and ledger.recognize().form == GridPatternRecognizer.Form.BEND,
 		"persistent stroke has stable ID, paid cost and real fold")
 	_check(ledger.expand_grid(Vector2i(8, 7)) and ledger.strokes()[1].id == fold.id and ledger.strokes()[1].a == fold.a
-		and ledger.strokes()[1].paid_black_ink == 8 and ledger.rules().stroke_limit == 12, "growth preserves geometry, IDs, money and independent stroke ceiling")
+		and ledger.strokes()[1].paid_black_ink == 895 and ledger.rules().stroke_limit == 12, "growth preserves geometry, IDs, money and independent stroke ceiling")
 	_check(not ledger.expand_grid(Vector2i(7, 8)), "expansion cannot shrink either axis")
 	draft = ledger.begin()
 	draft.erase(fold.id)
-	_check(ledger.quote(draft).refunded == 4, "floor is applied per historical stroke")
+	_check(ledger.quote(draft).refunded == 537, "historical refund is exactly 5.37")
 	draft.append_line(fold.b, fold.a)
 	_check(ledger.quote(draft).refunded == 0 and ledger.quote(draft).spent == 0 and draft.strokes()[1].id == fold.id,
 		"restoring the same historic stroke does not buy or refund it")
 	draft.erase(fold.id)
 	draft.erase(1)
-	_check(not ledger.commit(draft).committed and ledger.balance == 1, "all erased is not a weapon; no partial refund")
+	_check(not ledger.commit(draft).committed and ledger.balance == 5, "all erased is not a weapon; no partial refund")
 	draft.undo()
-	_check(ledger.commit(draft).committed and ledger.balance == 5 and ledger.purchases == 1, "paid stroke refunds four and erase doesn't reduce next price")
+	_check(ledger.commit(draft).committed and ledger.balance == 542 and ledger.purchases == 1, "eligible refunds settle once on departure")
 
-	ledger.credit(99)
 	draft = ledger.begin()
 	draft.thicken(1)
-	_check(ledger.commit(draft).committed and ledger.strokes()[0].thickness == 1 and ledger.balance == 94,
-		"thickening costs the next price and survives a wave")
+	_check(ledger.commit(draft).committed and ledger.strokes()[0].thickness == 1 and ledger.balance == 42,
+		"thickening still costs five after a structure purchase and survives a wave")
 	draft = ledger.begin()
 	draft.erase(1)
 	draft.append_line(Vector2i(5, 1), Vector2i(5, 3))
-	_check(ledger.quote(draft).refunded == 0, "free starter and its nonrefundable reinforcement do not award ink")
+	var quote: WorkshopLedger.Quote = ledger.quote(draft)
+	_check(quote.refunded == 0 and quote.lost_thickened_strokes == 1 and quote.spent == 800,
+		"free starter has no refund; deletion reports forfeited reinforcement and structure pricing remains independent")
+	draft.append_line(Vector2i(3, 2), Vector2i(1, 2))
+	quote = ledger.quote(draft)
+	_check(quote.lost_thickened_strokes == 0 and quote.refunded == 0 and quote.spent == 800 and draft.strokes()[0].thickness == 1,
+		"restoring the historical starter cancels the loss and keeps its reinforcement")
 	var obsolete: WorkshopDraft = draft
 	draft = ledger.begin()
 	_check(not ledger.commit(obsolete).committed and ledger.quote(draft).spent == 0, "new draft invalidates previous revision owner")
@@ -137,16 +204,34 @@ func _verify_ledger(rules: BoardRules) -> void:
 	var first: WorkshopLedger = WorkshopLedger.new(rules, Vector2i(1, 2), Vector2i(3, 2))
 	var second: WorkshopLedger = WorkshopLedger.new(rules, Vector2i(1, 2), Vector2i(3, 2))
 	for ledger_to_buy: WorkshopLedger in [first, second]:
-		ledger_to_buy.credit(30)
+		ledger_to_buy.credit(3000)
 		var draft_to_buy: WorkshopDraft = ledger_to_buy.begin()
-		var order: Array[Vector2i] = [Vector2i(1, 2), Vector2i(3, 2)]
+		var order: Array[Vector2i] = [Vector2i(0, 4), Vector2i(2, 0), Vector2i(3, 2)]
 		if ledger_to_buy == second:
 			order.reverse()
-		for start: Vector2i in order:
-			draft_to_buy.append_line(start, Vector2i(2, 0))
-		_check(ledger_to_buy.commit(draft_to_buy).committed, "two strokes bought in either order")
-	_check(first.strokes()[1].paid_black_ink == second.strokes()[2].paid_black_ink and first.balance == second.balance,
-		"same geometry is priced in stable order, not click order")
+		draft_to_buy.append_line(order[0], order[1])
+		draft_to_buy.append_line(order[1], order[2])
+		_check(ledger_to_buy.commit(draft_to_buy).committed, "two different-length strokes bought in either order")
+	_check(first.strokes()[1].paid_black_ink == 1790 and second.strokes()[2].paid_black_ink == 1790
+		and first.balance == 315 and second.balance == 315, "each origin is priced by geometry regardless of click or endpoint order")
+	second.credit(185)
+	draft = second.begin()
+	var locked: BoardStroke = second.strokes()[2]
+	draft.thicken(locked.id)
+	_check(second.commit(draft).committed and second.balance == 0, "the same thickening fee still applies after two structure purchases")
+	draft = second.begin()
+	draft.erase(locked.id)
+	draft.append_line(locked.b, locked.a)
+	quote = second.quote(draft)
+	_check(quote.spent == 0 and quote.refunded == 0 and quote.lost_thickened_strokes == 0
+		and draft.strokes()[2].id == locked.id and draft.strokes()[2].paid_black_ink == 1790 and draft.strokes()[2].thickness == 1,
+		"restoring a paid reinforced line keeps both kinds of history")
+	draft.erase(locked.id)
+	draft.append_line(locked.a, Vector2i(1, 2))
+	quote = second.commit(draft)
+	_check(quote.committed and quote.spent == 895 and quote.refunded == 1074 and quote.lost_thickened_strokes == 1
+		and second.balance == 179 and second.strokes()[2].id != locked.id and second.strokes()[2].thickness == 0,
+		"redrawing one end settles the old structure refund and the new purchase atomically, without refunding reinforcement")
 
 
 func _check(condition: bool, message: String) -> void:

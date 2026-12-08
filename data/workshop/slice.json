@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "board": {
     "grid_size": [5, 5],
     "stroke_limit": 12,
@@ -8,43 +8,58 @@
     "long_stick_length": 3,
     "thick_limit": 2
   },
-  "economy": { "base_price": 8, "price_step": 2, "max_price": 22, "refund_percent": 60 },
+  "economy": {
+    "structure_ink_per_grid_centi": 400, "structure_rounding_centi": 5,
+    "thicken_price_centi": 500, "refund_percent": 60
+  },
   "growth": { "thick_damage_bonus": 0.20, "thick_knockback_bonus": 0.15, "whip_step_deg": 16, "whip_max_steps": 3 },
   "run": { "recovery_s": 3, "between_wave_heal": 10, "spawn_variation": 0.5 },
   "profiles": {
     "STICK": {
-      "title": "长棍", "summary": "近距扇扫，适合把敌群拉到同一侧再截击。", "color": "#22262d",
+      "title": "长棍", "summary": "蓄势横扫。短棍回手快，适合把追兵拉到同一侧再截击。", "color": "#22262d",
       "mode": "sweep", "damage": 25, "reach_px": 92, "cooldown_s": 0.53, "knockback_px_s": 155,
-      "arc_deg": 190.8
+      "arc_deg": 190.8, "sweep_s": 0.10,
+      "size_curve": { "base_span": 2, "reach_per_grid": 26, "min_reach_px": 66, "max_reach_px": 169, "cooldown_per_grid": 0.10, "min_cooldown_s": 0.43, "max_cooldown_s": 0.83 },
+      "motion": { "action": "swing", "windup_s": 0.085, "recovery_s": 0.22 }
     },
     "LONG_STICK": {
-      "title": "接长长棍", "summary": "覆盖更远、更早截敌，但出手比原长棍慢。", "color": "#375755",
-      "mode": "sweep", "damage": 29, "reach_px": 144, "cooldown_s": 0.84, "knockback_px_s": 165,
-      "arc_deg": 164
+      "title": "接长长棍", "summary": "覆盖更远、更早截敌，但两次横扫之间的间隔更长。", "color": "#375755"
     },
     "BEND": {
-      "title": "折角", "summary": "左右两侧错时扫击，正前留缝。可绕着敌群，让两侧轮流吃到扫击。", "color": "#79542e",
-      "mode": "split_sweep", "damage": 29, "reach_px": 114, "cooldown_s": 0.66, "knockback_px_s": 155,
-      "arc_deg": 94, "offset_deg": 56, "delay_s": 0.13
+      "title": "折角", "summary": "把笔迹当回旋镖掷出。横移会牵引回程，让它扫过另一条路。", "color": "#79542e",
+      "mode": "boomerang", "damage": 29, "reach_px": 114, "cooldown_s": 0.66, "knockback_px_s": 155,
+      "flight": { "out_speed_px_s": 365, "return_speed_px_s": 430, "contact_radius_px": 17, "bend_px": 23 },
+      "comparison_sweep": { "arc_deg": 104, "offset_deg": 40, "delay_s": 0.13 },
+      "size_curve": { "base_span": 2.2360679775, "reach_per_grid": 12, "min_reach_px": 102, "max_reach_px": 145, "cooldown_per_grid": 0.035, "min_cooldown_s": 0.62, "max_cooldown_s": 0.78 },
+      "motion": { "action": "throw", "windup_s": 0.09, "recovery_s": 0.15 }
     },
     "TIP_TRIANGLE": {
       "title": "尖束三角", "summary": "窄而远的直线尖弹，能穿过两个目标。适合把敌人拉成一列。", "color": "#146663",
       "mode": "projectiles", "damage": 21, "reach_px": 460, "cooldown_s": 0.29, "knockback_px_s": 37,
-      "shot_speed_px_s": 850, "penetration": 2, "shot_count": 1, "spread_deg": 0
+      "shot_speed_px_s": 850, "penetration": 2, "shot_count": 1, "spread_deg": 0,
+      "size_curve": { "base_span": 3.6055512755, "reach_per_grid": 21, "min_reach_px": 400, "max_reach_px": 505, "cooldown_per_grid": 0.018, "min_cooldown_s": 0.24, "max_cooldown_s": 0.34 },
+      "motion": { "action": "tip_cast", "windup_s": 0.075, "recovery_s": 0.12 }
     },
     "WIDE_TRIANGLE": {
       "title": "广角三角", "summary": "三枚短程散射尖弹，近处能同时照顾正前和两侧。", "color": "#217a69",
       "mode": "projectiles", "damage": 17, "reach_px": 245, "cooldown_s": 0.43, "knockback_px_s": 66,
-      "shot_speed_px_s": 690, "penetration": 1, "shot_count": 3, "spread_deg": 68
+      "shot_speed_px_s": 690, "penetration": 1, "shot_count": 3, "spread_deg": 68,
+      "size_curve": { "base_span": 2.2360679775, "reach_per_grid": 17, "min_reach_px": 225, "max_reach_px": 285, "cooldown_per_grid": 0.025, "min_cooldown_s": 0.40, "max_cooldown_s": 0.50 },
+      "motion": { "action": "wide_cast", "windup_s": 0.105, "recovery_s": 0.17 }
     },
     "FALLBACK_WHIP": {
       "title": "多节鞭", "summary": "开放图保底。更多拐折只会有限地扩大扫幅，不会叠加同轮命中。", "color": "#6d507b",
       "mode": "sweep", "damage": 24, "reach_px": 104, "cooldown_s": 0.75, "knockback_px_s": 120,
-      "arc_deg": 136
+      "arc_deg": 136, "sweep_s": 0.13,
+      "size_curve": { "base_span": 3, "reach_per_grid": 5, "min_reach_px": 96, "max_reach_px": 116, "cooldown_per_grid": 0.02, "min_cooldown_s": 0.72, "max_cooldown_s": 0.82 },
+      "motion": { "action": "whip", "windup_s": 0.11, "recovery_s": 0.23 }
     },
     "FALLBACK_HAMMER": {
-      "title": "不规则重锤", "summary": "有环图保底。身边固定范围锤击，不按图形占地扩大输出。", "color": "#855c34",
-      "mode": "hammer", "damage": 33, "reach_px": 79, "cooldown_s": 0.92, "knockback_px_s": 180
+      "title": "不规则重锤", "summary": "有环图保底。举起下砸，落点周围短范围冲击，可绕过壁垒正面减伤。", "color": "#855c34",
+      "mode": "hammer", "damage": 33, "reach_px": 79, "cooldown_s": 0.92, "knockback_px_s": 180,
+      "impact_offset_px": 30,
+      "size_curve": { "base_span": 2.8284271247, "reach_per_grid": 4, "min_reach_px": 73, "max_reach_px": 91, "cooldown_per_grid": 0.018, "min_cooldown_s": 0.89, "max_cooldown_s": 0.99 },
+      "motion": { "action": "slam", "windup_s": 0.17, "recovery_s": 0.25 }
     }
   },
   "waves": [

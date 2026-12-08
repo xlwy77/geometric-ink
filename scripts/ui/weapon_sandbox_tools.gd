@@ -2,7 +2,9 @@ class_name WeaponSandboxTools
 extends Control
 
 signal workshop_requested
-signal budget_requested(amount: int, unlimited: bool)
+signal fold_comparison_requested(enabled: bool)
+signal budget_requested(amount_centi: int, unlimited: bool)
+signal budget_rejected(message: String)
 signal preset_requested(target_kind: int, preset: int)
 signal placement_changed(enabled: bool)
 signal clear_requested
@@ -11,10 +13,12 @@ signal reset_requested
 var target_picker: OptionButton
 var preset_picker: OptionButton
 var placement_button: Button
+var fold_comparison_button: Button
 var _budget_mode: OptionButton
-var _budget: SpinBox
+var _budget: LineEdit
 var _set_budget: Button
 var _summary: Label
+var _budget_centi: int
 
 
 func _ready() -> void:
@@ -37,18 +41,22 @@ func _ready() -> void:
 	var title: Label = _label(session, "试笔沙盒", 19)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(session, "画板 [Tab]", func() -> void: workshop_requested.emit())
+	fold_comparison_button = _button(session, "折角：回旋", Callable())
+	fold_comparison_button.toggle_mode = true
+	fold_comparison_button.tooltip_text = "仅在沙盒试用两拍折角；不改画板或黑墨。"
+	fold_comparison_button.toggled.connect(func(enabled: bool) -> void: fold_comparison_requested.emit(enabled))
 	_budget_mode = _options(session, ["无限试画", "有限黑墨"])
 	_budget_mode.item_selected.connect(_change_mode)
-	_budget = SpinBox.new()
-	_budget.max_value = 9999
-	_budget.custom_minimum_size.x = 83.0
-	_budget.get_line_edit().add_theme_color_override(&"font_color", InkArt.INK)
-	_budget.get_line_edit().add_theme_stylebox_override(&"normal", InkType.box(InkArt.PAPER, InkArt.MUTED))
-	_budget.get_line_edit().add_theme_stylebox_override(&"focus", InkType.box(InkArt.PAPER, InkArt.TEAL))
+	_budget = LineEdit.new()
+	_budget.custom_minimum_size.x = 106.0
+	_budget.add_theme_color_override(&"font_color", InkArt.INK)
+	_budget.add_theme_stylebox_override(&"normal", InkType.box(InkArt.PAPER, InkArt.MUTED))
+	_budget.add_theme_stylebox_override(&"read_only", InkType.box(InkArt.PAPER, InkArt.MUTED))
+	_budget.add_theme_stylebox_override(&"focus", InkType.box(InkArt.PAPER, InkArt.TEAL))
 	session.add_child(_budget)
 	_set_budget = _button(session, "设置余额", _apply_budget)
 	_set_budget.tooltip_text = "设置有限模式的本地余额；不会更换武器或清空购买历史。"
-	_budget.get_line_edit().text_submitted.connect(func(_text: String) -> void: _apply_budget())
+	_budget.text_submitted.connect(func(_text: String) -> void: _apply_budget())
 
 	var targets: HBoxContainer = HBoxContainer.new()
 	toolbar.add_child(targets)
@@ -65,10 +73,15 @@ func _ready() -> void:
 	_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
-func sync_budget(amount: int, unlimited: bool) -> void:
+func sync_fold_comparison(enabled: bool) -> void:
+	fold_comparison_button.set_pressed_no_signal(enabled)
+	fold_comparison_button.text = "折角：两拍对照" if enabled else "折角：回旋"
+
+
+func sync_budget(amount_centi: int, unlimited: bool) -> void:
 	_budget_mode.select(0 if unlimited else 1)
-	_budget.max_value = maxf(9999.0, float(amount))
-	_budget.set_value_no_signal(float(amount))
+	_budget_centi = amount_centi
+	_budget.text = BoardRules.format_ink(amount_centi)
 	_budget.editable = not unlimited
 	_set_budget.disabled = unlimited
 
@@ -88,14 +101,31 @@ func _input(event: InputEvent) -> void:
 
 
 func _change_mode(index: int) -> void:
-	_budget.apply()
-	budget_requested.emit(int(_budget.value), index == 0)
+	budget_requested.emit(_budget_centi, index == 0)
 
 
 func _apply_budget() -> void:
-	_budget.apply()
-	if _budget_mode.selected == 1:
-		budget_requested.emit(int(_budget.value), false)
+	if _budget_mode.selected != 1:
+		return
+	var parts: PackedStringArray = _budget.text.strip_edges().split(".")
+	var amount: int = -1
+	if parts.size() <= 2 and parts[0].length() <= 8 and _digits(parts[0]):
+		var fraction: String = parts[1] if parts.size() == 2 else ""
+		if fraction.is_empty() or (fraction.length() <= 2 and _digits(fraction)):
+			amount = parts[0].to_int() * BoardRules.CENTI_PER_INK + fraction.rpad(2, "0").to_int()
+	if amount < 0 or amount > maxi(_budget_centi, 999900):
+		budget_rejected.emit("请输入 0 到 9999 墨，最多两位小数（如 8.95）。")
+		return
+	budget_requested.emit(amount, false)
+
+
+func _digits(text: String) -> bool:
+	if text.is_empty():
+		return false
+	for character: String in text:
+		if character not in "0123456789":
+			return false
+	return true
 
 
 func _options(parent: Control, names: Array[String]) -> OptionButton:

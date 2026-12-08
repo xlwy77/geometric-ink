@@ -19,10 +19,14 @@ func _run() -> void:
 	_check(sandbox != null and not paused and sandbox.unlimited and sandbox.targets.get_child_count() == 0,
 		"sandbox opens independently with a free stick, unlimited trial, and an empty arena")
 	_check(sandbox != null and sandbox.scene_file_path == SCENE, "sandbox can still start directly")
+	_check(not sandbox.tools.fold_comparison_button.button_pressed and sandbox.tools.fold_comparison_button.text == "折角：回旋",
+		"the sandbox defaults to the returning fold")
 	await _edit_and_apply(sandbox)
 	await _targets_and_reset(sandbox)
+	await _melee_growth(sandbox)
 	_key(KEY_TAB)
-	_check(paused, "scene can be left with the workshop open")
+	_check(paused and sandbox.tools.fold_comparison_button.button_pressed,
+		"scene can be left with an open workshop and the comparison enabled")
 	if change_scene_to_file("res://scenes/workshop_game.tscn") != OK:
 		quit(1)
 		return
@@ -31,6 +35,11 @@ func _run() -> void:
 	_check(not paused and official.wave == 1 and official.ledger.balance == 0 and official.ledger.purchases == 0
 		and official.ledger.strokes().size() == 1 and not official.ledger.set_sandbox_budget(99, true),
 		"leaving an open trial unpauses the tree and does not leak weapon, wallet or overdraft")
+	var official_lines: Array[BoardStroke] = official.ledger.strokes()
+	official_lines.append(BoardStroke.new(2, Vector2i(3, 2), Vector2i(2, 0)))
+	var official_fold: WorkshopAttack = WorkshopAttack.resolve(official.config,
+		GridPatternRecognizer.recognize(official_lines, official.config.board), official_lines)
+	_check(official_fold.mode == WorkshopSliceConfig.Mode.BOOMERANG, "the same fold still resolves as a returning weapon in official play")
 	print("INK WEAPON SANDBOX %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
 	quit(0 if _failures == 0 else 1)
 
@@ -41,26 +50,48 @@ func _edit_and_apply(sandbox: WeaponSandbox) -> void:
 	weapon.set_physics_process(false)
 	sandbox.tools._budget_mode.select(1)
 	sandbox.tools._budget_mode.item_selected.emit(1)
-	sandbox.tools._budget.get_line_edit().text = "0"
+	await process_frame
+	sandbox.tools._budget.text = "8.941"
 	_click(sandbox.tools._set_budget)
+	_check(sandbox.ledger.balance == 2400 and "最多两位小数" in sandbox._notice,
+		"invalid sub-cent input leaves the wallet intact")
+	sandbox.tools._budget.text = "8.94"
+	_click(sandbox.tools._set_budget)
+	sandbox.tools.preset_picker.select(WeaponSandbox.Preset.FLANKS)
 	sandbox.tools.preset_requested.emit(WeaponSandbox.TargetKind.DUMMY, WeaponSandbox.Preset.FLANKS)
-	_check(not sandbox.unlimited and sandbox.ledger.balance == 0 and sandbox.targets.get_child_count() == 3,
-		"the wallet selector and Set Balance button establish a zero budget; the arena spawns three stationary positions")
+	_check(not sandbox.unlimited and sandbox.ledger.balance == 894 and sandbox.tools._budget.text == "8.94"
+		and sandbox.targets.get_child_count() == 3, "finite centi-ink input; unlimited=%s, balance=%d, field=%s, targets=%d" % [
+			sandbox.unlimited, sandbox.ledger.balance, sandbox.tools._budget.text, sandbox.targets.get_child_count()])
 	var front: SandboxDummy = sandbox.targets.get_child(0) as SandboxDummy
 	var front_position: Vector2 = front.global_position
 	var player_position: Vector2 = sandbox.player.global_position
 	var old_shot: InkProjectile = _add_shot(sandbox.player_effects, player_position, false)
 	var enemy_shot: InkProjectile = _add_shot(sandbox.enemy_shots, player_position + Vector2(10.0, 0.0), true)
+	var starter: WorkshopAttack = weapon.attack
+	var comparison: Button = sandbox.tools.fold_comparison_button
+	_click(comparison)
+	_check(comparison.button_pressed and weapon.attack == starter and old_shot.get_parent() == sandbox.player_effects,
+		"selecting comparison on the starter only affects future folds, not unrelated attacks")
+	await process_frame
+	_click(comparison)
 	_key(KEY_TAB)
 	_check(paused and sandbox.editing and board.visible and board.depart_button.text == "应用" and board.cancel_button.visible,
 		"real Tab opens the reused workshop with Apply and Cancel")
 	await process_frame
-	_line(board.grid, Vector2i(3, 2), Vector2i(2, 0))
+	_mouse(_cell(board.grid, Vector2i(3, 2)), MOUSE_BUTTON_LEFT)
+	var hover: InputEventMouseMotion = InputEventMouseMotion.new()
+	hover.position = _cell(board.grid, Vector2i(2, 0))
+	hover.global_position = hover.position
+	root.push_input(hover, true)
+	_check("折角" in board._candidate.text and "8.95" in board._candidate.text and "0.01" in board._candidate.text
+		and board._draft.strokes().size() == 1 and not board._draft.can_undo() and sandbox.ledger.balance == 894,
+		"hover predicts shape, price and shortage without modifying the draft or balance")
+	_mouse(hover.position, MOUSE_BUTTON_LEFT)
 	var refused: WorkshopDraft = board._draft
-	_check(board.depart_button.disabled and "花 8" in board._wallet.text and "黑墨不足" in board._status.text,
-		"finite mode shows the official quote and refuses an unaffordable trial")
+	_check(board.depart_button.disabled and "花 8.95" in board._wallet.text and "黑墨不足，还差 0.01" in board._status.text,
+		"finite mode uses the official quote and refuses a draft short by one cent")
 	sandbox._apply(refused)
-	_check(paused and board._draft == refused and sandbox.ledger.balance == 0 and sandbox.ledger.strokes().size() == 1
+	_check(paused and board._draft == refused and sandbox.ledger.balance == 894 and sandbox.ledger.strokes().size() == 1
 		and old_shot.get_parent() == sandbox.player_effects and enemy_shot.get_parent() == sandbox.enemy_shots,
 		"failed apply preserves the draft, wallet, and both projectile branches")
 	_key(KEY_TAB)
@@ -68,49 +99,71 @@ func _edit_and_apply(sandbox: WeaponSandbox) -> void:
 		and old_shot.get_parent() == sandbox.player_effects and front.global_position == front_position,
 		"Tab cancels without changing position or attacks, and invalidates the cancelled draft")
 
-	sandbox.tools.budget_requested.emit(8, false)
+	sandbox.tools._budget.text = "8.95"
+	_click(sandbox.tools._set_budget)
 	_key(KEY_TAB)
 	await process_frame
 	_line(board.grid, Vector2i(3, 2), Vector2i(2, 0))
 	var paid: WorkshopDraft = board._draft
-	_check(not board.depart_button.disabled and "花 8" in board._wallet.text, "finite mode allows the same draft with exactly enough ink")
+	_check(not board.depart_button.disabled and "花 8.95" in board._wallet.text, "finite mode allows the same draft with exactly enough ink")
+	var previewed: WorkshopAttack = board._preview.attack
 	var old_effect: Node2D = Node2D.new()
 	sandbox.player_effects.add_child(old_effect)
 	_click(board.depart_button)
 	_check(not paused and not board.visible and weapon.equipped_form == GridPatternRecognizer.Form.BEND
-		and sandbox.ledger.balance == 0 and sandbox.ledger.purchases == 1 and sandbox.ledger.strokes().size() == 2,
-		"the real Apply button commits and equips the fold in the same scene")
+		and sandbox.ledger.balance == 0 and sandbox.tools._budget.text == "0"
+		and sandbox.ledger.purchases == 1 and sandbox.ledger.strokes().size() == 2 and weapon.attack == previewed,
+		"the real Apply button commits and freezes the exact previewed attack in the same scene")
+	_check(weapon.attack.mode == WorkshopSliceConfig.Mode.BOOMERANG and weapon.attack.title == "折角"
+		and "回旋镖" in weapon.attack.summary, "the default draft preview and equipped fold use the returning attack")
 	_check(sandbox.player.global_position == player_position and front.global_position == front_position
 		and old_shot.get_parent() == null and old_effect.get_parent() == null and enemy_shot.get_parent() == sandbox.enemy_shots,
 		"Apply leaves positions and hostile shots untouched, and clears all prior player effects")
 	sandbox._apply(paid)
 	_check(sandbox.ledger.purchases == 1, "duplicate Apply after exit has no effect")
+	await _enable_comparison(sandbox, front, enemy_shot)
 
 	weapon.set_physics_process(true)
-	await _ticks(3)
-	_check(weapon._second_left > 0.0 and weapon._effect_left > 0.0,
-		"the baseline fold can start a real timed sweep against the flanks")
+	await _ticks(8)
+	_check(weapon.has_pending_beat() and weapon.has_trails() and sandbox._readings[1].hits == 1
+		and sandbox._readings[2].hits == 1 and sandbox._readings[3].hits == 0,
+		"the sandbox preset displays the fold's first beat hitting the front and first flank")
 	# Keep the timer and shots inspectable immediately before/after swapping.
+	weapon.set_physics_process(false)
+	if "--capture-fold" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		var path: String = ProjectSettings.globalize_path("res://builds/GeometryInk-M2-Fold.png")
+		_check(root.get_texture().get_image().save_png(path) == OK, "capture the actual first fold strike")
+	sandbox.tools.fold_comparison_requested.emit(true)
+	_check(weapon.has_pending_beat() and weapon.has_trails(), "requesting the already active mode does not interrupt an attack")
+	_click(comparison)
+	_check(weapon.attack.mode == WorkshopSliceConfig.Mode.BOOMERANG and not weapon.has_pending_beat()
+		and not weapon.has_trails() and sandbox.player_effects.get_child_count() == 0
+		and enemy_shot.get_parent() == sandbox.enemy_shots, "switching to returning mode clears the timed beat, trail and player effects only")
+	await process_frame
+	_click(comparison)
+	weapon.set_physics_process(true)
+	await _ticks(8)
 	weapon.set_physics_process(false)
 	sandbox.tools.budget_requested.emit(0, true)
 	_key(KEY_TAB)
 	await process_frame
 	sandbox._apply(paid)
-	_check(paused and sandbox.ledger.purchases == 1 and weapon._second_left > 0.0,
+	_check(paused and sandbox.ledger.purchases == 1 and weapon.has_pending_beat(),
 		"even unlimited mode cannot accept a stale draft or cancel a pending attack on failure")
 	_line(board.grid, Vector2i(1, 2), Vector2i(2, 0))
-	_check("无限试画" in board._wallet.text and "花 10" in board._wallet.text and not board.depart_button.disabled,
-		"unlimited mode keeps the exact next action price but permits an overdraw")
+	_check("无限试画" in board._wallet.text and "花 8.95" in board._wallet.text and not board.depart_button.disabled,
+		"unlimited mode uses the same length quote and permits an overdraw")
 	_click(board.depart_button)
-	_check(not paused and weapon.equipped_form == GridPatternRecognizer.Form.WIDE_TRIANGLE and sandbox.ledger.balance == -10
-		and weapon._second_left == 0.0 and weapon._effect_left == 0.0 and enemy_shot.get_parent() == sandbox.enemy_shots,
+	_check(not paused and weapon.equipped_form == GridPatternRecognizer.Form.WIDE_TRIANGLE and sandbox.ledger.balance == -895
+		and not weapon.has_pending_beat() and not weapon.has_trails() and enemy_shot.get_parent() == sandbox.enemy_shots,
 		"successful swap clears actual fold wind-up and trail without removing the hostile shot")
 	sandbox.tools.budget_requested.emit(0, false)
 	_key(KEY_TAB)
 	await process_frame
 	var refund_line: Vector2 = _cell(board.grid, Vector2i(1, 2)).lerp(_cell(board.grid, Vector2i(2, 0)), 0.5)
 	_mouse(refund_line, MOUSE_BUTTON_RIGHT)
-	_check("返 6" in board._wallet.text and not board.depart_button.disabled, "finite mode uses the original paid amount for a normal refund")
+	_check("返 5.37" in board._wallet.text and not board.depart_button.disabled, "finite mode uses the recorded structure payment for a centi-ink refund")
 	_click(board.cancel_button)
 	_check(not paused and sandbox.ledger.balance == 0 and sandbox.ledger.strokes().size() == 3,
 		"the real Cancel button does not credit a previewed refund")
@@ -121,6 +174,58 @@ func _edit_and_apply(sandbox: WeaponSandbox) -> void:
 		board._erase(line.id)
 	_check(board.depart_button.disabled and "至少保留一笔" in board._status.text, "unlimited relaxes only the budget, not the usable-weapon rule")
 	_key(KEY_TAB)
+
+
+func _enable_comparison(sandbox: WeaponSandbox, front: SandboxDummy, hostile: InkProjectile) -> void:
+	var weapon: WorkshopWeapon = sandbox.combat_weapon
+	var reach: float = weapon.attack.acquisition_reach()
+	var previous_targets: int = sandbox.targets.get_child_count()
+	sandbox.tools.preset_requested.emit(WeaponSandbox.TargetKind.DUMMY, WeaponSandbox.Preset.RANGE_EDGE)
+	var has_pair: bool = sandbox.targets.get_child_count() == previous_targets + 2
+	_check(has_pair, "the returning fold's range edge fits on the sandbox paper")
+	if has_pair:
+		var inside: Node2D = sandbox.targets.get_child(previous_targets) as Node2D
+		var outside: Node2D = sandbox.targets.get_child(previous_targets + 1) as Node2D
+		_check(is_equal_approx(inside.global_position.distance_to(WeaponSandbox.START), reach - 26.0)
+			and is_equal_approx(outside.global_position.distance_to(WeaponSandbox.START), reach + 26.0),
+			"the boomerang range preset brackets the advertised forward limit from the player")
+
+	var strokes: Array[BoardStroke] = sandbox.ledger.strokes()
+	var balance: int = sandbox.ledger.balance
+	var purchases: int = sandbox.ledger.purchases
+	var player_position: Vector2 = sandbox.player.global_position
+	var target_position: Vector2 = front.global_position
+	var hostile_position: Vector2 = hostile.global_position
+	var effect: InkProjectile = _add_shot(sandbox.player_effects, player_position, false)
+	var comparison: Button = sandbox.tools.fold_comparison_button
+	await process_frame
+	_click(comparison)
+	_check(comparison.button_pressed and comparison.text == "折角：两拍对照"
+		and weapon.attack.mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP and weapon.attack.beats.size() == 2,
+		"the real sandbox button immediately equips the original timed fold")
+	_check(sandbox.ledger.balance == balance and sandbox.ledger.purchases == purchases and _same_strokes(strokes, sandbox.ledger.strokes())
+		and effect.get_parent() == null and sandbox.player.global_position == player_position
+		and front.get_parent() == sandbox.targets and front.global_position == target_position
+		and hostile.get_parent() == sandbox.enemy_shots and hostile.global_position == hostile_position,
+		"mode changes preserve the wallet, stroke history, player, targets and hostile shots")
+	_key(KEY_TAB)
+	var board: FreeWorkshop = sandbox.editor
+	board._select(strokes[0].id)
+	board._thicken()
+	_check(board._preview.attack.mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP
+		and board._preview.attack.thickness > weapon.attack.thickness,
+		"new fold drafts also preview the selected comparison before committing")
+	_key(KEY_TAB)
+
+
+func _same_strokes(before: Array[BoardStroke], after: Array[BoardStroke]) -> bool:
+	if before.size() != after.size():
+		return false
+	for i: int in before.size():
+		if before[i].id != after[i].id or before[i].a != after[i].a or before[i].b != after[i].b \
+			or before[i].paid_black_ink != after[i].paid_black_ink or before[i].thickness != after[i].thickness:
+			return false
+	return true
 
 
 func _targets_and_reset(sandbox: WeaponSandbox) -> void:
@@ -146,7 +251,7 @@ func _targets_and_reset(sandbox: WeaponSandbox) -> void:
 		var target: SandboxDummy = sandbox.targets.get_child(0) as SandboxDummy
 		var start: Vector2 = target.global_position
 		sandbox.combat_weapon.set_physics_process(true)
-		await _ticks(10)
+		await _ticks(12)
 		sandbox.combat_weapon.set_physics_process(false)
 		var reading: WeaponSandbox.Reading = sandbox._readings[1]
 		guard_damage.append(reading.damage)
@@ -159,9 +264,10 @@ func _targets_and_reset(sandbox: WeaponSandbox) -> void:
 	sandbox.tools.preset_requested.emit(WeaponSandbox.TargetKind.DUMMY, WeaponSandbox.Preset.RANGE_EDGE)
 	var inside: Node2D = sandbox.targets.get_child(0) as Node2D
 	var outside: Node2D = sandbox.targets.get_child(1) as Node2D
-	var reach: float = sandbox.config.profile(sandbox.combat_weapon.equipped_form).reach
-	_check(inside.global_position.distance_to(WeaponSandbox.START) < reach
-		and outside.global_position.distance_to(WeaponSandbox.START) > reach, "range preset brackets the currently equipped profile")
+	var reach: float = sandbox.combat_weapon.attack.reach
+	var muzzle: Vector2 = WeaponSandbox.START + sandbox.combat_weapon.attack.beats[0].origin
+	_check(inside.global_position.distance_to(muzzle) < reach
+		and outside.global_position.distance_to(muzzle) > reach, "range preset brackets the resolved distance from the muzzle")
 	sandbox.combat_weapon.set_physics_process(true)
 	await _ticks(30)
 	sandbox.combat_weapon.set_physics_process(false)
@@ -193,6 +299,28 @@ func _add_shot(parent: Node2D, point: Vector2, hostile: bool) -> InkProjectile:
 	parent.add_child(shot)
 	shot.set_physics_process(false)
 	return shot
+
+
+func _melee_growth(sandbox: WeaponSandbox) -> void:
+	sandbox.clear_field()
+	sandbox.reset_player()
+	var weapon: WorkshopWeapon = sandbox.combat_weapon
+	var previous: WorkshopAttack = weapon.attack
+	var start: Vector2 = WeaponSandbox.START
+	var lines: Array[BoardStroke] = [BoardStroke.new(1, Vector2i(1, 2), Vector2i(3, 2))]
+	weapon.equip(sandbox.config, GridPatternRecognizer.recognize(lines, sandbox.config.board), lines, sandbox.player_effects)
+	sandbox._spawn_group(WeaponSandbox.TargetKind.DUMMY, [start + Vector2(129.0, 0.0), start + Vector2(170.0, 0.0)], start)
+	weapon.set_physics_process(true)
+	await _ticks(20)
+	_check(sandbox._readings[1].hits == 0 and not weapon.has_trails(),
+		"the starter staff cannot reach the forward dummy between the two reach profiles")
+	lines = [BoardStroke.new(1, Vector2i(0, 2), Vector2i(4, 2))]
+	weapon.equip(sandbox.config, GridPatternRecognizer.recognize(lines, sandbox.config.board), lines, sandbox.player_effects)
+	await _ticks(12)
+	_check(sandbox._readings[1].hits == 1 and sandbox._readings[2].hits == 0 and weapon.has_trails(),
+		"the extended staff hits the same inside dummy and leaves the target beyond its sweep unharmed")
+	sandbox.clear_field()
+	weapon.equip_attack(previous, sandbox.player_effects)
 
 
 func _key(code: Key) -> void:

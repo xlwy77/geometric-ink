@@ -7,6 +7,8 @@ var slow_duration: float = 0.0
 var bypass_guard: bool = false
 var hits: Dictionary[int, bool] = {}
 var _circle: CircleShape2D = CircleShape2D.new()
+var _capsule: CapsuleShape2D = CapsuleShape2D.new()
+var _capsule_query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
 
 
 func reset_hits() -> void:
@@ -31,7 +33,8 @@ func strike_contacts() -> void:
 			strike(target, global_position, false)
 
 
-func strike_circle(center: Vector2, radius: float, axis: Vector2, half_angle: float = PI, query_limit: int = 96) -> void:
+func strike_circle(center: Vector2, radius: float, axis: Vector2, half_angle: float = PI,
+		query_limit: int = 96, on_hit: Callable = Callable()) -> void:
 	_circle.radius = radius
 	var query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
 	query.shape = _circle
@@ -47,4 +50,21 @@ func strike_circle(center: Vector2, radius: float, axis: Vector2, half_angle: fl
 			continue
 		var direction: Vector2 = center.direction_to(target.global_position)
 		if half_angle >= PI or direction == Vector2.ZERO or axis.dot(direction) >= threshold:
-			strike(target, center)
+			if strike(target, center) and on_hit.is_valid():
+				on_hit.call(target.global_position)
+
+
+func strike_capsule(start: Vector2, finish: Vector2, radius: float, source: Vector2, on_hit: Callable) -> void:
+	# The capsule includes the actual stroke width, or the thrown ink's contact disc.
+	var line: Vector2 = finish - start
+	_capsule.radius = radius
+	_capsule.height = line.length() + radius * 2.0
+	_capsule_query.shape = _capsule
+	_capsule_query.transform = Transform2D(line.angle() + PI * 0.5, (start + finish) * 0.5)
+	_capsule_query.collision_mask = collision_mask
+	_capsule_query.collide_with_bodies = false
+	_capsule_query.collide_with_areas = true
+	for result: Dictionary in get_world_2d().direct_space_state.intersect_shape(_capsule_query, 96):
+		var target: HurtboxComponent = result["collider"] as HurtboxComponent
+		if target != null and strike(target, source) and on_hit.is_valid():
+			on_hit.call(target.global_position)

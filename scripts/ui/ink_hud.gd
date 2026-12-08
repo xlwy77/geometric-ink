@@ -41,7 +41,9 @@ func _draw() -> void:
 	var slice: bool = workshop_total > 0
 	draw_string(font, Vector2(45.0, 73.0), "四波试笔  /  WASD 移动" if slice else "草稿 01  /  WASD 移动", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, InkArt.MUTED)
 	draw_string(font, Vector2(240.0, 48.0), "纸张耐久  %d / %d" % [ceili(hp), ceili(max_hp)], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, InkArt.INK)
-	var ink_text: String = "黑墨  %d  ·  下一笔 %d" % [ink, ink_target] if slice else "墨水  %d / %d  ·  描线 %d" % [ink, ink_target, level]
+	var ink_text: String = "墨水  %d / %d  ·  描线 %d" % [ink, ink_target, level]
+	if slice:
+		ink_text = "黑墨  %s  ·  直连一格 %s" % [BoardRules.format_ink(ink), BoardRules.format_ink(ink_target)]
 	draw_string(font, Vector2(475.0, 48.0), ink_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, InkArt.INK)
 	_bar(Vector2(241.0, 60.0), 191.0, hp / maxf(max_hp, 1.0), InkArt.RED)
 	_bar(Vector2(476.0, 60.0), 201.0, float(ink) / float(maxi(ink_target, 1)), InkArt.TEAL)

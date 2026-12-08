@@ -73,25 +73,31 @@ static func recognize(strokes: Array[BoardStroke], rules: BoardRules) -> MatchRe
 static func _main_component(strokes: Array[BoardStroke]) -> Array[BoardStroke]:
 	var visited: Dictionary[int, bool] = {}
 	var best: Array[BoardStroke] = []
+	var best_edges: int = -1
 	for i: int in strokes.size():
 		if visited.has(i):
 			continue
 		var open: Array[int] = [i]
-		var indices: Array[int] = []
+		var component: Array[BoardStroke] = []
 		visited[i] = true
 		while not open.is_empty():
 			var source: int = open.pop_back()
-			indices.append(source)
+			component.append(strokes[source])
 			for j: int in strokes.size():
 				if not visited.has(j) and BoardStroke.touches(strokes[source], strokes[j]):
 					visited[j] = true
 					open.append(j)
-		# Input is in chronological order; equal components keep the earliest.
-		if indices.size() > best.size():
-			best.clear()
-			indices.sort()
-			for index: int in indices:
-				best.append(strokes[index])
+		var graph: Dictionary[Vector2i, Array] = _graph(component)
+		_simplify(graph)
+		var edges: int = 0
+		for neighbors: Array in graph.values():
+			edges += neighbors.size()
+		@warning_ignore("integer_division")
+		edges /= 2
+		component.sort_custom(BoardStroke.by_age)
+		if edges > best_edges or (edges == best_edges and BoardStroke.by_age(component[0], best[0])):
+			best = component
+			best_edges = edges
 	return best
 
 

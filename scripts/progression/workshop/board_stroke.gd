@@ -4,6 +4,7 @@ extends RefCounted
 var id: int
 var a: Vector2i
 var b: Vector2i
+## Actual structure payment in centi-ink; reinforcement is never included.
 var paid_black_ink: int
 var thickness: int
 
@@ -31,8 +32,13 @@ static func before(left: Vector2i, right: Vector2i) -> bool:
 	return left.x < right.x or (left.x == right.x and left.y < right.y)
 
 
-static func by_geometry(left: BoardStroke, right: BoardStroke) -> bool:
-	return before(left.a, right.a) if left.a != right.a else before(left.b, right.b)
+static func by_age(left: BoardStroke, right: BoardStroke) -> bool:
+	# History precedes trials; committed IDs grow while draft IDs descend.
+	if left.id < 0 and right.id < 0:
+		return left.id > right.id
+	if left.id < 0 or right.id < 0:
+		return left.id >= 0
+	return left.id < right.id
 
 
 static func cross(left: Vector2i, right: Vector2i) -> int:

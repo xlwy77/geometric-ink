@@ -2,16 +2,12 @@ class_name WorkshopConfigLoader
 extends RefCounted
 
 const SIDES: Array[String] = ["left", "right", "top", "bottom"]
-const MODES: Dictionary[String, WorkshopSliceConfig.Mode] = {
-	"sweep": WorkshopSliceConfig.Mode.SWEEP, "split_sweep": WorkshopSliceConfig.Mode.SPLIT_SWEEP,
-	"projectiles": WorkshopSliceConfig.Mode.PROJECTILES, "hammer": WorkshopSliceConfig.Mode.HAMMER
-}
 
 
 static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemies: Dictionary[StringName, EnemyArchetype]) -> WorkshopSliceConfig:
 	var row: Dictionary = check.object(value)
 	check.keys(row, ["schema_version", "board", "economy", "growth", "run", "profiles", "waves"])
-	check.child("schema_version").integer(row.get("schema_version"), 1, 1)
+	check.child("schema_version").integer(row.get("schema_version"), 3, 3)
 	var result: WorkshopSliceConfig = WorkshopSliceConfig.new()
 	_board(check.child("board"), row.get("board"), result)
 	_tuning(check, row, result)
@@ -21,7 +17,11 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemie
 	profiles_at.keys(profiles, names)
 	for name: String in names:
 		var form: int = GridPatternRecognizer.Form[name]
-		result.profiles[form] = _profile(profiles_at.child(name), profiles.get(name))
+		result.profiles[form] = WorkshopCombatLoader.parse(profiles_at.child(name), profiles.get(name), name)
+	var tip: WorkshopSliceConfig.CombatProfile = result.profile(GridPatternRecognizer.Form.TIP_TRIANGLE)
+	var wide: WorkshopSliceConfig.CombatProfile = result.profile(GridPatternRecognizer.Form.WIDE_TRIANGLE)
+	if wide.max_reach >= tip.min_reach:
+		profiles_at.error("WIDE_TRIANGLE.size_curve.max_reach_px", "spread reach must stay below sharp triangle reach")
 	var wave_list: ConfigCheck = check.child("waves")
 	var waves: Array = wave_list.list(row.get("waves"), 4, 4)
 	for i: int in waves.size():
@@ -50,11 +50,13 @@ static func _board(check: ConfigCheck, value: Variant, result: WorkshopSliceConf
 static func _tuning(check: ConfigCheck, row: Dictionary, result: WorkshopSliceConfig) -> void:
 	var at: ConfigCheck = check.child("economy")
 	var values: Dictionary = at.object(row.get("economy"))
-	at.keys(values, ["base_price", "price_step", "max_price", "refund_percent"])
-	result.board.base_price = at.child("base_price").integer(values.get("base_price"), 1)
-	result.board.price_step = at.child("price_step").integer(values.get("price_step"))
-	result.board.max_price = at.child("max_price").integer(values.get("max_price"), result.board.base_price)
+	at.keys(values, ["structure_ink_per_grid_centi", "structure_rounding_centi", "thicken_price_centi", "refund_percent"])
+	result.board.structure_ink_per_grid_centi = at.child("structure_ink_per_grid_centi").integer(values.get("structure_ink_per_grid_centi"), 1)
+	result.board.structure_rounding_centi = at.child("structure_rounding_centi").integer(values.get("structure_rounding_centi"), 1, BoardRules.CENTI_PER_INK)
+	result.board.thicken_price_centi = at.child("thicken_price_centi").integer(values.get("thicken_price_centi"), 1)
 	result.board.refund_percent = at.child("refund_percent").integer(values.get("refund_percent"), 0, 100)
+	if (result.board.structure_rounding_centi * result.board.refund_percent) % 100 != 0:
+		at.error("structure_rounding_centi", "rounding quantum must yield exact centi-ink refunds")
 	at = check.child("growth")
 	values = at.object(row.get("growth"))
 	at.keys(values, ["thick_damage_bonus", "thick_knockback_bonus", "whip_step_deg", "whip_max_steps"])
@@ -75,51 +77,6 @@ static func _pair(check: ConfigCheck, value: Variant, minimum: int, maximum: int
 	if pair.size() != 2:
 		return Vector2i(minimum, minimum)
 	return Vector2i(check.item(0).integer(pair[0], minimum, maximum), check.item(1).integer(pair[1], minimum, maximum))
-
-
-static func _profile(check: ConfigCheck, value: Variant) -> WorkshopSliceConfig.CombatProfile:
-	var row: Dictionary = check.object(value)
-	var mode_id: String = check.child("mode").text(row.get("mode"), MODES.keys())
-	var fields: Array = ["title", "summary", "color", "mode", "damage", "reach_px", "cooldown_s", "knockback_px_s"]
-	match mode_id:
-		"sweep":
-			fields += ["arc_deg"]
-		"split_sweep":
-			fields += ["arc_deg", "offset_deg", "delay_s"]
-		"projectiles":
-			fields += ["shot_speed_px_s", "penetration", "shot_count", "spread_deg"]
-	check.keys(row, fields)
-	var result: WorkshopSliceConfig.CombatProfile = WorkshopSliceConfig.CombatProfile.new()
-	result.mode = MODES.get(mode_id, WorkshopSliceConfig.Mode.SWEEP)
-	result.title = check.child("title").text(row.get("title"))
-	result.summary = check.child("summary").text(row.get("summary"))
-	var html: String = check.child("color").text(row.get("color"))
-	if not html.begins_with("#") or not Color.html_is_valid(html):
-		check.error("color", "expected a hex color")
-	else:
-		result.color = Color.html(html)
-	result.damage = check.child("damage").number(row.get("damage"), 0.000001)
-	result.reach = check.child("reach_px").number(row.get("reach_px"), 0.000001)
-	result.cooldown = check.child("cooldown_s").number(row.get("cooldown_s"), 0.1)
-	result.knockback = check.child("knockback_px_s").number(row.get("knockback_px_s"), 0.0)
-	match mode_id:
-		"sweep", "split_sweep":
-			result.arc_deg = check.child("arc_deg").number(row.get("arc_deg"), 0.000001, 360.0)
-			if mode_id == "split_sweep":
-				result.offset_deg = check.child("offset_deg").number(row.get("offset_deg"), 0.000001, 90.0)
-				if result.offset_deg <= result.arc_deg * 0.5:
-					check.error("offset_deg", "the two lanes must leave a front gap")
-				result.delay_s = check.child("delay_s").number(row.get("delay_s"), 0.000001, result.cooldown)
-				if result.delay_s >= result.cooldown:
-					check.error("delay_s", "the second swing must come before the next cycle")
-		"projectiles":
-			result.speed = check.child("shot_speed_px_s").number(row.get("shot_speed_px_s"), 0.000001)
-			result.penetration = check.child("penetration").integer(row.get("penetration"), 1)
-			result.shot_count = check.child("shot_count").integer(row.get("shot_count"), 1, 9)
-			result.spread_deg = check.child("spread_deg").number(row.get("spread_deg"), 0.0, 180.0)
-			if result.shot_count == 1 and result.spread_deg != 0.0:
-				check.error("spread_deg", "one projectile must have zero spread")
-	return result
 
 
 static func _wave(check: ConfigCheck, value: Variant, links: ConfigLinks, enemies: Dictionary[StringName, EnemyArchetype]) -> WorkshopSliceConfig.Wave:
