@@ -1,0 +1,28 @@
+{
+	"description": "一根开放直线，两端之间的距离小于 3 格。可以平移、换朝向，也可以拆成首尾相接的共线笔画；中途拐弯或分叉会改变判定。\n\n角色握住棍身横扫。尺寸增大时棍尖可扫得更远，出手间隔也会变化。直线达到 3 格时转入接长长棍。\n\nM2 判定：STICK（pattern.line）",
+	"geometry_key": "g1_b635ebc559fbb3eab0f4e19559e979349ab66e32f7644482f77b0572a09dc48a",
+	"id": "shape_28308dd7ba528c4755e5fd3db9365f3f",
+	"name": "长棍",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					1,
+					2
+				],
+				[
+					3,
+					2
+				]
+			]
+		}
+	],
+	"tags": [
+		"M2 规则卡",
+		"命名规则"
+	],
+	"updated_at": 1796887973149
+}

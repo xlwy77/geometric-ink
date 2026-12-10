@@ -10,7 +10,20 @@
 
 在这个仓库里开启新的 Codex 会话，直接说「接手并汇报当前状态」或「按当前状态继续开发」。Codex 会通过根目录的 [AGENTS.md](AGENTS.md) 找到主文档。准备换会话时，说「更新开发进度，准备交接」，让当前会话原地更新总设计蓝图。换到另一份检出或另一台机器时，把蓝图与相关改动一并带过去。
 
+## M3 武器形态库
+
+Windows 双击仓库根目录的[打开武器形态库.cmd](打开武器形态库.cmd)。它使用上次打开本工程的 Godot，或从 PATH 查找 Godot。首次使用可用 Godot 4.7.2 打开一次 `project.godot`。也可在编辑器打开[形态库场景](scenes/weapon_shape_library.tscn)按 **F6**，或运行 `godot --path . res://scenes/weapon_shape_library.tscn`。
+
+1. 在左边的 13×13 格点上画。**直线**可拖动或分两次点击；**圆**先点圆心再点圆周；**三点弧**依次点起点、经过点和终点。右键可取消未完成的一笔，或擦除已有笔迹；**Ctrl+Z** 撤销。圆和弧的轮廓须落在画框内。
+2. 画板下方实时显示「新形态」或匹配的「同形原稿」。把同一图形换到其他格点、改笔顺、反向绘制或整体等比放大，仍归到同一形态。点**保存入库**（Ctrl+S）保留当前坐标和笔迹，名称和标签可后补。点**复制改画**（Ctrl+D）可另存一份原稿，图墙分别统计原稿数和不同形态数。
+3. 在左下方的**武器描述**中分段写下核心轮廓、部件关系和允许的形状变种。向上拖动标签栏与武器描述之间的横向分隔条，可腾出更多篇幅阅读和编辑；向下拖动可扩大画板。保存时，文字和换行原样写入这份原稿 JSON 的 `description` 字段，供后续开发读取。复制改画会带上描述，副本可以独立修改。
+4. 用右侧名称搜索（Ctrl+F）或标签筛选找回作品。右键目标卡片，选择**删除原稿…**，核对名称后确认即可删除该文件。点**打开原稿文件夹**即可备份或分享。每件原稿都是[design/weapon_shapes](design/weapon_shapes/) 下独立的 JSON；复制整目录到另一份工程，再打开工具即可看到同一批形态。
+
+在图墙的标签筛选中选 **M2 规则卡**，可查看、编辑或复制已有的八张格点范例。前七张对应可装备表现，「广角三角 · 单尾」演示第四笔尾线如何在出战时被忽略。每张卡的武器描述记录形态、变种条件、攻击表现和正式判定标识。图墙编辑保存到设计原稿；调整正式游戏时，再对照[识别规则](data/weapons/patterns/slice.json)与[战斗配置](data/workshop/slice.json)修改。
+
 ## 启动与操作
+
+游戏和独立武器形态库默认以 **1920×1080** 窗口启动。
 
 用 Godot **4.7.2 标准版**导入 `project.godot` 后按 **F5**，在启动菜单选择「正式四波」或「试笔沙盒」。本机导出后也可直接运行 `builds/GeometryInk-M2-Expressive.exe`。正式四波用 **WASD 或方向键**移动，靠近墨滴自动收集，武器自动攻击。有效战斗共 72 秒，不含安全回收和波间编辑；胜利或失败后按 **Enter** 重开同一模式。
 
@@ -246,6 +259,9 @@ RunResult (Control, Full Rect, 初始隐藏) — ui/run_result.gd
 
 ```powershell
 godot --headless --path . --editor --import
+godot --headless --path . --script res://tests/shape_library_test.gd
+godot --headless --path . --script res://tests/shape_store_test.gd
+godot --headless --path . --script res://tests/shape_identity_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/main_menu_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/config_test.gd
 godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/workshop_test.gd

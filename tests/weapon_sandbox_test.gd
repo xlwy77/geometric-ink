@@ -237,7 +237,7 @@ func _targets_and_reset(sandbox: WeaponSandbox) -> void:
 	sandbox.tools.target_picker.select(WeaponSandbox.TargetKind.DUMMY)
 	_click(sandbox.tools.placement_button)
 	var point: Vector2 = Vector2(804.0, 455.0)
-	_mouse(point, MOUSE_BUTTON_LEFT)
+	_mouse(sandbox.get_canvas_transform() * point, MOUSE_BUTTON_LEFT)
 	_check(sandbox.targets.get_child_count() == 1 and (sandbox.targets.get_child(0) as Node2D).global_position.is_equal_approx(point)
 		and not sandbox.tools.placement_button.button_pressed, "real arena mouse input places exactly one target and disarms")
 	sandbox.tools.reset_requested.emit()

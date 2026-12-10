@@ -1,2 +1,3 @@
 # Keep text consistent across Windows and other Git clients.
 * text=auto eol=lf
+/打开武器形态库.cmd text eol=crlf

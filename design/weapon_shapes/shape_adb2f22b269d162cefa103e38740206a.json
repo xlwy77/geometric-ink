@@ -1,0 +1,41 @@
+{
+	"description": "横线中点接一条直线，形成 T 形。支线端点落在横线内部格点时，两笔接通。本图只是一个例子；主连通图无环，又未匹配长棍或折角等命名规则，就按多节鞭处理。\n\n攻击时甩出墨鞭。更多拐折可以在上限内扩大扫幅，同一轮扫击不会因多段接触而重复扣血。\n\nM2 判定：FALLBACK_WHIP",
+	"geometry_key": "g1_b54056fea0d7b5da5c5171bb28d3e4c6fa047a04c1b29b7e4d3214925bbdc695",
+	"id": "shape_adb2f22b269d162cefa103e38740206a",
+	"name": "多节鞭",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					0,
+					2
+				],
+				[
+					4,
+					2
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					2,
+					2
+				],
+				[
+					2,
+					0
+				]
+			]
+		}
+	],
+	"tags": [
+		"M2 规则卡",
+		"开放图保底"
+	],
+	"updated_at": 1796887973140
+}
