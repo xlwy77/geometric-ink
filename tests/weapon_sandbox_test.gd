@@ -275,11 +275,16 @@ func _targets_and_reset(sandbox: WeaponSandbox) -> void:
 		"the real projectiles hit the inside dummy but not the outside one")
 
 	sandbox.clear_field()
-	for kind: int in [WeaponSandbox.TargetKind.DOT, WeaponSandbox.TargetKind.SNIPER, WeaponSandbox.TargetKind.BULWARK]:
+	var expected_kinds := {
+		WeaponSandbox.TargetKind.DOT: InkEnemy.Kind.DOT,
+		WeaponSandbox.TargetKind.SNIPER: InkEnemy.Kind.SNIPER,
+		WeaponSandbox.TargetKind.BULWARK: InkEnemy.Kind.BULWARK,
+	}
+	for kind: int in expected_kinds:
 		sandbox.tools.preset_requested.emit(kind, WeaponSandbox.Preset.RANGE_EDGE)
 		var enemy: InkEnemy = sandbox.targets.get_child(-1) as InkEnemy
 		var origin: Vector2 = enemy.global_position
-		_check(enemy.kind == kind - WeaponSandbox.TargetKind.DOT and enemy.target == sandbox.player
+		_check(enemy.kind == expected_kinds[kind] and enemy.target == sandbox.player
 			and enemy.shots == sandbox.enemy_shots, "real enemy types use the standard actor and isolated hostile branch")
 		await _ticks(4)
 		_check(enemy.global_position.distance_to(origin) > 0.1, "standard AI actually moves without a wave director")

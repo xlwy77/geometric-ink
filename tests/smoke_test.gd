@@ -61,10 +61,10 @@ func _select_slot(game: InkGame, slot: int) -> void:
 	button.pressed.emit()
 
 
-func _target(game: InkGame, location: Vector2, kind: InkEnemy.Kind, moving: bool, real_drop: bool) -> InkEnemy:
+func _target(game: InkGame, location: Vector2, enemy_id: StringName, moving: bool, real_drop: bool) -> InkEnemy:
 	var enemy: InkEnemy = InkGame.ENEMY_SCENE.instantiate() as InkEnemy
 	enemy.position = game.enemies.to_local(location)
-	enemy.setup(kind, game.player, game.shots, 1, 0.0)
+	enemy.setup(ContentCatalog.current().enemy(enemy_id), game.player, game.shots, 1, 0.0)
 	if real_drop:
 		enemy.defeated.connect(game._on_enemy_defeated)
 	game.enemies.add_child(enemy)
@@ -112,7 +112,7 @@ func _run() -> void:
 	await _ticks(16)
 	_check(game.player.drive.is_zero_approx(), "movement decelerates after releasing input")
 
-	_target(game, game.player.global_position + Vector2(59.0, 0.0), InkEnemy.Kind.DOT, false, true)
+	_target(game, game.player.global_position + Vector2(59.0, 0.0), &"enemy.dot", false, true)
 	await _ticks(40)
 	_check(game.kills == 1 and game.ink > 0, "automatic stick kills a dot and the real drop magnetizes into the player")
 
@@ -149,8 +149,8 @@ func _run() -> void:
 	await _ticks(34)
 	_check(stick.state == InkWeapon.FormState.CLOSED, "triangle closure completes after its Tween")
 
-	var first: InkEnemy = _target(game, game.player.global_position + Vector2.RIGHT * 138.0, InkEnemy.Kind.DOT, false, false)
-	var second: InkEnemy = _target(game, game.player.global_position + Vector2.RIGHT * 184.0, InkEnemy.Kind.DOT, false, false)
+	var first: InkEnemy = _target(game, game.player.global_position + Vector2.RIGHT * 138.0, &"enemy.dot", false, false)
+	var second: InkEnemy = _target(game, game.player.global_position + Vector2.RIGHT * 184.0, &"enemy.dot", false, false)
 	await _ticks(15)
 	_check(is_instance_valid(first) and first.health.current < 21.0, "triangle rifle automatically hits its nearest target")
 	_check(is_instance_valid(second) and second.health.current < 21.0, "one triangle dart penetrates a second target")
@@ -161,7 +161,7 @@ func _run() -> void:
 	stick.set_physics_process(false)
 	await _ticks(38)
 
-	var marksman: InkEnemy = _target(game, game.player.global_position + Vector2.LEFT * 205.0, InkEnemy.Kind.SNIPER, true, false)
+	var marksman: InkEnemy = _target(game, game.player.global_position + Vector2.LEFT * 205.0, &"enemy.sniper", true, false)
 	await _ticks(40)
 	_check(marksman.action == InkEnemy.Action.AIM, "triangle enemy telegraphs with a locked aim state")
 	var pre_shot: float = game.player.health.current
@@ -201,7 +201,7 @@ func _run() -> void:
 	await _choose(KEY_2)
 	_check(stick.reach_level == 1, "an already closed rifle can extend its range")
 
-	var bulwark: InkEnemy = _target(game, game.player.global_position + Vector2.LEFT * 53.0, InkEnemy.Kind.BULWARK, false, false)
+	var bulwark: InkEnemy = _target(game, game.player.global_position + Vector2.LEFT * 53.0, &"enemy.bulwark", false, false)
 	rune._cooldown_left = 3.0
 	rune._field_left = 0.0
 	var health: float = bulwark.health.current
@@ -220,8 +220,6 @@ func _run() -> void:
 	_check(rune._field_center == field_center, "the field remains at its original world position")
 
 	var combined: WeaponRecipe = WeaponRecipe.new()
-	combined.component_ids = [&"triangle", &"square", &"square"]
-	_check(combined.matches_components([&"square", &"triangle", &"square"]) and not combined.matches_components([&"square", &"triangle", &"triangle"]), "future composition respects ingredient multiplicity without requiring order")
 	combined.required_strokes = 2
 	combined.composition_edges = PackedVector2Array([Vector2.LEFT, Vector2.UP, Vector2.UP, Vector2.RIGHT])
 	_check(combined.preview() == combined.composition_edges and combined.preview(1).size() == 2, "composite recipe displays its own line pairs")

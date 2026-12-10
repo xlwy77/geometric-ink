@@ -9,6 +9,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if not ContentBootstrap.start(self):
+		return
 	var catalog: ContentCatalog = ContentCatalog.current()
 	if catalog == null:
 		quit(1)

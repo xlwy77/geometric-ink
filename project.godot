@@ -15,10 +15,6 @@ config/version="M2.0"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
-[autoload]
-
-ContentBootstrap="*res://scripts/core/config/content_bootstrap.gd"
-
 [display]
 
 window/size/viewport_width=1280

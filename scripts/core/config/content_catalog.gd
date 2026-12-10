@@ -39,6 +39,7 @@ static func load_directory(root: String, errors: Array[String], profile_ids: Dic
 			var profile: ConfigCheck = ConfigCheck.new("registered %s profiles" % category, errors)
 			links.declare(category, StringName(profile.text(id)), profile)
 	catalog._load_weapons(root.path_join("weapons/shapes.json"), errors, links)
+	links.register_shapes(catalog._weapons, ConfigCheck.new(root.path_join("weapons/shapes.json"), errors))
 	catalog._load_enemies(root.path_join("enemies/archetypes.json"), errors, links)
 	catalog._load_prepared_content(root, errors, links)
 	catalog._load_workshop(root, errors, links)
@@ -151,6 +152,10 @@ static func _rows(path: String, errors: Array[String]) -> Array:
 
 func weapon(id: StringName) -> WeaponRecipe:
 	var definition: WeaponRecipe = _weapons.get(id)
+	if definition == null:
+		var legacy_id: Variant = WorkshopForms.LEGACY_SHAPE_IDS.find_key(id)
+		if legacy_id != null:
+			definition = _weapons.get(legacy_id)
 	# Return a snapshot; callers cannot mutate the authoritative catalog.
 	return definition.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WeaponRecipe if definition != null else null
 

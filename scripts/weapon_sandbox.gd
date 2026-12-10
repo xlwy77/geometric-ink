@@ -4,6 +4,12 @@ extends Node2D
 enum TargetKind { DUMMY, GUARD_FRONT, GUARD_BACK, DOT, SNIPER, BULWARK }
 enum Preset { FRONT, FLANKS, RANGE_EDGE }
 
+const TARGET_ENEMIES: Dictionary[TargetKind, StringName] = {
+	TargetKind.DOT: &"enemy.dot",
+	TargetKind.SNIPER: &"enemy.sniper",
+	TargetKind.BULWARK: &"enemy.bulwark",
+}
+
 const START: Vector2 = Vector2(576, 398)
 const MAX_TARGETS: int = 16
 const ENEMY_SCENE: PackedScene = preload("res://scenes/actors/enemy.tscn")
@@ -16,7 +22,9 @@ class Reading:
 
 var config: WorkshopSliceConfig
 var ledger: WorkshopLedger
-var combat_weapon: WorkshopWeapon
+var combat_weapon: WorkshopWeapon:
+	get:
+		return player.rack.main_hand
 var editing: bool = false
 var unlimited: bool = true
 var _comparison_fold: bool = false
@@ -36,19 +44,17 @@ var _catalog: ContentCatalog
 
 
 func _ready() -> void:
-	_catalog = ContentCatalog.current()
-	if _catalog == null:
+	if not ContentBootstrap.start(get_tree()):
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
+	_catalog = ContentCatalog.current()
 	config = _catalog.workshop_slice()
 	ledger = WorkshopLedger.new(config.board, config.starter_from, config.starter_to, true)
 	ledger.set_sandbox_budget(_finite_ink, unlimited)
 	player.global_position = START
 	player.health.died.connect(_restore_health)
 	player.health.changed.connect(_on_player_health_changed)
-	combat_weapon = WorkshopWeapon.new()
-	player.rack.add_child(combat_weapon)
-	combat_weapon.equip(config, ledger.recognize(), ledger.strokes(), player_effects)
+	player.rack.mount(player, WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes()), player_effects)
 	tools.workshop_requested.connect(_toggle_workshop)
 	tools.fold_comparison_requested.connect(_set_comparison_fold)
 	tools.budget_requested.connect(_set_budget)
@@ -149,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var point: Vector2 = get_canvas_transform().affine_inverse() * event.position
 	if event.button_index == MOUSE_BUTTON_LEFT and InkRules.ARENA.has_point(point):
 		_disarm()
-		_spawn_group(tools.target_picker.selected as TargetKind, [point], player.global_position)
+		_spawn_group(tools.target_picker.get_selected_id() as TargetKind, [point], player.global_position)
 		get_viewport().set_input_as_handled()
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		_disarm()
@@ -199,17 +205,17 @@ func _spawn_group(kind: TargetKind, points: Array[Vector2], reference: Vector2) 
 		return
 	for point: Vector2 in points:
 		var placed: Vector2 = InkRules.clamp_to_arena(point, 24.0)
-		if kind < TargetKind.DOT:
-			_spawn_dummy(kind, placed, reference)
+		if TARGET_ENEMIES.has(kind):
+			_spawn_enemy(TARGET_ENEMIES[kind], placed)
 		else:
-			_spawn_enemy((kind - TargetKind.DOT) as InkEnemy.Kind, placed)
+			_spawn_dummy(kind, placed, reference)
 	_set_notice("已生成 %d 个目标。预设以纸面十字为起点，点放以当前位置为参照。" % points.size())
 	queue_redraw()
 
 
 func _spawn_dummy(kind: TargetKind, point: Vector2, reference: Vector2) -> void:
 	var dummy: SandboxDummy = SandboxDummy.new()
-	var guard: EnemyArchetype = _catalog.enemy(EnemyArchetype.MVP_IDS[InkEnemy.Kind.BULWARK]) if kind != TargetKind.DUMMY else null
+	var guard: EnemyArchetype = _catalog.enemy(&"enemy.bulwark") if kind != TargetKind.DUMMY else null
 	var facing: Vector2 = point.direction_to(reference)
 	if facing == Vector2.ZERO:
 		facing = Vector2.LEFT
@@ -219,10 +225,10 @@ func _spawn_dummy(kind: TargetKind, point: Vector2, reference: Vector2) -> void:
 	_track(dummy, dummy.health)
 
 
-func _spawn_enemy(kind: InkEnemy.Kind, point: Vector2) -> void:
+func _spawn_enemy(id: StringName, point: Vector2) -> void:
 	var enemy: InkEnemy = ENEMY_SCENE.instantiate() as InkEnemy
 	enemy.position = targets.to_local(point)
-	enemy.setup(kind, player, enemy_shots, 1, 0.5, _catalog.enemy(EnemyArchetype.MVP_IDS[kind]))
+	enemy.setup(_catalog.enemy(id), player, enemy_shots, 1, 0.5)
 	targets.add_child(enemy)
 	_track(enemy, enemy.health)
 

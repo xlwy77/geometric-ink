@@ -10,7 +10,7 @@ const MUTED := Color("#536255")
 const PAPER := Color("#fffdf4")
 const EDGE := Color("#c5c6b6")
 const ERROR := Color("#943e32")
-const CARD_MIN_WIDTH := 112
+const ShapeGallery = preload("res://scripts/shape_library/shape_gallery.gd")
 
 @export var library_directory: String = "res://design/weapon_shapes"
 
@@ -20,8 +20,9 @@ const CARD_MIN_WIDTH := 112
 @onready var description_edit: TextEdit = %DescriptionEdit
 @onready var search: LineEdit = %SearchEdit
 @onready var tags_filter: OptionButton = %TagFilter
-@onready var gallery: GridContainer = %Gallery
-@onready var scroll: ScrollContainer = %GalleryScroll
+@onready var tier_edit: OptionButton = %TierEdit
+@onready var browser: ShapeGallery = %Browser
+@onready var conflict_dialog: ConfirmationDialog = %ConflictDialog
 @onready var dialog: ConfirmationDialog = %DiscardDialog
 @onready var card_menu: PopupMenu = %CardMenu
 @onready var delete_dialog: ConfirmationDialog = %DeleteDialog
@@ -37,6 +38,7 @@ var _original: Dictionary = {}
 var _delete_target: Dictionary = {}
 var _pending := Callable()
 var _save_then_continue: Button
+var _conflict_copy: Button
 var _hosts_window := false
 var _previous_auto_quit := true
 var _previous_content_size: Vector2i
@@ -52,6 +54,9 @@ func _ready() -> void:
 		_previous_auto_quit = get_tree().auto_accept_quit
 		get_tree().auto_accept_quit = false
 	store.directory = library_directory
+	for tier_name: String in ShapeStore.TIERS:
+		tier_edit.add_item(tier_name)
+	tier_edit.item_selected.connect(func(_index: int): _refresh_draft_state())
 	_items = store.load_all()
 	_index_shapes()
 	var load_error := store.last_error
@@ -71,9 +76,12 @@ func _ready() -> void:
 	name_edit.text_changed.connect(func(_value: String): _refresh_draft_state())
 	tags_edit.text_changed.connect(func(_value: String): _refresh_draft_state())
 	description_edit.text_changed.connect(_refresh_draft_state)
-	search.text_changed.connect(func(_value: String): _render_gallery())
-	tags_filter.item_selected.connect(func(_index: int): _render_gallery())
-	scroll.resized.connect(_size_gallery)
+	browser.shape_chosen.connect(_choose)
+	browser.card_input.connect(_card_input)
+	%RefreshButton.pressed.connect(_refresh_from_disk)
+	conflict_dialog.confirmed.connect(_refresh_from_disk.bind(true))
+	_conflict_copy = conflict_dialog.add_button("另存我的副本", false, "copy")
+	conflict_dialog.custom_action.connect(_save_conflict_copy)
 	_save_then_continue = dialog.add_button("保存并继续", false, "save")
 	dialog.confirmed.connect(_finish_pending)
 	dialog.canceled.connect(func(): _pending = Callable())
@@ -82,9 +90,8 @@ func _ready() -> void:
 	card_menu.id_pressed.connect(_ask_delete)
 	delete_dialog.confirmed.connect(_delete_confirmed)
 	delete_dialog.canceled.connect(func(): _delete_target = {})
-	_set_filter_options()
+	browser.show_items(_items, _shape_groups.size())
 	_open_shape({})
-	_render_gallery()
 	if not load_error.is_empty():
 		_status(load_error, true)
 
@@ -107,13 +114,14 @@ func _apply_theme() -> void:
 		input.add_theme_color_override(&"font_placeholder_color", MUTED)
 		input.add_theme_color_override(&"caret_color", ACCENT)
 		input.add_theme_color_override(&"selection_color", Color("#426b57"))
-	tags_filter.add_theme_stylebox_override(&"normal", field)
-	tags_filter.add_theme_stylebox_override(&"hover", Ink.box(Color("#e8efdf"), ACCENT))
-	tags_filter.add_theme_stylebox_override(&"pressed", Ink.box(Color("#e0e9d8"), ACCENT))
-	for key in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
-		tags_filter.add_theme_color_override(key, DARK)
-	tags_filter.add_theme_color_override(&"font_disabled_color", MUTED)
-	for popup: PopupMenu in [tags_filter.get_popup(), card_menu]:
+	for selector: OptionButton in [tier_edit, %TierFilter, tags_filter]:
+		selector.add_theme_stylebox_override(&"normal", field)
+		selector.add_theme_stylebox_override(&"hover", Ink.box(Color("#e8efdf"), ACCENT))
+		selector.add_theme_stylebox_override(&"pressed", Ink.box(Color("#e0e9d8"), ACCENT))
+		for key in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
+			selector.add_theme_color_override(key, DARK)
+		selector.add_theme_color_override(&"font_disabled_color", MUTED)
+	for popup: PopupMenu in [tier_edit.get_popup(), %TierFilter.get_popup(), tags_filter.get_popup(), card_menu]:
 		popup.add_theme_stylebox_override(&"panel", Ink.box(PAPER, EDGE))
 		popup.add_theme_stylebox_override(&"hover", Ink.box(Color("#dee9d9"), ACCENT))
 		popup.add_theme_color_override(&"font_color", DARK)
@@ -125,7 +133,7 @@ func _apply_theme() -> void:
 		%SaveButton.add_theme_color_override(key, Color.WHITE)
 	for label: Label in [%Hint, %DraftState, %Count, %Empty]:
 		label.add_theme_color_override(&"font_color", MUTED)
-	for prompt: ConfirmationDialog in [dialog, delete_dialog]:
+	for prompt: ConfirmationDialog in [dialog, delete_dialog, conflict_dialog]:
 		prompt.add_theme_stylebox_override(&"panel", panel)
 		prompt.get_label().add_theme_color_override(&"font_color", DARK)
 
@@ -142,7 +150,7 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_node_ready() or dialog.visible or delete_dialog.visible or card_menu.visible or not event is InputEventKey:
+	if not is_node_ready() or dialog.visible or delete_dialog.visible or conflict_dialog.visible or card_menu.visible or not event is InputEventKey:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or key.alt_pressed:
@@ -191,6 +199,7 @@ func _tag_values() -> Array:
 
 func _dirty() -> bool:
 	return (name_edit.text.strip_edges() != _original.get("name", "")
+		or tier_edit.selected + 1 != _original.get("tier", 1)
 		or _tag_values() != _original.get("tags", [])
 		or description_edit.text != _original.get("description", "")
 		or canvas.strokes != _original.get("strokes", []))
@@ -198,8 +207,11 @@ func _dirty() -> bool:
 
 func _refresh_draft_state() -> void:
 	var dirty := _dirty()
-	%SaveButton.disabled = canvas.strokes.is_empty() or not dirty
+	var needs_tier := not _original.is_empty() and not _original.has("tier")
+	%SaveButton.disabled = canvas.strokes.is_empty() or (not dirty and not needs_tier)
 	%SaveButton.text = "保存入库" if selected_id.is_empty() else "保存修改"
+	if needs_tier:
+		%SaveButton.text = "保存到所选分册"
 	%DuplicateButton.disabled = canvas.strokes.is_empty()
 	if dirty:
 		%DraftState.text = "● 待保存"
@@ -230,7 +242,7 @@ func _refresh_identity() -> void:
 	var others := PackedStringArray()
 	for shape: Dictionary in group:
 		if shape.id != selected_id:
-			others.append(_display_name(shape))
+			others.append(ShapeGallery.display_name(shape))
 	if others.is_empty():
 		label.text = "已收录 · 当前原稿"
 		return
@@ -260,13 +272,14 @@ func _open_folder() -> void:
 func _open_shape(shape: Dictionary) -> void:
 	_original = shape
 	selected_id = shape.get("id", "")
+	tier_edit.select(int(shape.get("tier", 1)) - 1)
 	name_edit.text = shape.get("name", "")
 	tags_edit.text = "，".join(shape.get("tags", []))
 	description_edit.text = shape.get("description", "")
 	canvas.set_strokes(shape.get("strokes", []))
 	_refresh_draft_state()
 	_refresh_identity()
-	_mark_selected()
+	browser.select_shape(selected_id)
 	_status("存放位置  " + store.directory)
 
 
@@ -274,6 +287,16 @@ func _duplicate_draft() -> void:
 	if canvas.strokes.is_empty():
 		return
 	# All edits, including unsaved edits, move into the independent copy.
+	var binding: Dictionary = _original.get("binding", {})
+	if not binding.is_empty():
+		# 3.1 rule cards also carried their binding as a generated final paragraph.
+		var suffix := "\n\nM2 判定：" + str(binding.form)
+		if binding.has("pattern_id"):
+			suffix += "（%s）" % binding.pattern_id
+		description_edit.text = description_edit.text.trim_suffix(suffix)
+		var tags := _tag_values()
+		tags.erase("M2 规则卡")
+		tags_edit.text = "，".join(tags)
 	selected_id = ""
 	_original = {}
 	var title := name_edit.text.strip_edges()
@@ -281,18 +304,18 @@ func _duplicate_draft() -> void:
 	canvas.set_strokes(canvas.strokes)
 	_refresh_draft_state()
 	_refresh_identity()
-	_mark_selected()
+	browser.select_shape(selected_id)
 	_status("已准备独立副本。可以继续改画，保存后会新增一张卡片。")
 
 
 func _choose(shape: Dictionary) -> void:
 	if shape.id != selected_id:
 		_request_switch(_open_shape.bind(shape))
-	_mark_selected()
+	browser.select_shape(selected_id)
 
 
 func _request_switch(action: Callable) -> void:
-	if dialog.visible or delete_dialog.visible:
+	if dialog.visible or delete_dialog.visible or conflict_dialog.visible:
 		return
 	if not _dirty():
 		action.call()
@@ -321,12 +344,14 @@ func _on_dialog_action(action: StringName) -> void:
 
 
 func _save() -> bool:
-	if not _dirty() and not selected_id.is_empty():
+	if not _dirty() and not selected_id.is_empty() and _original.has("tier"):
 		return true
 	var saved := store.save_shape(selected_id, name_edit.text, _tag_values(), canvas.strokes,
-			int(_original.get("revision", 0)), description_edit.text)
+			int(_original.get("revision", 0)), description_edit.text, null, tier_edit.selected + 1)
 	if saved.is_empty():
 		_status(store.last_error, true)
+		if store.last_conflict:
+			_show_conflict()
 		return false
 	# The saved row belongs at the top even if another row has the same timestamp.
 	for i in _items.size():
@@ -335,103 +360,53 @@ func _save() -> bool:
 			break
 	_items.push_front(saved)
 	_index_shapes()
-	search.clear()
-	_set_filter_options()
+	browser.show_items(_items, _shape_groups.size(), true)
 	_open_shape(saved)
-	_render_gallery()
-	scroll.set_deferred("scroll_vertical", 0)
-	_status("已保存「%s」，图墙已选中这份原稿。" % _display_name(saved))
+	_status("已保存「%s」，图墙已选中这份原稿。" % ShapeGallery.display_name(saved))
 	return true
 
 
-func _set_filter_options(preferred_tag: String = "") -> void:
-	var labels: Array[String] = []
+func _refresh_from_disk(replace_local := false) -> void:
+	var preserve_draft := _dirty() and not replace_local
+	var refreshed := store.load_all()
+	var load_error := store.last_error
+	if refreshed.is_empty() and not load_error.is_empty():
+		_status(load_error, true)
+		return
+	_items = refreshed
+	_index_shapes()
+	browser.show_items(_items, _shape_groups.size())
+	var latest := {}
 	for item: Dictionary in _items:
-		for tag: String in item.tags:
-			if not labels.has(tag):
-				labels.append(tag)
-	labels.sort()
-	tags_filter.clear()
-	tags_filter.add_item("全部标签")
-	for label in labels:
-		tags_filter.add_item(label)
-	tags_filter.select(labels.find(preferred_tag) + 1)
-
-
-func _display_name(shape: Dictionary) -> String:
-	var title: String = shape.name
-	return title if not title.is_empty() else "未命名 · " + str(shape.id).right(5)
-
-
-func _render_gallery() -> void:
-	for card in gallery.get_children():
-		gallery.remove_child(card)
-		card.queue_free()
-	var query := search.text.strip_edges().to_lower()
-	var tag := tags_filter.get_item_text(tags_filter.selected) if tags_filter.selected > 0 else ""
-	for shape: Dictionary in _items:
-		if not tag.is_empty() and not shape.tags.has(tag):
-			continue
-		if not query.is_empty() and not _display_name(shape).to_lower().contains(query):
-			continue
-		_add_card(shape)
-	var total := gallery.get_child_count()
-	if query.is_empty() and tag.is_empty():
-		%Count.text = "%d 份原稿 · %d 种形态" % [_items.size(), _shape_groups.size()]
+		if item.id == selected_id:
+			latest = item
+			break
+	if not load_error.is_empty() and latest.is_empty():
+		_refresh_identity()
+		_status(load_error, true)
+		return
+	if preserve_draft:
+		_refresh_identity()
+		if not selected_id.is_empty() and latest != _original:
+			_show_conflict()
 	else:
-		%Count.text = "显示 %d / %d 份原稿 · 全库 %d 种形态" % [total, _items.size(), _shape_groups.size()]
-	%Empty.visible = total == 0
-	%Empty.text = "尚未收录形态\n在左侧画出第一件，再点击「保存入库」。" if _items.is_empty() else "没有匹配的形态\n可以修改名称搜索或选择其他标签。"
-	scroll.visible = total > 0
-	_size_gallery()
-	_mark_selected()
+		_open_shape(latest)
+	browser.select_shape(selected_id)
+	_status("已从磁盘刷新图墙。" if load_error.is_empty() else load_error, not load_error.is_empty())
 
 
-func _size_gallery() -> void:
-	var width := scroll.size.x - scroll.get_v_scroll_bar().get_combined_minimum_size().x
-	gallery.columns = maxi(1, floori((width + 7.0) / (CARD_MIN_WIDTH + 7.0)))
+func _show_conflict() -> void:
+	_conflict_copy.disabled = canvas.strokes.is_empty()
+	conflict_dialog.popup_centered()
+	conflict_dialog.get_cancel_button().grab_focus()
 
 
-func _add_card(shape: Dictionary) -> void:
-	var card := Button.new()
-	card.custom_minimum_size = Vector2(CARD_MIN_WIDTH, 112)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.toggle_mode = true
-	card.set_meta("shape_id", shape.id)
-	card.accessibility_name = _display_name(shape)
-	card.tooltip_text = _display_name(shape)
-	if not shape.tags.is_empty():
-		card.tooltip_text += "\n" + " · ".join(shape.tags)
-	card.tooltip_text += "\n右键管理原稿"
-	card.add_theme_stylebox_override(&"pressed", Ink.box(Color("#e6eedf"), ACCENT, 2))
-	card.pressed.connect(_choose.bind(shape))
-	card.gui_input.connect(_card_input.bind(shape))
-	gallery.add_child(card)
-	var stack := VBoxContainer.new()
-	card.add_child(stack)
-	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.offset_left = 6
-	stack.offset_right = -6
-	stack.offset_top = 5
-	stack.offset_bottom = -5
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var miniature := ShapeCanvas.new()
-	miniature.set_thumbnail_mode(true)
-	miniature.set_strokes(shape.strokes)
-	miniature.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_child(miniature)
-	var caption := Label.new()
-	caption.text = _display_name(shape)
-	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.add_theme_font_size_override(&"font_size", 14)
-	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(caption)
-
-
-func _mark_selected() -> void:
-	for card: Button in gallery.get_children():
-		card.set_pressed_no_signal(card.get_meta("shape_id") == selected_id)
+func _save_conflict_copy(action: StringName) -> void:
+	if action == &"copy":
+		conflict_dialog.hide()
+		_duplicate_draft()
+		if _save():
+			_refresh_from_disk()
 
 
 func _card_input(event: InputEvent, shape: Dictionary) -> void:
@@ -447,7 +422,7 @@ func _card_input(event: InputEvent, shape: Dictionary) -> void:
 func _ask_delete(_menu_id: int) -> void:
 	if _delete_target.is_empty():
 		return
-	delete_dialog.dialog_text = "确定删除「%s」？原稿文件及其中的武器描述将被永久删除。" % _display_name(_delete_target)
+	delete_dialog.dialog_text = "确定删除「%s」？这份原稿的笔画和武器描述将被永久删除。" % ShapeGallery.display_name(_delete_target)
 	if _delete_target.id == selected_id and _dirty():
 		delete_dialog.dialog_text += "\n当前原稿还有未保存的修改，删除后也会丢失。"
 	delete_dialog.popup_centered()
@@ -460,14 +435,16 @@ func _delete_confirmed() -> void:
 	if target.is_empty():
 		return
 	if not store.delete_shape(target.id, target.revision):
-		_status(store.last_error, true)
+		var message := store.last_error
+		if store.last_conflict:
+			_refresh_from_disk()
+		_status(message, true)
 		return
 	_items.erase(target)
 	_index_shapes()
-	_set_filter_options(tags_filter.get_item_text(tags_filter.selected))
+	browser.show_items(_items, _shape_groups.size())
 	if selected_id == target.id:
 		_open_shape({})
 	else:
 		_refresh_identity()
-	_render_gallery()
-	_status("已删除「%s」。" % _display_name(target))
+	_status("已删除「%s」。" % ShapeGallery.display_name(target))

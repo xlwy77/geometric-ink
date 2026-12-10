@@ -40,7 +40,6 @@ enum Kind { STICK, RIFLE, SHIELD, RUNE }
 @export var tick_interval: float = 0.0
 @export var slow_duration: float = 0.0
 @export_storage var slow_factor: float
-@export var component_ids: Array[StringName] = []
 ## Optional normalised edges for a composite sketch, in start/end pairs.
 @export var composition_edges: PackedVector2Array = PackedVector2Array()
 
@@ -57,17 +56,6 @@ class TopologyPart extends Resource:
 	@export_storage var offset: Vector2
 	@export_storage var rotation_deg: float
 	@export_storage var scale: float
-
-
-func matches_components(ids: Array[StringName]) -> bool:
-	if component_ids.is_empty() or component_ids.size() != ids.size():
-		return false
-	var expected: Array[StringName] = component_ids.duplicate()
-	for item: StringName in ids:
-		if not expected.has(item):
-			return false
-		expected.erase(item)
-	return expected.is_empty()
 
 
 func preview(next_strokes: int = -1) -> PackedVector2Array:

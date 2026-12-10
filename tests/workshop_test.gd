@@ -10,6 +10,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if not ContentBootstrap.start(self):
+		return
 	var rules: BoardRules = _rules()
 	var errors: Array[String] = []
 	var fixtures: Array = DataLoader.read_json(PATTERNS, errors)
@@ -41,6 +43,9 @@ func _verify_fixture(fixture: Dictionary, rules: BoardRules) -> void:
 		and GridPatternRecognizer.Form.keys()[match_result.form] == fixture["form"] and match_result.rings == int(fixture["rings"]), "%s fixture" % id)
 	match id:
 		"tip", "wide":
+			_check(match_result.rule_id == StringName("pattern.triangle_" + id) and match_result.shape_id == &"shape.triangle"
+				and match_result.variant_id == StringName("variant.triangle_" + id)
+				and match_result.blueprint_id == StringName("blueprint.triangle_" + id), "%s keeps independent blueprint and shared fusion material" % id)
 			var shifted: Array[BoardStroke] = []
 			var rotated: Array[BoardStroke] = []
 			var mirrored: Array[BoardStroke] = []
@@ -64,12 +69,15 @@ func _verify_fixture(fixture: Dictionary, rules: BoardRules) -> void:
 		"cross_no_join":
 			_check(match_result.junctions.is_empty() and match_result.usable_strokes == [1], "internal crossing does not join components; oldest line wins tie")
 		"tip_with_tail":
+			_check(match_result.blueprint_id == &"blueprint.triangle_tip" and match_result.shape_id == &"shape.triangle", "ignored tail preserves winning core identity")
 			_check(match_result.tail_id == 4 and match_result.usable_strokes == [1, 2, 3], "one dangling tail doesn't give a triangle extra power")
 			lines.append(BoardStroke.new(5, Vector2i(4, 3), Vector2i(4, 4)))
 			_check(GridPatternRecognizer.recognize(lines, rules).form == GridPatternRecognizer.Form.FALLBACK_HAMMER, "two tails cannot be pruned")
 		"line_split":
 			_check(match_result.edges == 1 and match_result.usable_strokes.size() == 2, "collinear merge changes the graph, not the ledger")
 		"star":
+			_check(match_result.shape_id == &"shape.fallback_hammer" and match_result.rule_id.is_empty() and match_result.blueprint_id.is_empty(),
+				"unnamed closed form has a stable fallback ID without granting a blueprint")
 			_check(match_result.crossings == 5 and match_result.junctions.is_empty(), "star intersections remain unconnected")
 		"bow_tie":
 			_check(match_result.crossings == 1, "bow tie is not mistaken for a square")
@@ -78,12 +86,24 @@ func _verify_fixture(fixture: Dictionary, rules: BoardRules) -> void:
 func _verify_priority(lines: Array[BoardStroke], rules: BoardRules) -> void:
 	var conflicted: BoardRules = rules.copy()
 	var duplicate_rule: WorkshopPatternRule = WorkshopPatternRule.new()
+	duplicate_rule.id = &"pattern.test_alternate"
+	duplicate_rule.blueprint_id = &"blueprint.test_alternate"
 	for rule: WorkshopPatternRule in conflicted.patterns:
 		if rule.form == GridPatternRecognizer.Form.TIP_TRIANGLE:
 			duplicate_rule.geometry_rule_id = rule.geometry_rule_id
 			duplicate_rule.priority = rule.priority
-	duplicate_rule.form = GridPatternRecognizer.Form.WIDE_TRIANGLE
+			duplicate_rule.shape_id = rule.shape_id
+			duplicate_rule.variant_id = rule.variant_id
+			duplicate_rule.form = rule.form
 	conflicted.patterns.append(duplicate_rule)
+	_check(GridPatternRecognizer.recognize(lines, conflicted).rule_id.is_empty(),
+		"equal-priority rules with distinct identities cannot arbitrarily award a blueprint")
+	duplicate_rule.priority += 1
+	var winner := GridPatternRecognizer.recognize(lines, conflicted)
+	_check(winner.form == GridPatternRecognizer.Form.TIP_TRIANGLE and winner.rule_id == duplicate_rule.id
+		and winner.blueprint_id == duplicate_rule.blueprint_id, "one attack profile can be selected by distinct, prioritized rules")
+	duplicate_rule.priority -= 1
+	duplicate_rule.form = GridPatternRecognizer.Form.WIDE_TRIANGLE
 	_check(GridPatternRecognizer.recognize(lines, conflicted).form == GridPatternRecognizer.Form.FALLBACK_HAMMER, "equal priority with different effects falls back")
 	duplicate_rule.priority += 1
 	_check(GridPatternRecognizer.recognize(lines, conflicted).form == GridPatternRecognizer.Form.WIDE_TRIANGLE, "explicit higher priority resolves a competing rule")

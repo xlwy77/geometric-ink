@@ -1,54 +1,26 @@
 class_name InkGame
-extends Node2D
+extends "res://scripts/battle_run.gd"
 
-const ENEMY_SCENE: PackedScene = preload("res://scenes/actors/enemy.tscn")
-const PICKUP_SCENE: PackedScene = preload("res://scenes/world/ink_pickup.tscn")
 const MAX_ACTIVE_ENEMIES: int = 78
 
-var elapsed: float = 0.0
-var wave: int = 1
 var ink: int = 0
 var level: int = 0
-var kills: int = 0
-var finished: bool = false
 var _workshop_scheduled: bool = false
-var _restarting: bool = false
 var _spawn_left: float = 0.15
 var _spawned: int = 0
-var _shake_left: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _enemy_configs: Array[EnemyArchetype] = []
 
-@onready var player: InkPlayer = $Player
-@onready var enemies: Node2D = $Enemies
-@onready var drops: Node2D = $Drops
-@onready var shots: Node2D = $Shots
-@onready var camera: Camera2D = $Camera
-@onready var hud: InkHUD = $UI/HUD
 @onready var workshop: UpgradeBoard = $UI/UpgradeBoard
-@onready var result: RunResult = $UI/RunResult
 
 
 func _ready() -> void:
 	if not _setup_gameplay():
 		return
+	_rng.randomize()
+	player.rack.shots = shots
 	player.rack.add_slot()
 	workshop.chosen.connect(_on_upgrade_chosen)
 	_refresh_hud()
-
-
-func _setup_gameplay() -> bool:
-	if ContentCatalog.current() == null:
-		process_mode = Node.PROCESS_MODE_DISABLED
-		return false
-	for id: StringName in EnemyArchetype.MVP_IDS:
-		_enemy_configs.append(ContentCatalog.current().enemy(id))
-	_rng.randomize()
-	player.rack.shots = shots
-	player.hit_feedback.connect(_on_player_hit)
-	player.health.died.connect(_finish.bind(false))
-	result.restart_requested.connect(_restart)
-	return true
 
 
 func _physics_process(delta: float) -> void:
@@ -72,29 +44,21 @@ func _physics_process(delta: float) -> void:
 	_refresh_hud()
 
 
-func _select_enemy() -> InkEnemy.Kind:
+func _select_enemy() -> StringName:
 	if _spawned == 11:
-		return InkEnemy.Kind.SNIPER
+		return &"enemy.sniper"
 	if _spawned == 23:
-		return InkEnemy.Kind.BULWARK
+		return &"enemy.bulwark"
 	var roll: float = _rng.randf()
 	if elapsed >= 19.0 and roll < minf(0.12 + float(wave - 1) * 0.027, 0.28):
-		return InkEnemy.Kind.BULWARK
+		return &"enemy.bulwark"
 	if elapsed >= 9.0 and roll > maxf(0.80 - float(wave - 1) * 0.027, 0.63):
-		return InkEnemy.Kind.SNIPER
-	return InkEnemy.Kind.DOT
+		return &"enemy.sniper"
+	return &"enemy.dot"
 
 
-func _spawn_enemy(kind: InkEnemy.Kind) -> void:
-	_spawn_enemy_at(kind, _spawn_position(), _rng.randf())
-
-
-func _spawn_enemy_at(kind: InkEnemy.Kind, point: Vector2, variation: float) -> void:
-	var enemy: InkEnemy = ENEMY_SCENE.instantiate() as InkEnemy
-	enemy.position = enemies.to_local(point)
-	enemy.setup(kind, player, shots, wave, variation, _enemy_configs[kind])
-	enemy.defeated.connect(_on_enemy_defeated)
-	enemies.add_child(enemy)
+func _spawn_enemy(id: StringName) -> void:
+	_spawn_enemy_at(id, _spawn_position(), _rng.randf())
 	_spawned += 1
 
 
@@ -122,16 +86,10 @@ func _spawn_position() -> Vector2:
 	return best
 
 
-func _on_enemy_defeated(point: Vector2, kind: InkEnemy.Kind) -> void:
+func _on_enemy_defeated(point: Vector2, definition: EnemyArchetype) -> void:
 	kills += 1
-	var definition: EnemyArchetype = _enemy_configs[kind]
 	var rare: bool = _rng.randf() < definition.rare_chance
-	var pickup: InkPickup = PICKUP_SCENE.instantiate() as InkPickup
-	pickup.position = drops.to_local(point)
-	pickup.setup(player, rare, definition.rare_value if rare else definition.plain_value)
-	pickup.collected.connect(_collect_ink)
-	drops.add_child(pickup)
-	InkSpark.spawn(shots, point, InkArt.VIOLET if rare else InkArt.MUTED, 12.0)
+	_drop_ink(point, rare, definition.rare_value if rare else definition.plain_value)
 
 
 func _collect_ink(value: int) -> void:
@@ -184,15 +142,6 @@ func _on_upgrade_chosen(choice: UpgradeBoard.Choice, slot: int, shape: WeaponRec
 	_schedule_workshop()
 
 
-func _on_player_hit() -> void:
-	_shake_left = 0.19
-
-
-func _tick_shake(delta: float) -> void:
-	_shake_left = maxf(0.0, _shake_left - delta)
-	camera.offset = Vector2(sin(_shake_left * 118.0), cos(_shake_left * 171.0)) * (_shake_left * 23.0)
-
-
 func _refresh_hud() -> void:
 	hud.sync(player.health.current, player.health.maximum, ink, InkRules.ink_cost(level), elapsed, wave, kills, level)
 
@@ -206,19 +155,3 @@ func _finish(won: bool) -> void:
 	_refresh_hud()
 	get_tree().paused = true
 	result.present(won, elapsed, kills, level)
-
-
-func _restart() -> void:
-	if _restarting:
-		return
-	_restarting = true
-	_reload.call_deferred()
-
-
-func _reload() -> void:
-	get_tree().paused = false
-	var status: Error = get_tree().reload_current_scene()
-	if status != OK:
-		_restarting = false
-		get_tree().paused = true
-		push_error("无法重新加载主场景：%s" % error_string(status))

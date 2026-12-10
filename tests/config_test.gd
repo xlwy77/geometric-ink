@@ -20,6 +20,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if not ContentBootstrap.start(self):
+		return
 	_root = "user://m1-config-test-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var production: ContentCatalog = ContentCatalog.current()
 	_check(production != null, "startup publishes a content catalog")
@@ -36,6 +38,8 @@ func _run() -> void:
 	_check(is_equal_approx(production.enemy(&"enemy.bulwark").hp, 66.0), "public enemy snapshots do not mutate the catalog")
 	_check(production.fusion(&"fusion.inkhouse") == null and production.timeline(&"wave.draft_page_v12") == null, "design examples are not production content")
 	var slice: WorkshopSliceConfig = production.workshop_slice()
+	_check(production.weapon(&"shape.triangle").id == &"triangle" and production.weapon(&"shape.square").id == &"square",
+		"formal shape IDs resolve the original weapon snapshots")
 	_check(slice != null and slice.waves.size() == 4 and slice.board.grid_size == Vector2i(5, 5), "separate M2 slice is loaded at startup")
 	_check(slice.board.patterns.size() == 5 and slice.board.patterns[3].variant_id == &"variant.triangle_tip", "v2 pattern table connects templates to slice variants")
 	_check(slice.board.structure_ink_per_grid_centi == 400 and slice.board.structure_rounding_centi == 5
@@ -71,6 +75,21 @@ func _run() -> void:
 			fixtures.timeline(&"wave.draft_page_v12").waves[12].events[1].color_ink == 1, "nested lookup values are deep snapshots")
 		_verify_legacy_examples(fixtures, profiles)
 
+	var historical_weapons := weapons.duplicate()
+	historical_weapons.append(DataLoader.read_json(LEGACY + "weapon_shape.json", []))
+	var alias_recipe := fusion.duplicate(true)
+	alias_recipe.ingredients[0].shape_id = "triangle"
+	alias_recipe.ingredients[1].shape_id = "shape.bend"
+	_write_tables(historical_weapons, enemies, [alias_recipe], [])
+	errors.clear()
+	var mixed := ContentCatalog.load_directory(_root, errors, profiles)
+	_check(mixed != null and mixed.weapon(&"triangle").id == &"triangle" and mixed.weapon(&"shape.triangle").id == &"shape.triangle"
+		and mixed.fusion(&"fusion.inkhouse").ingredients[0].shape_id == &"shape.triangle"
+		and mixed.fusion(&"fusion.inkhouse").ingredients[1].shape_id == &"shape.bend",
+		"MVP alias, explicit historical definition, and workshop-only ingredient can coexist: %s" % str(errors))
+
+	_verify_shared_profile_rules(profiles)
+
 	var bad_weapons: Array = weapons.duplicate(true)
 	bad_weapons.append(bad_weapons[0].duplicate(true))
 	bad_weapons[1]["combat"]["params"]["penetration"] = 2.5
@@ -97,7 +116,7 @@ func _run() -> void:
 	_expect_error(errors, "archetypes.json[0](enemy.dot).stats.hp", "number")
 	_expect_error(errors, "archetypes.json[0](enemy.dot).mvp.drop.rare_chance", "number")
 	_expect_error(errors, "fusion.json[0](fusion.inkhouse).ingredients[0].shape_id", "cycle")
-	_expect_error(errors, "fusion.json[0](fusion.inkhouse).ingredients[1].shape_id", "unknown weapon ID")
+	_expect_error(errors, "fusion.json[0](fusion.inkhouse).ingredients[1].shape_id", "unknown shape ID")
 	_expect_error(errors, "timelines.json[0](wave.draft_page_v12).waves[1].index", "contiguous")
 	_expect_error(errors, "waves[1].events[0](event.guide_ink).at_s", "strictly earlier")
 	_expect_error(errors, "waves[2].events[0](event.guide_ink).id", "duplicate event")
@@ -119,6 +138,13 @@ func _run() -> void:
 	conflict["id"] = "pattern.conflict"
 	conflict["variant_id"] = "variant.triangle_wide"
 	bad_patterns.append(conflict)
+	var duplicate_id: Dictionary = bad_patterns[3].duplicate(true)
+	duplicate_id["priority"] = 90
+	bad_patterns.append(duplicate_id)
+	var wrong_topology: Dictionary = bad_patterns[2].duplicate(true)
+	wrong_topology["id"] = "pattern.invalid_bend"
+	wrong_topology["template"] = bad_patterns[3]["template"]
+	bad_patterns.append(wrong_topology)
 	_write(PATTERNS, JSON.stringify(bad_patterns))
 	errors.clear()
 	_check(ContentCatalog.load_directory(_root, errors, profiles) == null, "invalid M2 slice is rejected atomically")
@@ -130,6 +156,8 @@ func _run() -> void:
 	_expect_error(errors, "slice.json.waves[0].groups[0].lanes[0]", "before wave end")
 	_expect_error(errors, "slice.json[0](pattern.line).template.edges[0].to", "distinct endpoint")
 	_expect_error(errors, "(pattern.conflict).priority", "different result")
+	_expect_error(errors, "(pattern.triangle_tip).id", "duplicate ID")
+	_expect_error(errors, "(pattern.invalid_bend).template", "declared topology and geometry")
 
 	# Both v1 documents deliberately fail the production v2 gate.
 	_write_tables(weapons, enemies, [DataLoader.read_json(LEGACY + "fusion_recipe.json", [])], [DataLoader.read_json(LEGACY + "wave_timeline.json", [])])
@@ -148,6 +176,33 @@ func _run() -> void:
 	_cleanup()
 	print("INK CONFIG %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
 	quit(0 if _failures == 0 else 1)
+
+
+func _verify_shared_profile_rules(profiles: Dictionary[StringName, Array]) -> void:
+	var patterns: Array = DataLoader.read_json("res://data/" + PATTERNS, [])
+	var alternate: Dictionary = patterns[3].duplicate(true)
+	alternate.id = "pattern.fixture_alternate"
+	alternate.blueprint_id = "blueprint.fixture_alternate"
+	alternate.geometry_rule_id = patterns[4].geometry_rule_id
+	alternate.template = patterns[4].template
+	alternate.priority += 10
+	patterns.append(alternate)
+	_write(PATTERNS, JSON.stringify(patterns))
+	var errors: Array[String] = []
+	var catalog := ContentCatalog.load_directory(_root, errors, profiles)
+	_check(catalog != null, "two different geometric predicates can target one attack profile: %s" % str(errors))
+	if catalog == null:
+		return
+	var board := catalog.workshop_slice().board
+	for row: Dictionary in [patterns[3], alternate]:
+		var strokes: Array[BoardStroke] = []
+		for edge: Dictionary in row.template.edges:
+			var a: Array = row.template.points[int(edge.from)]
+			var b: Array = row.template.points[int(edge.to)]
+			strokes.append(BoardStroke.new(strokes.size() + 1, Vector2i(a[0], a[1]), Vector2i(b[0], b[1])))
+		var hit := GridPatternRecognizer.recognize(strokes, board)
+		_check(hit.form == GridPatternRecognizer.Form.TIP_TRIANGLE and hit.rule_id == StringName(row.id)
+			and hit.blueprint_id == StringName(row.blueprint_id), "loaded rule %s keeps its own identity and blueprint" % row.id)
 
 
 func _add_fixture_definitions(weapons: Array, enemies: Array) -> void:
@@ -170,13 +225,6 @@ func _add_fixture_definitions(weapons: Array, enemies: Array) -> void:
 	legacy_enemy["id"] = "enemy.fixture_bulwark"
 	enemies.append(legacy_enemy)
 
-	var line: Dictionary = weapons[0].duplicate(true)
-	line["id"] = "shape.line"
-	weapons.append(line)
-	weapons.append(DataLoader.read_json(LEGACY + "weapon_shape.json", []))
-	var square: Dictionary = weapons[2].duplicate(true)
-	square["id"] = "shape.square"
-	weapons.append(square)
 	var result: Dictionary = weapons[1].duplicate(true)
 	result["id"] = "construct.inkhouse"
 	result["tier"] = 3
@@ -214,6 +262,7 @@ func _verify_legacy_examples(catalog: ContentCatalog, profiles: Dictionary[Strin
 	for id: StringName in [&"shape.triangle", &"shape.square", &"construct.inkhouse"]:
 		links.declare(&"weapon", id, fixture)
 		weapons[id] = catalog.weapon(id)
+	links.register_shapes(weapons, fixture)
 	var legacy: Dictionary = DataLoader.read_json(fixture.path, errors)
 	var recipe: FusionRecipeConfig = FusionConfigLoader.parse(legacy, fixture, links, weapons, true)
 	links.validate()

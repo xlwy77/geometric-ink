@@ -17,9 +17,20 @@ Windows 双击仓库根目录的[打开武器形态库.cmd](打开武器形态�
 1. 在左边的 13×13 格点上画。**直线**可拖动或分两次点击；**圆**先点圆心再点圆周；**三点弧**依次点起点、经过点和终点。右键可取消未完成的一笔，或擦除已有笔迹；**Ctrl+Z** 撤销。圆和弧的轮廓须落在画框内。
 2. 画板下方实时显示「新形态」或匹配的「同形原稿」。把同一图形换到其他格点、改笔顺、反向绘制或整体等比放大，仍归到同一形态。点**保存入库**（Ctrl+S）保留当前坐标和笔迹，名称和标签可后补。点**复制改画**（Ctrl+D）可另存一份原稿，图墙分别统计原稿数和不同形态数。
 3. 在左下方的**武器描述**中分段写下核心轮廓、部件关系和允许的形状变种。向上拖动标签栏与武器描述之间的横向分隔条，可腾出更多篇幅阅读和编辑；向下拖动可扩大画板。保存时，文字和换行原样写入这份原稿 JSON 的 `description` 字段，供后续开发读取。复制改画会带上描述，副本可以独立修改。
-4. 用右侧名称搜索（Ctrl+F）或标签筛选找回作品。右键目标卡片，选择**删除原稿…**，核对名称后确认即可删除该文件。点**打开原稿文件夹**即可备份或分享。每件原稿都是[design/weapon_shapes](design/weapon_shapes/) 下独立的 JSON；复制整目录到另一份工程，再打开工具即可看到同一批形态。
+4. 在右侧搜索名称、标签或描述中的关键词（Ctrl+F），也可用标签筛选。右键卡片可删除该件原稿，确认后同册其他作品继续保留。点击**刷新**可载入其他窗口的改动。保存时遇到版本冲突，可以载入磁盘版本、另存当前草稿为副本，或继续编辑。
 
-在图墙的标签筛选中选 **M2 规则卡**，可查看、编辑或复制已有的八张格点范例。前七张对应可装备表现，「广角三角 · 单尾」演示第四笔尾线如何在出战时被忽略。每张卡的武器描述记录形态、变种条件、攻击表现和正式判定标识。图墙编辑保存到设计原稿；调整正式游戏时，再对照[识别规则](data/weapons/patterns/slice.json)与[战斗配置](data/workshop/slice.json)修改。
+**按设计分册。** 左侧「设计分册」和右侧图墙使用同样的四阶。新草稿默认一阶，可自行选择。作品被改为其他阶后，点击「保存入库」会把整份原稿移入对应 JSON，沿用原 ID、描述及正式判定关联。复制改画沿用原阶，可在保存前改选。右侧「全部分册」可以切到任一阶，还可叠加关键词和标签。
+
+| 分册 | 文件 | 当前范例 |
+| --- | --- | --- |
+| 一阶 · 开放线段 | `tier_1_open_lines.json` | 长棍、接长长棍、折角、多节鞭 |
+| 二阶 · 闭合几何 | `tier_2_closed_geometry.json` | 尖束三角、广角三角、广角三角 · 单尾、不规则重锤 |
+| 三阶 · 组合或含弧形态 | `tier_3_composite_curves.json` | 留给墨屋、圆头法杖等设计 |
+| 四阶 · 特殊彩蛋 | `tier_4_secrets.json` | 留给带有特定寓意或触发设计的图样 |
+
+**保存与备份。** 四个文件在 [design/weapon_shapes](design/weapon_shapes/) 下，每册的 `shapes` 按原稿 ID 索引。每份记录的 `tier` 是 1 至 4 的设计阶别，`description` 和 `strokes` 保存描述原文和可编辑笔画。图墙按「M2 规则卡」可找回八份范例。已接入游戏的原稿可记录 `binding.form` 和命名规则的 `binding.pattern_id`。游戏配置见[识别规则](data/weapons/patterns/slice.json)与[战斗配置](data/workshop/slice.json)。
+
+备份时关闭形态库，复制整个目录。导入旧版单件 JSON 或 ID 分册后，旧稿可直接浏览；缺少阶别时编辑器暂选一阶。选定分册并保存编辑后会归入对应册。不同来源使用同一个 ID 时会提示核对。若写入中断并提示占用，先关闭所有使用该目录的形态库窗口，再移除提示指定的 `.lock` 目录，重新打开。保留临时文件、备份和换册记录供恢复。
 
 ## 启动与操作
 
@@ -60,7 +71,10 @@ res://
 │   ├── recipes/fusion.json
 │   ├── waves/timelines.json
 │   └── workshop/slice.json
+├── design/weapon_shapes/
 ├── scenes/
+│   ├── battle_run.tscn
+│   ├── weapon_shape_library.tscn
 │   ├── game.tscn
 │   ├── main_menu.tscn
 │   ├── workshop_game.tscn
@@ -79,6 +93,8 @@ res://
 │       ├── upgrade_board.tscn
 │       └── run_result.tscn
 ├── scripts/
+│   ├── battle_run.gd
+│   ├── shape_library/
 │   ├── game.gd
 │   ├── workshop_game.gd
 │   ├── weapon_sandbox.gd
@@ -117,6 +133,8 @@ res://
 │       ├── upgrade_board.gd
 │       └── upgrade_card.gd
 └── tests/
+    ├── run.py
+    ├── shape_{library,store,identity,bindings}_test.gd
     ├── config_test.gd
     ├── main_menu_test.gd
     ├── smoke_test.gd
@@ -128,14 +146,14 @@ res://
 
 ### Git 仓库范围
 
-- **纳入版本控制：**`project.godot`、`export_presets.cfg`、`scenes/`、`scripts/`、`data/`、`tests/`、`docs/` 和项目说明。引擎生成的 `*.gd.uid` 是脚本的稳定标识，跟脚本一起提交。
+- **纳入版本控制：**`project.godot`、`export_presets.cfg`、`scenes/`、`scripts/`、`data/`、`design/weapon_shapes/`、`tests/`、`docs/` 和项目说明。引擎生成的 `*.gd.uid` 是脚本的稳定标识，跟脚本一起提交。
 - **只留在本机：**`.godot/` 缓存、`builds/` 导出产物和本机导出凭据。干净检出没有 EXE；用 F5 可以直接验证，或按文末命令重新导出。要分享试玩 EXE 时可单独作为 GitHub Release 附件上传，不用提交到源码历史里。
 - `docs/几何墨迹-总设计蓝图.md` 是现行设计与进度的唯一维护源。`docs/history/` 保存历史记录，`docs/specs/` 保存设计样例，游戏运行只读 `data/`。
 
 ## 2. 项目设置
 
 - **Application → Run → Main Scene**：`res://scenes/main_menu.tscn`（模式选择）。`workshop_game.tscn`、`weapon_sandbox.tscn` 和旧 `game.tscn` 仍可用 F6 单独运行。
-- **Display → Window**：逻辑分辨率 `1152 × 720`，`canvas_items` 拉伸，保留宽高比；渲染器为 Compatibility。
+- **Display → Window**：默认窗口 `1920 × 1080`，游戏逻辑画布 `1280 × 720`，独立形态库逻辑画布 `1600 × 900`，`canvas_items` 拉伸，保留宽高比；渲染器为 Compatibility。
 - **Input Map**：`move_left` = A / ←，`move_right` = D / →，`move_up` = W / ↑，`move_down` = S / ↓。画板数字键和 Esc 仅在画板可见时处理；结算按钮用 Godot 默认 `ui_accept`（Enter）。
 - **Layer Names → 2D Physics**：1 `PlayerBody`；2 `EnemyBody`；3 `PlayerHitbox`；4 `EnemyHitbox`；5 `PlayerHurtbox`；6 `EnemyHurtbox`；7 `EnemyProjectile`；8 `ShieldInterceptor`；9 `InkPickup`。
 - **Mask 分工**：敌人身体仅和其他敌人碰撞，敌人接触伤害检测 5；玩家攻击检测 6；敌方射线检测 5 和 8；墨滴只检测 1。投射物按每物理帧的运动段扫射线，不靠高速弹体恰好在某一帧与目标重叠。场地边界由 `InkRules` 限制，不另设墙碰撞。
@@ -244,31 +262,21 @@ RunResult (Control, Full Rect, 初始隐藏) — ui/run_result.gd
 - **墨水**：点怪掉落的普通墨滴值 1，狙击和壁垒的普通墨滴值 2，稀有彩墨值 5 且吸附范围稍大。阈值从 8 起步，每次加 2，最高 22。超额墨水保留，可连续开画板。掉率和价值在 `data/enemies/archetypes.json` 的 `mvp.drop` 改，阈值在 `ink_rules.gd` 改。
 - **结构笔画**：开场 1 笔，每次结构升级只加 1 笔。3 / 4 / 8 笔是三种闭合终点，不是强制依序晋级。达到闭合笔数前仍是长棍，也可改去尚未越过的目标形状；闭合后的槽继续强化，想尝试另一形态就给别的槽添笔。最多 3 个画框。
 - **武器数值**：在 `data/weapons/shapes.json` 改伤害、射程、节奏等。加粗增加伤害与击退，延长提高有效距离，平行线提高攻击频率、环盾转速或法阵跳伤频率。三角弹可以穿透第二目标，方盾只拦截真正经过盾面的射线，八角阵留在落笔地点且无视方形敌人的正面减伤。武器 ID 保留为 `stick`、`triangle`、`square`、`octagon`。
-- **组合预留**：`WeaponRecipe.component_ids` 支持按原料和数量匹配；`composition_edges` 能存房子等多图形的绘制线段；`WeaponRack.topological_recipe_for()` 按已闭合槽位查配方。本阶段没有实装合成按钮、装备替换、炮台小屋或其他作品彩蛋。
+- **融合配置**使用 `data/recipes/fusion.json`。材料通过正式形态 ID 查找，旧武器标识可兼容读取。当前正式配方表为空，双框墨屋待后续接入。
 - **通关目标**：6 波，每波 30 秒，进入下一波恢复少量耐久；三分钟到即完成草稿。本阶段不含 Boss、永久成长、外部美术或 Steam SDK。
 
 ### M1 配置入口
 
-`ContentBootstrap` 在启动时一次性读取 `data/` 下的正式 JSON，校验后发布强类型 `ContentCatalog`；查询返回快照，不会改写目录。配置错误会报告文件、条目和字段，游戏停止启动，不回退到旧 `.tres`。现有三类敌人的基础值、随波成长、狙击预警和掉落可在 `data/enemies/archetypes.json` 调整。
+主菜单以及直接启动的游戏场景调用 `ContentBootstrap`，一次性读取 `data/` 下的正式 JSON，校验后发布强类型 `ContentCatalog`；查询返回快照，不会改写目录。配置错误会报告文件、条目和字段，游戏停止启动。形态库独立读取设计原稿，正式规则尚在修改时也能打开。现有三类敌人的基础值、随波成长、狙击预警和掉落可在 `data/enemies/archetypes.json` 调整。
 
 `data/recipes/fusion.json`、`data/waves/timelines.json` 已接入 v2 读取和校验，目前正式表为空。四波切片使用自己的数据，六波 MVP 继续使用 `InkRules` 和现有刷怪流程。`docs/specs/` 是设计夹具，不进发布包；图纸解锁、备战仓库、融合和完整 15 波不在 M2。
 
 ### 重跑验证
 
-在项目目录运行。Windows 可把 `godot` 换成实际的 `Godot_v4.7.2-stable_win64_console.exe` 路径。
+在项目根目录运行 `python tests/run.py`。可用 `--godot "引擎可执行文件路径"` 指定 Godot 4.7.2。脚本导入工程、自动发现每个 `*_test.gd`，核对退出码、完成标记和超时，并在临时副本中验证正式配置损坏时各入口的行为。单独调试某个套件可运行如下命令。
 
 ```powershell
-godot --headless --path . --editor --import
-godot --headless --path . --script res://tests/shape_library_test.gd
-godot --headless --path . --script res://tests/shape_store_test.gd
-godot --headless --path . --script res://tests/shape_identity_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/main_menu_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/config_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/workshop_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 600 --script res://tests/workshop_attack_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 1200 --script res://tests/weapon_sandbox_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 9500 --script res://tests/workshop_run_test.gd
-godot --headless --path . --fixed-fps 60 --quit-after 14500 --script res://tests/smoke_test.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/shape_library_test.gd
 ```
 
 回归范围包括：两种模式的菜单入口；新版配方、波次、切片和形状配置；格点等价、整笔／拆笔同价、扩格、T 接点、原笔退款与撤销；攻击尺寸曲线、范围封顶、发弹与落点原点。沙盒和四波重点复查回旋镖去返程、当前手位接回、单次投掷去重、换装／切波清理、旧双翼对照隔离、两档三角射击、波末安全回收和同帧死亡优先。旧 `smoke_test.gd` 仍用于验证三分钟胜局、旧武器闭合与原有暂停升级。

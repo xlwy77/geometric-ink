@@ -31,15 +31,14 @@ static func parse(row: Dictionary, check: ConfigCheck, links: ConfigLinks, weapo
 		var entry: Dictionary = at.object(items[i])
 		at.keys(entry, ["shape_id", "count"])
 		var ingredient: FusionRecipeConfig.Ingredient = FusionRecipeConfig.Ingredient.new()
-		ingredient.shape_id = links.refer(&"weapon", entry.get("shape_id"), at.child("shape_id"))
+		ingredient.shape_id = links.refer(&"shape", entry.get("shape_id"), at.child("shape_id"))
 		ingredient.count = at.child("count").integer(entry.get("count"), 1, 3)
 		if seen.has(ingredient.shape_id):
 			at.error("shape_id", "list each shape once and use count for repeated materials")
 		seen[ingredient.shape_id] = true
 		count += ingredient.count
-		var material: WeaponRecipe = weapons.get(ingredient.shape_id)
-		if material != null:
-			weight += material.slot_weight * ingredient.count
+		if links.shape_weights.has(ingredient.shape_id):
+			weight += links.shape_weights[ingredient.shape_id] * ingredient.count
 		else:
 			all_materials_found = false
 		links.dependency(&"weapon", result.result_id, ingredient.shape_id, at.child("shape_id"))

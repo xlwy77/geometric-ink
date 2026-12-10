@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/paper_arena.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/run_result.tscn" id="6"]
+
+[node name="BattleRun" type="Node2D"]
+
+[node name="Paper" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("2")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(576, 360)
+
+[node name="Drops" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("3")]
+position = Vector2(576, 398)
+
+[node name="Shots" type="Node2D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+process_mode = 3
+
+[node name="HUD" parent="UI" instance=ExtResource("4")]
+
+[node name="RunResult" parent="UI" instance=ExtResource("6")]

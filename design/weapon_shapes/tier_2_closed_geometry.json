@@ -1,0 +1,266 @@
+{
+	"schema_version": 1,
+	"shapes": {
+		"shape_2c30364d5885a77b13e911fb6cf45921": {
+			"binding": {
+				"form": "WIDE_TRIANGLE",
+				"pattern_id": "pattern.triangle_wide"
+			},
+			"description": "三条直边闭合成简单三角，三个内角都大于 35°。可以偏斜、不等边或等比缩放；最小角收窄至 35° 或以下时，切换为尖束三角。\n\n从可见尖端同时发出三枚短程尖弹，覆盖正前和两侧。区分尖束与广角要看最小内角，与画板上的朝向无关。\n\nM2 判定：WIDE_TRIANGLE（pattern.triangle_wide）",
+			"geometry_key": "g1_44c9c83fbb3b5e230fc7fe0efae444b95ad1558133524495ebf9a6bc146b30ed",
+			"id": "shape_2c30364d5885a77b13e911fb6cf45921",
+			"name": "广角三角",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							2
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3,
+							2
+						],
+						[
+							2,
+							0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2,
+							0
+						],
+						[
+							1,
+							2
+						]
+					]
+				}
+			],
+			"tags": [
+				"M2 规则卡",
+				"角度变种"
+			],
+			"tier": 2,
+			"updated_at": 1796887973142
+		},
+		"shape_aace4fccdf2fed2e2e0a260a43c810bb": {
+			"binding": {
+				"form": "WIDE_TRIANGLE",
+				"pattern_id": "pattern.triangle_wide"
+			},
+			"description": "在广角三角的顶部顶点另接一条向右的尾线。整幅四笔都存入原稿。正式判定可忽略这一条挂尾，余下三边仍组成可识别的三角核心。\n\n本例出战为广角三角，只有三角核心参与尺寸和散射；尾线仍占一笔并按长度计费。尖束三角也可有单尾，增加第二条尾线则超出这条特例。\n\nM2 判定：WIDE_TRIANGLE（pattern.triangle_wide）",
+			"geometry_key": "g1_6ded3240f7cba0233a6f88cbff23b8264b83a1668b20c87ce03043fb6098c8c0",
+			"id": "shape_aace4fccdf2fed2e2e0a260a43c810bb",
+			"name": "广角三角 · 单尾",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							2
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3,
+							2
+						],
+						[
+							2,
+							0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2,
+							0
+						],
+						[
+							1,
+							2
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2,
+							0
+						],
+						[
+							4,
+							0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M2 规则卡",
+				"判定示例"
+			],
+			"tier": 2,
+			"updated_at": 1796887973136
+		},
+		"shape_d3f9a39ab93dc854f50afdb4ba1ded04": {
+			"binding": {
+				"form": "TIP_TRIANGLE",
+				"pattern_id": "pattern.triangle_tip"
+			},
+			"description": "三条直边闭合成简单三角，最小内角小于或等于 35°。改变边长或翻转朝向，只要仍满足这一角度条件，就保留尖束类型。\n\n从实际三角尖端沿瞄准方向发出一枚直射尖弹，射程较远，可穿过两个目标。把最小角撑到大于 35° 时切换为广角散射。\n\nM2 判定：TIP_TRIANGLE（pattern.triangle_tip）",
+			"geometry_key": "g1_71ce68177d9d8311c38d56c63e772aad9935bfb81467f66647106ba0b68cfc45",
+			"id": "shape_d3f9a39ab93dc854f50afdb4ba1ded04",
+			"name": "尖束三角",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							2
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3,
+							2
+						],
+						[
+							0,
+							0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							0,
+							0
+						],
+						[
+							1,
+							2
+						]
+					]
+				}
+			],
+			"tags": [
+				"M2 规则卡",
+				"角度变种"
+			],
+			"tier": 2,
+			"updated_at": 1796887973144
+		},
+		"shape_d62756281747573e273d7761b2d130f3": {
+			"binding": {
+				"form": "FALLBACK_HAMMER"
+			},
+			"description": "示例用四条边闭合成正方形。重锤接受含环且未命中可装备规则的主图，正方只是其中一种画法；当前四波里的长方、五边和五角星也可落入这类保底。\n\n角色举起所画轮廓向前下砸，在落点造成圆形范围冲击，可绕过壁垒的正面减伤。能识别正方几何，并不意味着四波模式会装备环盾。\n\nM2 判定：FALLBACK_HAMMER",
+			"geometry_key": "g1_e92b748356bb894421fc71c5ff47be6ce3e63d329f76a9b7fff16bff33915052",
+			"id": "shape_d62756281747573e273d7761b2d130f3",
+			"name": "不规则重锤",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1,
+							1
+						],
+						[
+							3,
+							1
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3,
+							1
+						],
+						[
+							3,
+							3
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3,
+							3
+						],
+						[
+							1,
+							3
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1,
+							3
+						],
+						[
+							1,
+							1
+						]
+					]
+				}
+			],
+			"tags": [
+				"M2 规则卡",
+				"有环图保底"
+			],
+			"tier": 2,
+			"updated_at": 1796887973138
+		}
+	}
+}

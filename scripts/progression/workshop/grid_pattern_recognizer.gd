@@ -4,14 +4,26 @@ extends RefCounted
 enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER }
 enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR }
 
-const GEOMETRY_IDS: Array[String] = [
-	"geometry.line_standard", "geometry.line_extended", "geometry.bend",
-	"geometry.triangle_tip", "geometry.triangle_wide",
-]
+static var _geometry_tests: Dictionary[StringName, Callable] = {
+	&"geometry.line_standard": func(facts: MatchResult, rules: BoardRules) -> bool:
+		return facts.shape == Shape.LINE and facts.line_length + 0.00001 < rules.long_stick_length,
+	&"geometry.line_extended": func(facts: MatchResult, rules: BoardRules) -> bool:
+		return facts.shape == Shape.LINE and facts.line_length + 0.00001 >= rules.long_stick_length,
+	&"geometry.bend": func(facts: MatchResult, _rules: BoardRules) -> bool:
+		return facts.shape == Shape.BEND,
+	&"geometry.triangle_tip": func(facts: MatchResult, rules: BoardRules) -> bool:
+		return facts.shape == Shape.TRIANGLE and facts.min_angle_deg <= rules.tip_angle_deg + 0.00001,
+	&"geometry.triangle_wide": func(facts: MatchResult, rules: BoardRules) -> bool:
+		return facts.shape == Shape.TRIANGLE and facts.min_angle_deg > rules.tip_angle_deg + 0.00001,
+}
 
 
 class MatchResult:
 	var form: Form = Form.EMPTY
+	var rule_id: StringName
+	var shape_id: StringName
+	var variant_id: StringName
+	var blueprint_id: StringName
 	var shape: Shape = Shape.NONE
 	var usable_strokes: Array[int] = []
 	var junctions: Array[Vector2i] = []
@@ -193,25 +205,24 @@ static func _apply_rules(facts: MatchResult, rules: BoardRules) -> void:
 		if best == null or rule.priority > best.priority:
 			best = rule
 			ambiguous = false
-		elif rule.priority == best.priority and rule.form != best.form:
+		elif rule.priority == best.priority and (rule.id != best.id or rule.form != best.form):
 			ambiguous = true
 	if best != null and not ambiguous:
 		facts.form = best.form as Form
+		facts.rule_id = best.id
+		facts.shape_id = best.shape_id
+		facts.variant_id = best.variant_id
+		facts.blueprint_id = best.blueprint_id
+	else:
+		facts.shape_id = WorkshopForms.PROFILES[Form.keys()[facts.form]].shape_id
+
+
+static func geometry_ids() -> Array[StringName]:
+	return _geometry_tests.keys()
 
 
 static func matches_geometry(facts: MatchResult, rules: BoardRules, id: StringName) -> bool:
-	match id:
-		&"geometry.line_standard":
-			return facts.shape == Shape.LINE and facts.line_length + 0.00001 < rules.long_stick_length
-		&"geometry.line_extended":
-			return facts.shape == Shape.LINE and facts.line_length + 0.00001 >= rules.long_stick_length
-		&"geometry.bend":
-			return facts.shape == Shape.BEND
-		&"geometry.triangle_tip":
-			return facts.shape == Shape.TRIANGLE and facts.min_angle_deg <= rules.tip_angle_deg + 0.00001
-		&"geometry.triangle_wide":
-			return facts.shape == Shape.TRIANGLE and facts.min_angle_deg > rules.tip_angle_deg + 0.00001
-	return false
+	return _geometry_tests.has(id) and _geometry_tests[id].call(facts, rules)
 
 
 static func _proper_crossing(left: BoardStroke, right: BoardStroke) -> bool:

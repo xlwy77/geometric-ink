@@ -4,6 +4,7 @@ extends RefCounted
 var _ids: Dictionary[StringName, Dictionary] = {}
 var _references: Array[Reference] = []
 var _graphs: Dictionary[StringName, Dictionary] = {}
+var shape_weights: Dictionary[StringName, int] = {}
 
 
 class Reference:
@@ -34,14 +35,32 @@ func declare(category: StringName, id: StringName, at: ConfigCheck) -> bool:
 
 func refer(category: StringName, value: Variant, at: ConfigCheck) -> StringName:
 	var id: StringName = StringName(at.text(value))
+	if category == &"shape":
+		id = WorkshopForms.canonical_shape_id(id)
 	if id != &"":
 		_references.append(Reference.new(category, id, at))
 	return id
 
 
+func register_shapes(weapons: Dictionary[StringName, WeaponRecipe], at: ConfigCheck) -> void:
+	# All single-frame M2 shapes use one slot. Authored weapon definitions supply explicit weights.
+	for profile: Dictionary in WorkshopForms.PROFILES.values():
+		shape_weights[profile.shape_id] = 1
+	for weapon_id: StringName in weapons:
+		var shape_id := WorkshopForms.canonical_shape_id(weapon_id)
+		# A catalog may include both an old playable weapon and a newer definition of the same shape.
+		var definition: WeaponRecipe = weapons.get(shape_id, weapons[weapon_id])
+		shape_weights[shape_id] = definition.slot_weight
+	for shape_id: StringName in shape_weights:
+		declare(&"shape", shape_id, at)
+
+
 func dependency(graph: StringName, origin: StringName, to: StringName, at: ConfigCheck) -> void:
 	if origin == &"" or to == &"":
 		return
+	if graph == &"weapon":
+		origin = WorkshopForms.canonical_shape_id(origin)
+		to = WorkshopForms.canonical_shape_id(to)
 	var nodes: Dictionary = _graphs.get_or_add(graph, {})
 	var edges: Dictionary = nodes.get_or_add(origin, {})
 	edges[to] = at

@@ -53,6 +53,9 @@ func _run() -> void:
 		_edit("TagsEdit", "收藏，混合" if i == 0 else "练习")
 		if i == 0:
 			_set_description(DESCRIPTION)
+			var tier := _control("TierEdit") as OptionButton
+			tier.select(2)
+			tier.item_selected.emit(2)
 		_click(_control("SaveButton"))
 		await process_frame
 		if i == 0:
@@ -64,6 +67,12 @@ func _run() -> void:
 		await _finish()
 		return
 	var expected: Array = original.strokes.duplicate(true)
+	var tier_filter := _control("TierFilter") as OptionButton
+	tier_filter.select(3)
+	tier_filter.item_selected.emit(3)
+	_check(original.tier == 3 and _visible_cards() == 1, "gallery filters by the persisted design tier")
+	tier_filter.select(0)
+	tier_filter.item_selected.emit(0)
 	_check(expected.size() == 3 and expected[0].kind == "line" and expected[1].kind == "circle"
 			and expected[2].kind == "arc", "disconnected line, outer circle and inner arc persist intact")
 	_check(original.tags.has("收藏") and original.tags.has("混合"), "Chinese tag delimiter accepted")
@@ -94,6 +103,12 @@ func _run() -> void:
 	await process_frame
 	var variant_id := str(library.get("selected_id"))
 	var variant := _by_id(variant_id)
+	_check(variant.get("tier") == 3, "new copy inherits design tier")
+	var tier_edit := _control("TierEdit") as OptionButton
+	tier_edit.select(3)
+	tier_edit.item_selected.emit(3)
+	_click(_control("SaveButton"))
+	_check(_by_id(variant_id).tier == 4 and _by_id(first_id).tier == 3, "changing only the tier moves the copy and preserves its original")
 	_check(variant.get("description") == DESCRIPTION, "variant saves inherited prompt")
 	_check(variant_id != first_id and store.load_all().size() == 11 and variant.get("strokes", []).size() == 4,
 			"copy, draw and save creates an independent eleventh drawing")
@@ -139,6 +154,7 @@ func _run() -> void:
 	await process_frame
 	_check(_visible_cards() == 1, "search still narrows a hundred-item gallery")
 	await _test_geometry_groups()
+	await _test_refresh_and_conflict(first_id)
 	await _finish()
 
 
@@ -221,6 +237,52 @@ func _ask_to_delete(id: String) -> void:
 	var center := Vector2(menu.position) + Vector2(menu.size) * 0.5
 	_pointer_click(center)
 	await process_frame
+
+
+func _test_refresh_and_conflict(id: String) -> void:
+	_edit("SearchEdit", "握柄")
+	await process_frame
+	var card := _card(id)
+	_check(card != null and _visible_cards() == 1, "full-text search finds a prompt across the library")
+	_edit("SearchEdit", "not a match")
+	_edit("SearchEdit", "握柄")
+	_check(_card(id) == card, "filtering reuses the same card and thumbnail")
+	_click(card)
+	var old := _by_id(id)
+	var external := store.save_shape(id, old.name, old.tags, old.strokes, old.revision, "另一窗口的新段落")
+	_set_description("在本窗口补写的段落")
+	_click(_control("SaveButton"))
+	await process_frame
+	var conflict := library.find_child("ConflictDialog", true, false) as ConfirmationDialog
+	_check(conflict.visible and _by_id(id).description == external.description, "stale save offers recovery and preserves disk edits")
+	conflict.get_cancel_button().pressed.emit()
+	await process_frame
+	_click(_control("RefreshButton"))
+	await process_frame
+	_check(conflict.visible and (_control("DescriptionEdit") as TextEdit).text == "在本窗口补写的段落",
+			"refresh preserves dirty prompt until a recovery option is chosen")
+	conflict.custom_action.emit(&"copy")
+	await process_frame
+	var copy := _by_id(library.get("selected_id"))
+	_check(copy.id != id and copy.description == "在本窗口补写的段落" and _by_id(id).description == external.description,
+			"save-as resolves conflict without losing either prompt")
+	var refreshed := store.save_shape(copy.id, copy.name, copy.tags, copy.strokes, copy.revision, "最新磁盘版本")
+	_set_description("将被放弃的草稿")
+	_click(_control("SaveButton"))
+	await process_frame
+	conflict.get_ok_button().pressed.emit()
+	await process_frame
+	_check(library.get("selected_id") == copy.id and (_control("DescriptionEdit") as TextEdit).text == refreshed.description,
+			"explicit disk reload restores the newest revision")
+	var prompt := "短棍可以接长。\n\nM2 判定：STICK（pattern.line）"
+	store.save_shape(copy.id, copy.name, ["M2 规则卡", "直线"], copy.strokes, refreshed.revision, prompt,
+			{"form": "STICK", "pattern_id": "pattern.line"})
+	_click(_control("RefreshButton"))
+	_click(_control("DuplicateButton"))
+	_click(_control("SaveButton"))
+	var derived := _by_id(library.get("selected_id"))
+	_check(not derived.has("binding") and derived.description == "短棍可以接长。" and derived.tags == ["直线"]
+			and _by_id(copy.id).description == prompt, "copying a published rule card keeps creative text and drops formal identity")
 
 
 func _open_library() -> void:

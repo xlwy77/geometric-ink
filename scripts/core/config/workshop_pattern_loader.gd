@@ -1,18 +1,6 @@
 class_name WorkshopPatternLoader
 extends RefCounted
 
-const TARGETS: Dictionary[StringName, Dictionary] = {
-	&"shape.line": {&"": GridPatternRecognizer.Form.STICK, &"variant.line_extended": GridPatternRecognizer.Form.LONG_STICK},
-	&"shape.bend": {&"": GridPatternRecognizer.Form.BEND},
-	&"shape.triangle": {&"variant.triangle_tip": GridPatternRecognizer.Form.TIP_TRIANGLE, &"variant.triangle_wide": GridPatternRecognizer.Form.WIDE_TRIANGLE},
-}
-const TOPOLOGIES: Dictionary[StringName, GridPatternRecognizer.Shape] = {
-	&"shape.line": GridPatternRecognizer.Shape.LINE,
-	&"shape.bend": GridPatternRecognizer.Shape.BEND,
-	&"shape.triangle": GridPatternRecognizer.Shape.TRIANGLE,
-}
-
-
 static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, rules: BoardRules) -> void:
 	var rows: Array = check.list(value, 1, 128)
 	var seen_forms: Dictionary[int, bool] = {}
@@ -25,29 +13,27 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, rules:
 		var rule: WorkshopPatternRule = WorkshopPatternRule.new()
 		rule.id = StringName(at.child("id").text(row.get("id")))
 		links.declare(&"pattern", rule.id, at.child("id"))
-		rule.shape_id = StringName(at.child("shape_id").text(row.get("shape_id"), TARGETS.keys()))
+		rule.shape_id = StringName(at.child("shape_id").text(row.get("shape_id")))
 		if row.has("variant_id"):
 			rule.variant_id = StringName(at.child("variant_id").text(row["variant_id"]))
 		if row.has("blueprint_id"):
 			rule.blueprint_id = StringName(at.child("blueprint_id").text(row["blueprint_id"]))
-		var variants: Dictionary = TARGETS.get(rule.shape_id, {})
-		rule.form = variants.get(rule.variant_id, GridPatternRecognizer.Form.EMPTY)
+		rule.form = WorkshopForms.named_form(rule.shape_id, rule.variant_id)
 		if rule.form == GridPatternRecognizer.Form.EMPTY:
 			at.error("variant_id", "shape/variant has no attack profile in the current slice")
 		rule.priority = at.child("priority").integer(row.get("priority"), -2147483648)
-		rule.geometry_rule_id = StringName(at.child("geometry_rule_id").text(row.get("geometry_rule_id"), GridPatternRecognizer.GEOMETRY_IDS))
+		rule.geometry_rule_id = StringName(at.child("geometry_rule_id").text(row.get("geometry_rule_id"), GridPatternRecognizer.geometry_ids()))
 		_template(row.get("template"), at.child("template"), rule, rules)
 		var signature: String = "%s:%d" % [rule.geometry_rule_id, rule.priority]
-		if signatures.has(signature) and signatures[signature].form != rule.form:
-			at.error("priority", "same geometry and priority as %s but a different result" % signatures[signature].id)
+		if signatures.has(signature):
+			at.error("priority", "same geometry and priority as %s but a different result or rule ID" % signatures[signature].id)
 		else:
 			signatures[signature] = rule
 		rules.patterns.append(rule)
 		seen_forms[rule.form] = true
-	for shape_id: StringName in TARGETS:
-		for form: int in TARGETS[shape_id].values():
-			if not seen_forms.has(form):
-				check.error("", "missing pattern for %s" % GridPatternRecognizer.Form.keys()[form])
+	for name: String in WorkshopForms.PROFILES:
+		if WorkshopForms.PROFILES[name].has("topology") and not seen_forms.has(GridPatternRecognizer.Form[name]):
+			check.error("", "missing pattern for %s" % name)
 
 
 static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternRule, board: BoardRules) -> void:
@@ -92,6 +78,7 @@ static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternR
 	template_rules.grid_size = rule.template_grid_size
 	template_rules.patterns.clear()
 	var facts: GridPatternRecognizer.MatchResult = GridPatternRecognizer.recognize(lines, template_rules)
-	if facts.usable_strokes.size() != lines.size() or facts.shape != TOPOLOGIES.get(rule.shape_id, GridPatternRecognizer.Shape.NONE) \
+	var profile: Dictionary = WorkshopForms.PROFILES.get(GridPatternRecognizer.Form.keys()[rule.form], {})
+	if facts.usable_strokes.size() != lines.size() or facts.shape != profile.get("topology", GridPatternRecognizer.Shape.NONE) \
 		or not GridPatternRecognizer.matches_geometry(facts, template_rules, rule.geometry_rule_id):
 		check.error("", "template does not satisfy its declared topology and geometry")

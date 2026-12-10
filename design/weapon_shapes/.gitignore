@@ -1,2 +1,4 @@
 *.json.lock/
 *.json.tmp
+*.json.bak
+reclassify.pending*

@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/shape_library/shape_library.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/shape_library/shape_canvas.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/shape_library/shape_gallery.gd" id="3"]
 
 [node name="WeaponShapeLibrary" type="Control"]
 layout_mode = 3
@@ -178,6 +179,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "可以稍后命名"
 
+[node name="TierLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
+layout_mode = 2
+text = "设计分册"
+
+[node name="TierEdit" type="OptionButton" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="TagsLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
 layout_mode = 2
 text = "标签"
@@ -213,8 +222,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Browser" type="VBoxContainer" parent="Page/Columns/GalleryPanel"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
+script = ExtResource("3")
 
 [node name="GalleryHeading" type="HBoxContainer" parent="Page/Columns/GalleryPanel/Browser"]
 layout_mode = 2
@@ -224,6 +235,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "形态图墙"
+
+[node name="RefreshButton" type="Button" parent="Page/Columns/GalleryPanel/Browser/GalleryHeading"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "刷新"
+tooltip_text = "从磁盘读取其他窗口保存的原稿"
 
 [node name="Count" type="Label" parent="Page/Columns/GalleryPanel/Browser/GalleryHeading"]
 unique_name_in_owner = true
@@ -238,8 +255,14 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 clear_button_enabled = true
-placeholder_text = "搜索形态名称"
-tooltip_text = "按名称查找（Ctrl+F）"
+placeholder_text = "搜索名称、标签或描述"
+tooltip_text = "查找原稿中的关键词（Ctrl+F）"
+
+[node name="TierFilter" type="OptionButton" parent="Page/Columns/GalleryPanel/Browser/FilterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+fit_to_longest_item = false
+tooltip_text = "按武器设计分册浏览"
 
 [node name="TagFilter" type="OptionButton" parent="Page/Columns/GalleryPanel/Browser/FilterRow"]
 unique_name_in_owner = true
@@ -291,7 +314,7 @@ text = "原稿保存在项目本地。"
 unique_name_in_owner = true
 layout_mode = 2
 text = "打开原稿文件夹"
-tooltip_text = "在系统文件管理器中查看每件形态的 JSON 原稿"
+tooltip_text = "查看或备份原稿分册"
 
 [node name="DiscardDialog" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true
@@ -311,3 +334,13 @@ dialog_autowrap = true
 title = "删除武器原稿"
 ok_button_text = "删除原稿"
 cancel_button_text = "取消"
+
+[node name="ConflictDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+exclusive = true
+min_size = Vector2i(530, 170)
+dialog_autowrap = true
+title = "原稿在磁盘上已更改"
+dialog_text = "载入磁盘版本将放弃本窗口的修改；如果原稿已删除，会返回空白草图。也可以保留当前文字和笔画，另存为新原稿。"
+ok_button_text = "载入磁盘版本"
+cancel_button_text = "继续编辑"

@@ -29,7 +29,7 @@ var attack: WorkshopAttack
 var equipped_form: GridPatternRecognizer.Form = GridPatternRecognizer.Form.EMPTY
 var _shots: Node2D
 var _hitbox: HitboxComponent
-var _player: InkPlayer
+var wielder: InkPlayer
 var _cooldown: float
 var _age: float = -1.0
 var _next_beat: int
@@ -44,7 +44,6 @@ var _last_center: Vector2
 
 func _ready() -> void:
 	z_index = 1
-	_player = get_parent().get_parent() as InkPlayer
 	_hitbox = HitboxComponent.new()
 	_hitbox.collision_layer = InkRules.PLAYER_HIT
 	_hitbox.collision_mask = InkRules.ENEMY_HURT
@@ -124,8 +123,8 @@ func _physics_process(delta: float) -> void:
 			_age = 0.0
 			pose_age = 0.0
 			_cooldown = attack.cooldown
-	if _age < 0.0 and _flight == null and _catch_left <= 0.0 and is_instance_valid(_player) and not _player.drive.is_zero_approx():
-		_axis = _player.drive.normalized()
+	if _age < 0.0 and _flight == null and _catch_left <= 0.0 and is_instance_valid(wielder) and not wielder.drive.is_zero_approx():
+		_axis = wielder.drive.normalized()
 	_last_center = global_position
 	_set_pose(pose_age)
 
@@ -157,7 +156,7 @@ func _set_pose(age: float) -> void:
 			grip = grip.interpolate_with(attack.catch_pose(), smoothstep(0.0, 1.0, blend))
 			effort = blend if _catch_left > 0.0 else -blend
 		_hand = Transform2D(_axis.angle(), Vector2.ZERO) * grip
-		if is_instance_valid(_player):
+		if is_instance_valid(wielder) and wielder.rack.main_hand == self:
 			var gesture: InkPlayer.WorkshopGesture = InkPlayer.WorkshopGesture.IDLE
 			if catch:
 				gesture = InkPlayer.WorkshopGesture.CATCH
@@ -171,9 +170,9 @@ func _set_pose(age: float) -> void:
 						gesture = InkPlayer.WorkshopGesture.THROW
 					_:
 						gesture = InkPlayer.WorkshopGesture.SWEEP
-			_player.set_workshop_pose(to_global(_hand.origin), _axis, gesture, effort)
-	elif is_instance_valid(_player):
-		_player.clear_workshop_hand()
+			wielder.set_workshop_pose(to_global(_hand.origin), _axis, gesture, effort)
+	elif is_instance_valid(wielder) and wielder.rack.main_hand == self:
+		wielder.clear_workshop_hand()
 	queue_redraw()
 
 

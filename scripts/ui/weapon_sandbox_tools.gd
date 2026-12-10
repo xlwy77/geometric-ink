@@ -60,9 +60,15 @@ func _ready() -> void:
 
 	var targets: HBoxContainer = HBoxContainer.new()
 	toolbar.add_child(targets)
-	target_picker = _options(targets, ["普通木桩", "木桩 · 壁垒正面", "木桩 · 壁垒背面", "点怪 AI", "狙击 AI", "壁垒 AI"])
+	target_picker = _options(targets, [])
+	target_picker.add_item("普通木桩", WeaponSandbox.TargetKind.DUMMY)
+	target_picker.add_item("木桩 · 壁垒正面", WeaponSandbox.TargetKind.GUARD_FRONT)
+	target_picker.add_item("木桩 · 壁垒背面", WeaponSandbox.TargetKind.GUARD_BACK)
+	target_picker.add_item("点怪 AI", WeaponSandbox.TargetKind.DOT)
+	target_picker.add_item("狙击 AI", WeaponSandbox.TargetKind.SNIPER)
+	target_picker.add_item("壁垒 AI", WeaponSandbox.TargetKind.BULWARK)
 	preset_picker = _options(targets, ["正前", "正前＋两翼", "射程内外"])
-	_button(targets, "按预设生成", func() -> void: preset_requested.emit(target_picker.selected, preset_picker.selected))
+	_button(targets, "按预设生成", func() -> void: preset_requested.emit(target_picker.get_selected_id(), preset_picker.selected))
 	placement_button = _button(targets, "场内点放", Callable())
 	placement_button.toggle_mode = true
 	placement_button.toggled.connect(func(enabled: bool) -> void: placement_changed.emit(enabled))

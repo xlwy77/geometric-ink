@@ -41,10 +41,6 @@ func _on_impact(direction: Vector2, _slow_duration: float) -> void:
 	impulse += direction
 
 
-func set_workshop_hand(point: Vector2) -> void:
-	set_workshop_pose(point, point - global_position, WorkshopGesture.IDLE, 0.0)
-
-
 ## The grip is a global point; axis is a direction in screen axes (right/down).
 ## Effort is clamped to [-1, 1]: -1 is anticipation, 0 neutral, +1 contact/release.
 func set_workshop_pose(point: Vector2, axis: Vector2, gesture: WorkshopGesture, effort: float) -> void:

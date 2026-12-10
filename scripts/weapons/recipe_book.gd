@@ -7,7 +7,6 @@ static var TRIANGLE: WeaponRecipe
 static var SQUARE: WeaponRecipe
 static var OCTAGON: WeaponRecipe
 static var FORMULAS: Array[WeaponRecipe] = []
-const COMBINATIONS: Array[WeaponRecipe] = []
 
 
 static func initialize(catalog: ContentCatalog) -> void:
@@ -25,10 +24,3 @@ static func closure_options(strokes: int) -> Array[WeaponRecipe]:
 		if strokes < recipe.required_strokes:
 			options.append(recipe)
 	return options
-
-
-static func find_combination(ids: Array[StringName]) -> WeaponRecipe:
-	for recipe: WeaponRecipe in COMBINATIONS:
-		if recipe.matches_components(ids):
-			return recipe
-	return null

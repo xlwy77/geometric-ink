@@ -41,7 +41,7 @@ static func parse(row: Dictionary, check: ConfigCheck, links: ConfigLinks) -> We
 		var evolutions: ConfigCheck = check.child("evolution_from_ids")
 		var entries: Array[StringName] = evolutions.names(row["evolution_from_ids"])
 		for i: int in entries.size():
-			var source: StringName = links.refer(&"weapon", String(entries[i]), evolutions.item(i))
+			var source: StringName = links.refer(&"shape", String(entries[i]), evolutions.item(i))
 			links.dependency(&"weapon", result.id, source, evolutions.item(i))
 			result.evolution_from_ids.append(source)
 	var strokes: Variant = row.get("required_strokes")
@@ -77,7 +77,7 @@ static func _topology(value: Variant, check: ConfigCheck, links: ConfigLinks, re
 			var at: ConfigCheck = part_list.item(i)
 			var part: Dictionary = at.object(parts[i])
 			at.keys(part, ["shape_id", "offset", "rotation_deg", "scale"])
-			var source: StringName = links.refer(&"weapon", part.get("shape_id"), at.child("shape_id"))
+			var source: StringName = links.refer(&"shape", part.get("shape_id"), at.child("shape_id"))
 			links.dependency(&"weapon", result.id, source, at.child("shape_id"))
 			var data: WeaponRecipe.TopologyPart = WeaponRecipe.TopologyPart.new()
 			data.shape_id = source

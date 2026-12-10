@@ -12,14 +12,6 @@ const ACTIONS: Dictionary[String, WorkshopSliceConfig.Action] = {
 	"wide_cast": WorkshopSliceConfig.Action.WIDE_CAST, "slam": WorkshopSliceConfig.Action.SLAM,
 	"throw": WorkshopSliceConfig.Action.THROW,
 }
-const FORM_MODES: Dictionary[String, String] = {
-	"STICK": "sweep", "BEND": "boomerang", "TIP_TRIANGLE": "projectiles", "WIDE_TRIANGLE": "projectiles",
-	"FALLBACK_WHIP": "sweep", "FALLBACK_HAMMER": "hammer",
-}
-const FORM_ACTIONS: Dictionary[String, String] = {
-	"STICK": "swing", "BEND": "throw", "TIP_TRIANGLE": "tip_cast", "WIDE_TRIANGLE": "wide_cast",
-	"FALLBACK_WHIP": "whip", "FALLBACK_HAMMER": "slam",
-}
 
 
 static func parse(check: ConfigCheck, value: Variant, form_name: String) -> WorkshopSliceConfig.CombatProfile:
@@ -31,7 +23,8 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		check.keys(row, fields)
 		_label(check, row, result)
 		return result
-	var mode_id: String = check.child("mode").text(row.get("mode"), [FORM_MODES[form_name]])
+	var profile: Dictionary = WorkshopForms.PROFILES[form_name]
+	var mode_id: String = check.child("mode").text(row.get("mode"), [profile.mode])
 	fields += ["mode", "damage", "reach_px", "cooldown_s", "knockback_px_s", "size_curve", "motion"]
 	match mode_id:
 		"sweep": fields += ["arc_deg", "sweep_s"]
@@ -46,7 +39,7 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 	result.cooldown = check.child("cooldown_s").number(row.get("cooldown_s"), 0.1)
 	result.knockback = check.child("knockback_px_s").number(row.get("knockback_px_s"), 0.0)
 	_size_curve(check.child("size_curve"), row.get("size_curve"), result)
-	_motion(check.child("motion"), row.get("motion"), result, FORM_ACTIONS[form_name])
+	_motion(check.child("motion"), row.get("motion"), result, profile.action)
 	match mode_id:
 		"sweep":
 			result.arc_deg = check.child("arc_deg").number(row.get("arc_deg"), 0.000001, 360.0)

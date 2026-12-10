@@ -13,7 +13,7 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemie
 	_tuning(check, row, result)
 	var profiles_at: ConfigCheck = check.child("profiles")
 	var profiles: Dictionary = profiles_at.object(row.get("profiles"))
-	var names: Array = GridPatternRecognizer.Form.keys().slice(1)
+	var names: Array = WorkshopForms.PROFILES.keys()
 	profiles_at.keys(profiles, names)
 	for name: String in names:
 		var form: int = GridPatternRecognizer.Form[name]

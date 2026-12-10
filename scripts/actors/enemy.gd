@@ -1,10 +1,16 @@
 class_name InkEnemy
 extends CharacterBody2D
 
-signal defeated(point: Vector2, kind: Kind)
+signal defeated(point: Vector2, definition: EnemyArchetype)
 
 enum Kind { DOT, SNIPER, BULWARK }
 enum Action { MOVE, AIM, RECOVER }
+
+const BEHAVIOR_KINDS: Dictionary[StringName, Kind] = {
+	&"ai.dot_chase": Kind.DOT,
+	&"ai.sniper_keep_distance": Kind.SNIPER,
+	&"ai.bulwark_chase": Kind.BULWARK,
+}
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/combat/projectile.tscn")
 
@@ -32,11 +38,11 @@ var _archetype: EnemyArchetype
 @onready var contact_shape: CollisionShape2D = $Contact/Shape
 
 
-func setup(archetype: Kind, player: Node2D, shot_layer: Node2D, wave: int, variation: float, definition: EnemyArchetype = null) -> void:
-	kind = archetype
+func setup(definition: EnemyArchetype, player: Node2D, shot_layer: Node2D, wave: int, variation: float) -> void:
+	kind = BEHAVIOR_KINDS[definition.behavior_id]
 	target = player
 	shots = shot_layer
-	_archetype = definition if definition != null else ContentCatalog.current().enemy(EnemyArchetype.MVP_IDS[kind])
+	_archetype = definition
 	var hp: HealthComponent = $Health
 	var escalation: float = float(wave - 1)
 	hp.maximum = _archetype.hp + escalation * _archetype.hp_per_wave
@@ -81,7 +87,7 @@ func _on_died() -> void:
 		return
 	_dead = true
 	remove_from_group(&"ink_enemies")
-	defeated.emit(global_position, kind)
+	defeated.emit(global_position, _archetype)
 	queue_free()
 
 

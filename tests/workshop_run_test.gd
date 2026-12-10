@@ -17,7 +17,10 @@ func _run() -> void:
 	var game: WorkshopGame = current_scene as WorkshopGame
 	_check(game != null and game.scene_file_path == SCENE, "four-wave mode can still start directly")
 	_check(game.combat_weapon.equipped_form == GridPatternRecognizer.Form.STICK and game.ledger.strokes().size() == 1
-		and game.player.rack.slots.is_empty(), "slice equips one free active stick and no legacy slots")
+		and game.player.rack.equipped_weapons() == [game.combat_weapon] and game.player.rack.slots.is_empty(), "slice equips one free active stick and no legacy slots")
+	var arena_left := (game.get_canvas_transform() * InkRules.ARENA.position).x
+	var hud_left := (game.hud.get_global_transform_with_canvas() * Vector2(24, 17)).x
+	_check(is_equal_approx(arena_left, hud_left), "HUD and arena share the same screen margin")
 	await _play_naturally(game)
 	if game.finished and paused:
 		_key(KEY_ENTER)
@@ -26,6 +29,7 @@ func _run() -> void:
 		_check(restarted != null and restarted != game and not paused and restarted.ledger.balance == 0
 			and restarted.wave == 1 and restarted.combat_weapon.equipped_form == GridPatternRecognizer.Form.STICK, "real Enter restart discards ink and shapes")
 		if restarted != null and restarted != game:
+			_verify_main_hand(restarted)
 			await _verify_attacks(restarted)
 			await _verify_recovery(restarted)
 	await _verify_death_priority()
@@ -34,14 +38,30 @@ func _run() -> void:
 	quit(0 if _failures == 0 else 1)
 
 
+func _verify_main_hand(game: WorkshopGame) -> void:
+	var rack := game.player.rack
+	var first := rack.main_hand
+	var second := rack.mount(game.player, first.attack, game.shots)
+	var hand_before := game.player._workshop_hand
+	second._axis = Vector2.UP
+	second.reset_attack()
+	_check(rack.equipped_weapons() == [first, second] and game.player._workshop_hand == hand_before,
+		"mounting a second weapon keeps both registered and preserves the main hand pose")
+	rack.unmount(first)
+	second.reset_attack()
+	_check(rack.equipped_weapons() == [second] and game.combat_weapon == second and game.player._workshop_axis == Vector2.UP,
+		"unmounting the main hand promotes the remaining weapon and its pose")
+	second._axis = Vector2.RIGHT
+	second.reset_attack()
+
+
 func _play_naturally(game: WorkshopGame) -> void:
 	var opened: int = 0
 	var kinds: Dictionary[InkEnemy.Kind, bool] = {}
-	var old_picker_seen: bool = false
+	var old_picker_absent: bool = game.get_node_or_null("UI/UpgradeBoard") == null
 	for i: int in 830:
 		if game.finished:
 			break
-		old_picker_seen = old_picker_seen or game.workshop.visible
 		for node: Node in game.enemies.get_children():
 			var enemy: InkEnemy = node as InkEnemy
 			kinds[enemy.kind] = true
@@ -55,8 +75,8 @@ func _play_naturally(game: WorkshopGame) -> void:
 		await _ticks(8)
 	_drive(Vector2.ZERO)
 	print("Workshop run: %.2fs, wave %d, %d kills, %d paid moves, %.0f HP" % [
-		game.elapsed, game.wave, game.kills, game.level, game.player.health.current])
-	_check(not old_picker_seen and opened == 3, "three inter-wave boards replace all mid-combat upgrades")
+		game.elapsed, game.wave, game.kills, game.ledger.purchases, game.player.health.current])
+	_check(old_picker_absent and opened == 3, "three inter-wave boards replace all mid-combat upgrades")
 	_check(kinds.size() == 3 and game.kills > 0, "fixed encounters have real enemies, impacts and kills")
 	_check(game.finished and paused and game.wave == 4 and game.result.heading.text == "试笔完成", "natural four-wave route reaches victory")
 	_check(is_equal_approx(game.elapsed, 72.0), "effective battle clock excludes recovery and editing")
@@ -151,7 +171,7 @@ func _verify_attacks(game: WorkshopGame) -> void:
 	game._remove_children(game.shots)
 	await _verify_returning_fold(game, fold, fold_result)
 	weapon.equip(game.config, fold_result, fold, game.shots)
-	game._spawn_enemy_at(InkEnemy.Kind.DOT, center + Vector2(176.0, 0.0), 0.0)
+	game._spawn_enemy_at(&"enemy.dot", center + Vector2(176.0, 0.0), 0.0)
 	var pursuer: InkEnemy = game.enemies.get_child(-1) as InkEnemy
 	pursuer.health.maximum = 120.0
 	pursuer.health.current = 120.0
@@ -309,7 +329,7 @@ func _verify_death_priority() -> void:
 
 
 func _test_enemy(game: WorkshopGame, location: Vector2) -> InkEnemy:
-	game._spawn_enemy_at(InkEnemy.Kind.DOT, location, 0.0)
+	game._spawn_enemy_at(&"enemy.dot", location, 0.0)
 	var enemy: InkEnemy = game.enemies.get_child(-1) as InkEnemy
 	enemy.health.maximum = 120.0
 	enemy.health.current = 120.0
