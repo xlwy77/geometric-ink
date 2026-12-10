@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="blueprint-sha256" content="415cb77ab8f43648b4a452dae3bc104430767f49473dbce0c1922d7588b38cb1">
+<title>《几何墨迹》总设计蓝图 v2.1</title>
+<style>
+:root{color-scheme:light;--ink:#212c2a;--sub:#4c5c58;--teal:#16554e;--link:#115a55;--line:#c8cec5;--paper:#fcfbf3;--orange:#c95637;--rule-bg:#f0f3e8}
+*{box-sizing:border-box}
+html{scroll-padding-top:18px}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.82 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;overflow-wrap:anywhere}
+a{color:var(--link);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+button,input,summary{font:inherit}
+button,summary{cursor:pointer}
+:focus-visible{outline:3px solid #b64326;outline-offset:3px}
+.wrap{width:min(1360px,100%);margin:auto;padding-inline:clamp(16px,4vw,70px)}
+.hero{background:#123d38;color:#fffbef;overflow:hidden;border-bottom:5px solid #d6bc74}
+.hero-inner{display:flex;align-items:center;justify-content:space-between;gap:32px;min-height:180px;padding-block:28px}
+.hero h1{font:600 clamp(28px,3.8vw,54px)/1.22 "Songti SC","STSong","SimSun",serif;margin:0;letter-spacing:-.03em}
+.hero .tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14px}
+.hero a{color:inherit;text-decoration:none;border-bottom:1px solid #72938a}
+.hero button{border:0;border-bottom:1px solid #72938a;background:none;color:inherit;padding:0}
+.hero svg{flex:0 0 min(28%,300px);width:min(28%,300px);height:auto;color:#f5eeca}
+.layout{display:grid;grid-template-columns:clamp(190px,23%,284px) minmax(0,1fr);gap:clamp(24px,4.5vw,76px);align-items:start}
+.sidebar{position:sticky;top:0;padding:24px 2px 24px 0;max-height:100vh;overflow-y:auto;scrollbar-width:thin}
+summary{font-weight:bold;font-size:16px;color:var(--teal);padding:.2em 0}
+.finder{position:relative;margin:12px 0}
+input[type=search]{border:1px solid #98a89e;background:white;color:var(--ink);border-radius:4px;padding:8px 10px;width:100%;font-size:14px}
+#chapter-nav a,.match{display:block;color:var(--ink);font-size:14px;line-height:1.55;text-decoration:none;padding:7px 8px;border-left:2px solid transparent}
+#chapter-nav a span{display:inline-block;font:12px/1.5 Consolas,monospace;color:#61756d;margin-right:8px}
+#chapter-nav a[aria-current],#chapter-nav a:hover,.match:hover{color:var(--teal);background:var(--rule-bg);border-left-color:var(--teal)}
+.match{border-top:1px solid var(--line);margin-top:5px}
+.match small{display:block;line-height:1.6;color:var(--sub)}
+mark{background:#f9dd96;color:#352d1a}
+#result-status{font-size:13px;color:var(--sub)}
+.main{min-width:0;padding:24px 0 70px}
+.intro{margin-bottom:20px}
+p{margin:.65em 0}
+.main img{display:block;max-width:100%;height:auto;margin:1em auto}
+h2{color:var(--teal);font:650 clamp(24px,2.1vw,32px)/1.35 "Songti SC","STSong","SimSun",serif;margin:0 0 16px}
+h3{margin:1.6em 0 .55em;font-size:1.15em;color:#284a42;line-height:1.5}
+h4{margin:1.5em 0 .4em}
+.chapter{padding:24px 0 28px;border-top:2px solid var(--teal)}
+.chapter ul,.chapter ol{padding-left:1.48em}
+.chapter li+li{margin-top:.45em}
+code{font: .88em/1.5 Consolas,monospace;color:#284b46;background:#eaf0e6;border-radius:3px;padding:.1em .3em}
+pre{background:#e8ede7;padding:12px;overflow:auto}
+pre code{padding:0}
+blockquote{margin:1em 0;padding-left:1em;border-left:3px solid var(--orange)}
+.table-scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.95em}
+td,th{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--teal);background:var(--rule-bg);border-top:1px solid var(--line)}
+.chapter .roadmap{list-style:none;padding:0 0 0 17px;margin:12px 0 0 4px;border-left:2px solid #8da49b}
+.chapter .roadmap li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;margin:0 0 0 4px;padding:0 0 14px}
+.roadmap li:before{content:"";position:absolute;left:-28px;top:6px;border:2px solid var(--teal);background:var(--paper);width:10px;height:10px;border-radius:100%}
+.roadmap li.done:before{background:var(--teal)}
+.roadmap li.next:before{background:var(--orange);border-color:#87412d;outline:3px solid #e6ca94}
+.roadmap li.next .phase{color:#8f3925}
+.phase{grid-column:1/-1;color:var(--teal);font-weight:bold;border-top:1px solid var(--line);padding:4px 0}
+.field{font-size:.92em;line-height:1.65}
+.field small{display:block;font-weight:600;letter-spacing:.08em;color:var(--sub)}
+body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
+.jump{position:absolute;top:-5em;left:8px;background:white;padding:6px 12px;z-index:2}
+.jump:focus{top:8px}
+:target{scroll-margin:12px}
+[data-flash]{animation:flash 1.4s}
+@keyframes flash{0%,55%{background:#ffedbe}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){[data-flash]{animation:none;outline:1px solid var(--teal)}}
+@media(max-width:800px){.hero-inner{min-height:140px}.layout{grid-template-columns:1fr;gap:0}.sidebar{position:static;max-height:none;padding:12px 0;border-bottom:1px solid var(--line)}.main{padding-top:10px}#chapter-nav{columns:2}#chapter-nav a{break-inside:avoid}.hero svg{flex-basis:20%;width:20%}}
+@media(max-width:520px){.hero svg{display:none}.hero-inner{min-height:120px}.chapter .roadmap li{grid-template-columns:1fr;row-gap:4px}#chapter-nav{columns:1}body{font-size:15px}}
+@media print{@page{margin:16mm}.hero{background:none;color:black;border-bottom:2px solid #444}.wrap{width:auto;padding-inline:0}.hero-inner{min-height:0;padding:0 0 12px}.hero h1{font-size:24pt}.hero svg,.sidebar,.hero .tools,.jump{display:none}.layout{display:block}.main{padding:0}.chapter{padding:16px 0;border-width:1px}body{font-size:10pt;background:white}h2,h3,.phase{break-after:avoid}.chapter .roadmap li,tr{break-inside:avoid}.table-scroll{overflow:visible}a{text-decoration:none;color:inherit}code{color:inherit}}
+</style>
+</head>
+<body>
+<a href="#opening" class="jump">跳到正文</a>
+<header class="hero"><div class="wrap hero-inner"><div><h1>《几何墨迹》总设计蓝图 v2.1</h1>
+<div class="tools"><a href="#开发顺序">开发顺序</a><a href="#m3-首项武器形态库">武器形态库</a><button type="button" id="print" hidden>打印 / 存为 PDF</button></div></div>
+<svg viewBox="0 0 300 116" aria-hidden="true" focusable="false">
+<defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#90b2a1" opacity=".32"/></pattern></defs>
+<rect width="300" height="116" fill="url(#grid)"/><g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M25 67L51 28 78 46 53 38Z"/><path d="M117 25L143 51 171 25M143 51V91"/><path d="M214 54L244 25 276 54ZM218 55V88H271V55M236 88V68H250V88"/></g><g fill="#e0b65f"><circle cx="51" cy="28" r="3.7"/><circle cx="143" cy="51" r="3.7"/><circle cx="244" cy="25" r="3.7"/></g>
+</svg></div></header>
+<div class="wrap layout">
+<aside class="sidebar"><details id="menu" open><summary>章节导航</summary>
+<div class="finder" hidden><label><input id="query" type="search" aria-label="搜索蓝图全文" placeholder="搜索标题或正文"></label></div>
+<div id="result-status" role="status"></div><nav id="results" aria-label="搜索结果" hidden></nav>
+<nav id="chapter-nav" aria-label="目录"><a href="#当前进度与验证"><span>01</span>当前进度与验证</a><a href="#开发顺序"><span>02</span>开发顺序</a><a href="#m3-首项武器形态库"><span>03</span>M3 首项｜武器形态库</a><a href="#游戏基调与武器构思"><span>04</span>游戏基调与武器构思</a><a href="#模块-1十五波长局m4-目标"><span>05</span>模块 1｜十五波长局（M4 目标）</a><a href="#模块-2自由画板战斗手感与四阶成长"><span>06</span>模块 2｜自由画板、战斗手感与四阶成长</a><a href="#模块-3局外发现与重玩"><span>07</span>模块 3｜局外发现与重玩</a><a href="#模块-4json-配置契约与实例模型"><span>08</span>模块 4｜JSON 配置契约与实例模型</a><a href="#模块-5目标目录状态流与独立试笔沙盒"><span>09</span>模块 5｜目标目录、状态流与独立试笔沙盒</a><a href="#模块-6分阶段验收"><span>10</span>模块 6｜分阶段验收</a><a href="#待定事项与交接"><span>11</span>待定事项与交接</a></nav></details></aside>
+<main class="main" id="opening"><div class="intro"><p>GitHub 阶段定稿为 <strong>3.0 M3阶段设计定稿</strong>，对应 Git 标签 <code>3.0</code>。</p>
+<p><strong>更新于 2026 年 12 月 10 日。可玩版本为 M2.0，下一项开发是 M3 的武器形态库。</strong> 首版要让设计者在 Godot 里画出一种此前没见过的武器，保存后立刻在图墙中看见它。工具按几十至上百种形态的创作规模设计。先建立可浏览的目录，再从中挑选成熟作品接入游戏，具体收录量由设计进展决定。本文同时记录设计、进度与交接，后续沿用本文件更新。</p>
+</div><section class="chapter" aria-labelledby="当前进度与验证"><h2 id="当前进度与验证">当前进度与验证</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>状态</th>
+<th>已有结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1 数据基线</td>
+<td>已完成</td>
+<td>四把旧武器和三类敌人迁入正式 JSON，启动时校验。旧三分钟六波 MVP 独立保留，可回归。</td>
+</tr>
+<tr>
+<td>M2 自由画板</td>
+<td>已结档 · 标签 <code>M2.0</code>，提交 <code>47805ad</code></td>
+<td>四波、72 秒有效战斗、三个波间画板，单框 5×5、最多 12 笔。可接长、折角、补三角、加粗、撤销、删历史笔退款，出发时一次提交。</td>
+</tr>
+<tr>
+<td>M2 武器与沙盒</td>
+<td>已完成</td>
+<td>可用长棍、接长、折角回旋镖、尖束／广角三角、多节鞭与不规则重锤。独立沙盒与正式局共用画板、武器和攻击判定，可对照木桩与真实敌人。</td>
+</tr>
+<tr>
+<td>M2 试玩与回归</td>
+<td>已验证</td>
+<td>Godot 4.7.2 Windows 结档时通过 7 套、299 项自动检查，另有真人试玩。一次四波记录为 72.00 秒、62 次击杀、剩余 100 HP；旧 MVP 为 180.00 秒。随后菜单、沙盒、正式四波合计 111 项复跑通过。</td>
+</tr>
+<tr>
+<td>Windows x64 对外包</td>
+<td>已导出 · 外机兼容性有待核实</td>
+<td>本地在工程外解压启动并核对 EXE、OpenGL 和进程加载。外部试玩电脑报告缺少 <code>SDL2.dll</code>；用户从 Python 安装目录取得该 DLL 发给朋友后，朋友反馈游戏可以运行。</td>
+</tr>
+<tr>
+<td>M3 形态库与正式接入</td>
+<td>待开发</td>
+<td>画板与图墙已有交互示意。正式 Godot 形态库、规则编辑、六种新增武器、玩家图纸、多栏位和墨屋尚待实现及试玩。现有正方、长方、五边、星形能用于识别对照，在 M2 中仍装备为重锤。正式融合与长局时间轴数据表已能校验，内容仍为空。</td>
+</tr>
+</tbody>
+</table>
+</div><p>本机已有 <code>builds/GeometryInk-M2.0-Windows-x64-Playtest.zip</code> 和附校验与启动日志的 <code>builds/GeometryInk-M2.0-Windows-x64-Clean-Start.zip</code>。前一份 ZIP 只含内嵌资源的 EXE，后一份含 EXE 和启动脚本。本机另存的 SDL2.dll 尚未打进这两个包。本地检验未在 EXE 的直接或延迟导入及本机运行进程中发现 SDL2；外机上具体哪个组件加载了 DLL 仍待核实。用户补 DLL 后的成功反馈也不能直接当作新 ZIP 单独解压的验证。该问题单列为发行跟进。运行、回归与导出步骤见 <a href="../README.md" title="仓库文件 · ../README.md">README</a>，历史试玩记录见 <a href="history/M2阶段测试文档/M2收尾文档.md" title="仓库文件 · history/M2阶段测试文档/M2收尾文档.md">M2 收尾文档</a>。</p>
+</section><section class="chapter" aria-labelledby="开发顺序"><h2 id="开发顺序">开发顺序</h2>
+<ol class="roadmap" aria-label="开发顺序"><li class="done"><div class="phase"><div>M1 · 已完成</div></div><div class="field"><small>交付</small><div>正式数据迁移与启动校验</div></div><div class="field"><small>验收</small><div>旧三分钟 MVP 可玩并保留回归</div></div></li><li class="done"><div class="phase"><div>M2 · 已完成</div></div><div class="field"><small>交付</small><div>四波可玩切片、自由画板、试笔沙盒</div></div><div class="field"><small>验收</small><div>手绘报价、撤销、尺寸与可见攻击边界可复测，已通过真人试玩</div></div></li><li class="next"><div class="phase"><div>M3 · 第一步</div></div><div class="field"><small>交付</small><div>开发用画板、形态库和图墙</div></div><div class="field"><small>验收</small><div>连续录入 10 种新形态，重开后找到其中一件，复制改为第 11 件</div></div></li><li><div class="phase"><div>M3 · 第二步</div></div><div class="field"><small>交付</small><div>用工具创作和整理几十至上百种形态</div></div><div class="field"><small>验收</small><div>能按轮廓、名称或标签找回原稿，并继续修改或衍生；按设计需要挑出首批接入候选</div></div></li><li><div class="phase"><div>M3 · 第三步</div></div><div class="field"><small>交付</small><div>对选定形态补正式识别规则，再设计动作、接入沙盒</div></div><div class="field"><small>验收</small><div>已规划的六种直线武器有可复画正例、反例、可见且与实际一致的判定边界</div></div></li><li><div class="phase"><div>M3 · 第四步</div></div><div class="field"><small>交付</small><div>实战图纸、出战与备战栏、首款双框墨屋</div></div><div class="field"><small>验收</small><div>图纸可复现、栏位与融合提交可复验。到这一步再处理多武器同时出战的表现</div></div></li><li><div class="phase"><div>M4 · 后续</div></div><div class="field"><small>交付</small><div>十五波、Boss、长局平衡和局外系统</div></div><div class="field"><small>验收</small><div>三条构筑路线试玩，核对经济、伤害、间隔与相对强度，验证图鉴、职业与画室</div></div></li><li><div class="phase"><div>M5 · 后续</div></div><div class="field"><small>交付</small><div>真人试玩与 Steam 测试候选</div></div><div class="field"><small>验收</small><div>检查理解成本、图形可读性、性能、Windows 独立启动和离线成就</div></div></li></ol><p>十件是首版录入流程的验收样本。几十至上百种是形态库要容纳和管理的创作规模，具体收录量随设计推进。选中作品后再逐项检查正式要求，草图可以长期留在库中。</p>
+</section><section class="chapter" aria-labelledby="m3-首项武器形态库"><h2 id="m3-首项武器形态库">M3 首项｜武器形态库</h2>
+<p><a href="history/M3阶段测试文档/形态库交互示意.html" title="仓库文件 · history/M3阶段测试文档/形态库交互示意.html">打开形态库交互示意</a>，可以试画、复制形态并查看缩略图。此示意用于预览录入流程，正式 Godot 工具和本地持久化仍待开发。</p>
+<p>开发者打开 Godot 工程中的独立开发场景，左边作画，右边浏览整库。形态是设计者要保存的完整图样；正式识别规则描述玩家的哪些画法能得到某件武器；玩家图纸记录已经通过实战发现的内容。三个阶段分别保存，开发者录入任何草图都不会授予玩家游戏进度。</p>
+<h3 id="从第一件画到第一百件">从第一件画到第一百件</h3>
+<ol>
+<li><strong>画进去。</strong> 新建草图，在格点上画直线、圆或弧，可擦除和撤销。允许多个分离部件、嵌套轮廓及尚未命名的形状。比如先画圆，再在圆里加几个互不相连的标记，保存整张图。设计者届时就能先收录圆头法杖，游戏内购买圆规的门槛只作用于正式玩法。</li>
+<li><strong>一键入库。</strong> 只画出笔画就能存，名称和标签可后补。每件用独立稳定标识在项目本地保存可编辑的原始笔画与部件位置。缩略图与详情从同一份原稿绘制。草图入库不消耗游戏墨水；未知形状、缺少识别规则、尚无攻击表现，都可以照常保存。</li>
+<li><strong>保存后立即看见。</strong> 图墙自动选中新卡，以完整轮廓为主、名称为辅。浏览时可按名字搜索、用自定义标签筛选，点开就能放大和继续编辑。上百件时仍能从轮廓辨认作品，不必逐个打开文件。</li>
+<li><strong>从旧形态长出新品种。</strong> 例如打开长棍，复制一份后添一根侧枝做单刺棍，再从单刺棍复制出叉头。每次复制都保留独立可修改的两件作品；修改原稿后，它自己的缩略图同步更新。</li>
+<li><strong>需要时接入游戏。</strong> 选中要做成可玩武器的形态，再检查正式画框、笔数、连接方式和工具门槛。出现无法表达的作品，留下具体原图和预期识别结果，遇到实例再定规则。正式发布需通过模块 4 的契约和模块 5 的正反例校验。</li>
+</ol>
+<p><strong>首版验收。</strong> 从空库连续录入 10 个未预先注册的新形态，其中包含分离笔画和含圆弧的作品。关掉工具并重开，能按外形或搜索找回所选原稿；复制、改一笔、存成第 11 件，原件与变体的轮廓均正确。再检查名称和标签可补改，退出重开还能编辑原笔画。规模验证另用约百件草图库检查图墙、查找和复制链路。</p>
+</section><section class="chapter" aria-labelledby="游戏基调与武器构思"><h2 id="游戏基调与武器构思">游戏基调与武器构思</h2>
+<p>灵感来自孩子在草稿纸上随手画武器、把桌上的文具拼成装备，再想象它们怎样战斗。战斗时玩家移动、躲避、收墨，武器自动出手；波间回到格点纸自由作画。优先让玩家敢试、愿意再添一笔。当前画面采用程序化几何与简笔线条；横放的草稿纸战场、画板上方散开文具的笔袋、铅笔光标，可在后续美术里程碑统一完善。轴对称奖励暂缓，形态库保留各种不对称画法。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>构思层次</th>
+<th>形态怎么设计</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一阶 · 开放线段</td>
+<td>从一根线开始，接长、弯折、加枝或组合成多节。简单武器可持续升级</td>
+<td>长棍、回旋镖、多节鞭、带刺长棍</td>
+</tr>
+<tr>
+<td>二阶 · 闭合几何</td>
+<td>让闭合轮廓与线段构成武器，规则和不规则图案都留有位置</td>
+<td>三角枪、正方盾、六边、八边、不规则重锤</td>
+</tr>
+<tr>
+<td>三阶 · 组合或含弧形态</td>
+<td>用多个轮廓或圆弧构成新的形象，希望单件也能支撑一种长线打法</td>
+<td>有屋顶和门的小屋、圆头法杖、由两段弧构成的回墨环</td>
+</tr>
+<tr>
+<td>四阶 · 特殊彩蛋</td>
+<td>以有辨识度的图形带来发现感，既容纳早期易画的小惊喜，也容纳复杂的晚期造物</td>
+<td>金币图样、圆内符号、模块 2.6 的五款晚期隐藏蓝图</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>颜色只表示稀有程度。</strong> 实战强度、伤害和节奏在 M4 调整。基础武器可保留到终局，边数不自动提高战力。游戏内用于画圆与弧的<strong>圆规</strong>采用高价、随时可购买的方向，具体售价后定；<strong>墨盘圆规</strong>是融合武器，两者用途独立。创意来源见 <a href="history/M3阶段测试文档/M3阶段整体游戏创意设计文档.md" title="仓库文件 · history/M3阶段测试文档/M3阶段整体游戏创意设计文档.md">整体游戏创意稿</a> 与 <a href="history/M3阶段测试文档/M3阶段武器设计创意文档.md" title="仓库文件 · history/M3阶段测试文档/M3阶段武器设计创意文档.md">武器创意稿</a>。</p>
+</section><section class="chapter" aria-labelledby="模块-1十五波长局m4-目标"><h2 id="模块-1十五波长局m4-目标">模块 1｜十五波长局（M4 目标）</h2>
+<p><strong>前 14 波合计恰好 900 秒有效战斗，第 15 波为 Boss。</strong> 暂停、图鉴、编辑和波末回收均不计入。Boss 目标 90–150 秒，完整胜局约 16:30–17:30（不含画板）。普通波活到结束即完成，不要求追杀最后一只敌人。若玩家在波末同一战斗帧死亡，先结算死亡，不再开启画板。</p>
+<p>普通波时长依次为 <strong>32 / 37 / 42 / 47 / 52 / 57 / 62 / 67 / 72 / 77 / 82 / 87 / 92 / 94 秒</strong>。每波由 <code>Battle → WaveClear → Workshop → 下一波</code> 串起。普通波倒计时归零时，停止出生并令敌人、弹体、临时场域退场，不给未击杀敌人的奖励；已掉落且未拾取的墨水不自动全收，进入最多 3 秒的安全回收，只有走近或已吸附并回收的墨水到账。阶段保底另外发放，不和掉落混同。回收结束后开启不限时画板，可直接出发。第 14 波后是最后一次画板，第 15 波完成后直接结算。</p>
+<p>下面的 <code>+N</code> 指本波开始后 N 秒。各段的密度为普通出生速率起点→终点（只/秒）；压力分和权重不包含定时精英。实际出生受上限约束。</p>
+<ol>
+<li><strong>第 1–3 波｜00:00–01:51｜认笔。</strong> 0.9→1.3 只/秒，压力上限 16，点怪/狙击 90/10。第 1 波只有点怪；第 2 波 +10 秒出现提高吸墨距离的导墨线；第 3 波 +10 秒单独介绍狙击，+20 秒后才可进常规池，+24 秒出现粗墨点精英。让玩家在三波内至少试出一种非起手画法。</li>
+<li><strong>第 4–6 波｜01:51–04:27｜第一次取舍。</strong> 1.3→1.8 只/秒，压力 30；点/狙/壁 70/15/15。第 4 波 +8 秒首次定时出壁垒，+20 秒开放常规壁垒。第 5 波 +14 秒出现橡皮擦区域，暂时取消区域内吸附，不删武器和墨。第 6 波 +32 秒出双线习作精英，击败给彩墨。</li>
+<li><strong>第 7–8 波｜04:27–06:36｜走位承压。</strong> 1.8→2.3，压力 48；点/狙/壁/圆环游猎 55/16/17/12。第 7 波 +20 秒出现有预警的圆规缩圈，保留可撤离通路；第 8 波 +35 秒出缺角方框小 Boss，绕侧可打，击溃给彩墨。让形态弱点自然暴露。</li>
+<li><strong>第 9–10 波｜06:36–09:05｜造物兑现。</strong> 2.1→2.7，压力 62；点/狙/壁/游猎 48/17/20/15。第 9 波 +20 秒出现留白岛。第 9 波后开放首批普通融合，玩家带着新造物进入第 10 波。第 10 波 +32 秒出现活动边线精英，击败可额外得 1 彩墨。用点群展示阵地优势，再用狙击逼玩家移动。</li>
+<li><strong>第 11–12 波｜09:05–11:54｜混编与补短。</strong> 2.5→3.1，压力 80；点/狙/壁/游猎/抄线者 42/17/18/15/8。第 11 波 +22 秒覆写走廊；第 12 波 +45 秒出错页裁线师，击败给彩墨。抄线者只复用敌方预警，不复制玩家数值。</li>
+<li><strong>第 13–14 波｜11:54–15:00｜期末整备。</strong> 3.0→3.4，压力 96；点/狙/壁/游猎/抄线者 39/19/18/15/9。第 13 波 +27 秒折页，预告后回收一侧边界；+50 秒在折页高压侧放一枚可选彩墨。第 14 波 +42 秒巨型墨团，+84 秒停止普通出生。第 14 波结算再保底 1 彩墨，随后是最后一次编辑。保存上波主武器也是合理选择。</li>
+</ol>
+<p><strong>第 15 波关底「闭合者」：</strong>100%–70% 为尖角锁线、方框正面防护，留可绕侧的破绽；70%–35% 为圆规换纸，轮流封两组不相邻扇区；35%–0% 混用错时射线与区域刻线，每轮后固定暴露缺口，少量点怪给清场构筑作用。跨阶段不堆叠尚未完成的招式。无指定武器、伤害类型或蓝图门槛，击败且玩家存活才通关。同帧双杀判负。</p>
+<p><strong>负载与难度：</strong>普通/精英/Boss 独立硬上限 72/5/1；玩家弹/敌弹 56/72，墨滴 64，场域 12，纯视觉反馈 32。点/狙/壁/游猎/抄线者压力权重 1/3/4/2/3。普通出生挤满超过 2 秒时，可将同入口的 4 个未出生点怪请求排为一个「聚墨点」（普通位 1、压力 4、奖励不超原份额）；不合并活怪、不占精英预留位、跨波清队列。敌弹预算在出预警之前检查；优先减非战斗特效，墨滴合并保值、保留拾取原始计数。难度先调敌群权重、摆位、到场间隔，再少量调血；低/标准/高档首测压力倍率 0.85/1/1.15，不改硬上限和最小预警。Windows 高压种子记录峰值实体与 P95 帧时间，16.7 ms 是目标，不是测试结果。</p>
+</section><section class="chapter" aria-labelledby="模块-2自由画板战斗手感与四阶成长"><h2 id="模块-2自由画板战斗手感与四阶成长">模块 2｜自由画板、战斗手感与四阶成长</h2>
+<h3 id="21-一场波间备战怎么操作">2.1 一场波间备战怎么操作</h3>
+<ul>
+<li>左侧为当前武器的 <strong>5×5 格点</strong>和撤销区；M2 只用一个画框，M3 才增加出战／备战切换。右侧显示识别结果、<strong>新增／失去的行为</strong>、攻击方向与范围预演、改前／改后的实际距离与出手间隔，以及黑墨余额、删旧返还、新增与强化费用、提交后余量。保留下一波 1–2 条敌情提示，不公开完整随机刷怪序列或唯一最优武器。</li>
+<li><strong>5×5 是切片默认值，不是识别限制。</strong> 画框尺寸与笔画上限分别配置。M2 只预留两次编辑之间扩格的接口，不开放升级购买。扩格保留格点坐标、笔画 ID、强化和实付墨水；格点间距在游戏规则中不变，不因界面缩放或扩格给同一图案改价、改射程。</li>
+<li>不在图上画指定轮廓、不开新手描红任务；仅提示「拖两个格点连成一笔」，显示可落点、非法操作原因和当前已画结果。初次玩家可从一根现成的免费长棍起步，先试折角、接长或加粗。已发现的图纸可自愿打开，不默认盖住画板。</li>
+<li>左键拖动或首尾点击一笔；同格点、完全重叠、部分同线重叠，或超过上限的操作无效且不花墨。首轮切片每张画框最多 <strong>12 个结构笔画</strong>，一根笔画连接任意两个不同格点，不限于横竖或 45°；弧、中心点和笔触工具后置。笔数是编辑上限，不是收费单位。空画框可以存放，出战至少有一把可用武器。</li>
+<li>每次预览基于当前草稿；恢复可追溯到进入画板的快照。出发前可免费、无次数上限地撤销，<strong>只有点「出发」才原子提交全部编辑、扣款、返墨与出战快照</strong>。没有操作、仅换上已买武器、或存墨出发，都是完成备战的有效选择。沙盒复用相同编辑与提交规则，但按钮是「应用」，详见模块 5。</li>
+</ul>
+<h3 id="22-gridpatternrecognizer筛选精确匹配保底">2.2 <code>GridPatternRecognizer</code>：筛选、精确匹配、保底</h3>
+<ol>
+<li><strong>输入与规范化。</strong> 每条笔画有稳定 <code>stroke_id</code>、类型与两个端点。端点重合时连通；两条线只有内部相交时不连通，画面显示无接点。只要一条笔画的端点落在另一笔内部的格点，就显示 T 接点并在识别图中拆边，不论谁先画。编辑账本里的原线 ID 与成本不被复制。把无其他连接的共线二度中点折叠，用于识别等价长棍；独立拐角、分叉、显式连接点保留。反向重复线视为同一笔，不能反复买伤害。</li>
+<li><strong>拆分与筛选。</strong> 找连通分量；每个画框只产一件武器，优先使用<strong>规范化后结构边最多</strong>的分量，平手用最早落笔分量。共线拆笔本身不应改变分量的排序权重。UI 高亮最终生效笔画，其余显示为淡线。筛选指纹为顶点数、边数、度数序列、独立环数（每个连通分量 <code>E−V+1</code>），可加笔画类型计数。例：三棱柱图和完全二部图 K₃,₃ 都是 6 点 9 边、度数都为 3、环数都为 4，却不是同一张图。</li>
+<li><strong>精确匹配与几何验形。</strong> 对筛中的候选比较无向邻接关系和笔画类型；成功后再用内角、相对边长和是否自交来区分同拓扑形状。规则在平移、可精确落到格点的刚体旋转／镜像下不变，不用绝对坐标、画图顺序或屏幕朝向判断单个分量的武器类型；不承诺任意角度四舍五入仍能认成原图。几何变体选定战斗行为，类内尺寸另算，画板朝向不改变自动瞄准。一处同时命中不同效果的规则时，按显式优先级决定；同优先级的运行时歧义用保底，已知冲突在配置验证中发现。</li>
+<li><strong>先识别整图，再考虑尾巴。</strong> 保留开放折角/Y 型等真实武器。整图未命中、只有一个已被命名的闭合核心且多出一条单尾时，才用核心出武器，尾巴以淡色标出且不计战力与尺寸；它仍占一笔、仍耗墨，提交前可免费撤掉本次新增的尾巴。多尾、多环、自交乱图不反复剪到一个凑巧的图案。以后才设计有成本、有上限的尾部配件。</li>
+<li><strong>兜底。</strong> 有效主图无环 →「多节鞭／狂草长棍」，按拐折数量分档分配同一轮的扫击覆盖，不叠无限多重命中；带环但不匹配 →「不规则重锤」，给能自动命中的短面积锤击。两种保底只允许小幅的尺寸范围增益，不给范围之外的伤害、击退或命中次数加成，不用轴对齐包围盒做倍率。没笔就是空框，不是保底武器。</li>
+</ol>
+<p><strong>可执行的格点例子（坐标从 0 起）：</strong>八角可依次连 <code>(1,0) → (3,0) → (4,1) → (4,3) → (3,4) → (1,4) → (0,3) → (0,1) → 回起点</code>；五角星可以取凸轮廓的五个角点后隔点连接，交叉不打结。五、六、八边不要求数学上的正多边形；以指定角、凸性或交叉条件判型。尚未支持的弧不是画歪的直线：回墨环后续用两段半弧画出，识别图保留同端点但向相反侧弯曲的边，要支持带类型的多重边。</p>
+<h3 id="23-笔画经济和跨波编辑">2.3 笔画、经济和跨波编辑</h3>
+<ul>
+<li><strong>黑墨按长度，不按笔数。</strong> 本次提交净新增的每条结构线按格点坐标的欧氏长度计价。非生效笔画也耗墨，免费起手笔不计；撤销、换栏和预览不涨价。废止结构线逐笔涨价曲线；加粗和未来的出战扩容各自独立定价，画结构线不抬高它们的价格。加粗初始档提升击退与伤害；强化按有上限的 <code>GrowthProfile</code>，不是逐笔乘法堆叠。平行线、附魔和独立的笔触强化后置。</li>
+<li><strong>取整不能让拆笔更贵或更便宜。</strong> 黑墨内部以 0.01 墨为单位记整数。设端点差为 <code>(dx, dy)</code>，<code>g = gcd(|dx|, |dy|)</code> 是最小格点步的个数，单步向量为 <code>(dx/g, dy/g)</code>。将单步的欧氏长度乘费率，四舍五入至最接近的 0.05 墨，再乘 <code>g</code>。保证同一图形的共线整笔／拆笔同价，不按整笔长度各自取整。初测按 <strong>4 墨／格</strong>：两格横线收 8 墨，拆两条一格线也收 8；<code>(2,2)</code> 位移的斜线整笔或拆两条 <code>(1,1)</code> 都是 11.30 墨。报价不受绘制顺序或界面显示精度影响。</li>
+<li><strong>历史折损。</strong> 出发会锁定所有接受的新笔画（含仓库）。以后删除，按该笔<strong>实付结构墨的 60%</strong>返还，精确到 0.01 墨；现行定价的实付为 0.05 墨的倍数，可精确返还。免费笔返 0，强化费、工具费、扩容费和融合费不返。删除承载强化的笔要预告强化损失。移端点或将已锁线主动擦除后改画成不同端点的若干线，视为删旧＋添新；首轮不提供对已锁线免费拆并的操作。识别时的虚拟拆边不改单据；在同一编辑期恢复同一历史笔，保留原 ID、实付与强化，取消它的删除和返还。撤掉本次试画只撤销预支，不产生退款。</li>
+<li><strong>一次提交。</strong> 预览列明 <code>余额 + 已确认折损返还 − 本次花费</code>，原笔是否保留逐条可看；结果不足或容量超限时给原因，保留草稿且不部分扣墨。费用、返还和换装在同一提交内生效；换栏、图纸、融合不直接写钱包。</li>
+<li><strong>保底不助长滚雪球。</strong> M2 暂保留现有四波保底，先用沙盒和固定种子检验短折角与接长的可达性（例如现有 <code>√5</code> 格折角边初测需 8.95 墨，首波保底为 9）。长局初测保底仍是第 1–3 波 5/6/7，第 4–6 波各 8，第 7–10 波各 10，第 11–14 波各 12，其余靠战斗拾墨。起手闭合和枪盾的预算按实际坐标、历史返还与强化重新测算，不沿用旧笔数最低价。彩墨继续独立、只用于组合；主要由第 6/8/12 波挑战产生，第 14 波结算保底 1；常规胜利不需要彩墨。前期避免把所有可换形态都标成下一波最优。</li>
+</ul>
+<h3 id="24-已可玩武器与形态库建成后的首批接入对象">2.4 已可玩武器与形态库建成后的首批接入对象</h3>
+<ul>
+<li><strong>M2 已可玩。</strong> 直线（长棍，近距扇扫）可接长（更早截敌但回势略慢），或斜接成折角（沿自动瞄准方向抛出的回旋镖，外飞后返回角色当前的手）。折角可以留到终局，也可补一笔成三角。三角以最小内角初测分两档：≤35° 为尖束、窄而远，&gt;35° 为广角、近而宽；这不是把所有数学上的锐角三角形都归同一类。仅移动图形或镜像不改变档位。</li>
+<li><strong>M3 形态入库后接入的六种直线武器。</strong> 下列括号记录后续实战原型的方向。Y 型分叉（清多个方向，单体弱）；正方（四直角等边，环盾挡射线，同时是墨屋原料）；长方（四直角两组不同边长，定向挡板）；五角星（五笔自交、无接点，错时多向弹）；凸六边（攻守交替、两端不如专精）；凸八边（驻地旋转法阵，减速与范围伤害，打壁垒不用绕方向防护）。这些都仍是直线图形，沿用现有识别契约。回墨环（两弧，轮转脉冲吸墨）等弧工具上线后再加入。普通五边和不符合命名几何条件的斜四边不误识别，用重锤保底或等待以后加配方。<strong>没有「每条笔画就是一条固定的前置升级路径」；开放图案本身就是武器。</strong></li>
+<li><strong>阶段取舍：</strong>博弈不是直接把边数变成伤害。尖束适合拉敌成列，广角适合近处多目标，折角适合横移改变返程线、用返程照顾去程没碰到的目标；现有原型方向中，环盾有保护空档，八边法阵在玩家移动后留在原处。给已经选中接入游戏的形态做实战原型时，用一句走位说明和沙盒结果检验其用途。纯形态草图只检验录入、展示与编辑。</li>
+</ul>
+<h3 id="25-图纸解锁和复现">2.5 图纸解锁和复现</h3>
+<ul>
+<li><strong>解锁门槛：</strong>只有选择出战且在一波实战中第一次产生该类型的有效行为才解锁，例如命中、真实拦弹、法阵实际施加减速、回墨环实际牵引。试画、仅挂仓库、进战但未生效、沙盒测试都不解锁；新手长棍的图纸可以默认可见。解锁键为稳定 <code>blueprint_id</code>（包括设计上有实战差别的变体），不为同一变体的不同尺寸、手画坐标或保底涂鸦发新图纸。展现与持久化不等胜局，失败也可保留已经达成的发现。</li>
+<li><strong>一键复现：</strong>空框按已解锁范本生成，用与手绘相同的长度报价器；相同基线与净新增几何同价。若已有结构可与某个合法摆位形成子集，只添缺失的线段，已覆盖的共线片段不重复收费或擦除，原 ID、实付与强化保留。补线仍要符合格点、重叠与容量校验。首轮在有限网格枚举受支持的合法摆位，按最低净付费再稳定排序；已有图与范本冲突时显示「需另开画框或确认替换」，不静默擦除。颜色辅以文字，至少能分辨「可新画 / 可补齐 / 墨不足 / 有冲突」。</li>
+<li><strong>不能绕过进度：</strong>新局可查已解锁图纸，并在满足本局墨水、画框容量与阶段/工具门槛时复现。不直送强化、不赠送高级成品。融合图纸展示原料并允许备战工作台预填合规原料；仍走阶段、材料、费用与秘密触发检查。普通未解锁图纸不盖掉探索区。</li>
+</ul>
+<h3 id="26-出战备战与三阶造物">2.6 出战、备战与三阶造物</h3>
+<ul>
+<li><strong>两组容量。</strong> 起手出战 2 格（默认只填一把长棍），用黑墨最多解锁 4 格；备战仓库先给 4 个画框，未来可扩到 6。出战按<strong>槽权重</strong>算；仓库按独立武器实例的个数算，空草稿没有战斗作用。免费换栏，与橡皮擦折损是两件事；重型造物可先停在仓库，出战仍需对应权重。首版保留免费完整换装，观察预告是否使最优换装过于确定；若人均每波换整套，先减少过细预告和费用套利，不先加拖拽税。</li>
+<li><strong>独立融合作业台。</strong> 首款墨屋用双框 UI，<code>FusionRecipeConfig.ingredients[]</code> 始终支持 2–3 个及重复形态的不同实例。工作台只借出引用；原料和墨水到出发才一并扣除，不拖进小画板叠坐标。结果占输入权重总和，继承每项材料稳定强化最高等级的一半（向下取整且受上限）；结果没有历史笔画的可退款价值。取消、回退或校验失败时原料原样留在栏位。</li>
+<li><strong>给自由画一条边界。</strong> 一张画框里把三角和正方连成房屋剪影，可给识别预览提示，但不会直接获得第三阶墨屋。高级造物只在工作台消耗实际实例与彩墨产生，不能低价画一个外轮廓跳过材料。在本版不拆件退料，每个配方每局至多完成一次。</li>
+</ul>
+<p><strong>标准组合目录。</strong> 墨屋属于 M3 后段，后八款是远期设计储备。下列「第 N 波起」指该波开始前的画板。</p>
+<ol>
+<li><strong>第 10 波起 / 2 彩｜墨屋：</strong>三角＋正方 → 得到第一款双框融合造物，消耗原有枪盾。已有实战原型构想是前进时放屋、挡一弹并从门口喷墨；创意稿另有定期出枪兵的兵营。先收录房屋轮廓，具体行为到正式接入时选择。</li>
+<li><strong>第 11 波起 / 3 彩｜滚轮战车：</strong>长方＋圆×2 → 沿近期移动方向开道，占 3 格；急转与站桩回报低。</li>
+<li><strong>第 10 波起 / 2 彩｜墨盘圆规：</strong>圆＋直线 → 移动距离充能，沿弧收墨并扫敌。</li>
+<li><strong>第 11 波起 / 2 彩｜星窗望楼：</strong>正方＋五角星 → 自动扫格、标记敌人，不挡弹。</li>
+<li><strong>第 11 波起 / 2 彩｜偏转城塞：</strong>正方＋六边 → 首次碰撞造成偏转反击，侧后开放。</li>
+<li><strong>第 10 波起 / 2 彩｜双棱折光器：</strong>三角×2 → 两条错开走廊，正中留缝。</li>
+<li><strong>第 11 波起 / 3 彩｜回墨钟：</strong>圆＋八边 → 轮流开攻击圈和吸墨圈。</li>
+<li><strong>第 10 波起 / 2 彩｜折页浮桥：</strong>长方＋直线 → 单条走廊，玩家加速、敌人减速，横扫减弱。</li>
+<li><strong>第 11 波起 / 2 彩｜星座中继：</strong>五角星＋六边 → 穿插留双锚点，让敌穿线触发反击。</li>
+</ol>
+<p><strong>五款晚期隐藏蓝图。</strong> 以下五款按第 14 波起、每张 3 彩、每局共至多一件的方案设计，另外要求本局完成相应事件。早期小彩蛋另行设计，可以更早获得。</p>
+<ol>
+<li><strong>折光三印：</strong>双棱折光器＋三角，同一轮双束共命中 3 个不同目标；分离尖印交替弹射。</li>
+<li><strong>轨外星锋：</strong>墨盘圆规＋五角星，3 次弧扫各触 1 敌；外行与返程两段有不同命中窗口。</li>
+<li><strong>遗页三件套：</strong>回墨钟＋直线＋正方，在一个周期内以伤害圈击杀、吸墨圈收墨；回放一轮玩家旧路径的墨痕。</li>
+<li><strong>幽影跑圈：</strong>滚轮战车＋三角，同一辆战车碰到过 5 个不同敌人；影车沿旧路径驶出。</li>
+<li><strong>折叠星图：</strong>星窗望楼＋八边，法阵击败过被星窗标记的敌人；交错区域轮换点亮。</li>
+</ol>
+<p><strong>被动与附魔继续保留为后续内容。</strong> 墨签在第 3/8/12 波节点及兜底结算发放，每局最多 3 签。节点发放与补发共享发放键；三选一至少有一个当前可用词条和一个通用选项。保留八种墨签及其效果方向：飞白补笔（吸附半径）、纸纤借力（击退撞边额外伤害）、准线墨（穿透后次敌伤害）、干边（拦截后护面暂宽）、洇墨（扩大减速覆盖而不扩大伤害范围）、回笔（重踏自己的造物区域时短暂加速）、分栏（装备多种基础形态时移速增益）、余墨封边（存墨换弱吸收，不返还资源）。首次切片不引入墨签或随机文具。后期把「附魔线段」与「全局被动」分开，不让两套系统都只加同一组伤害倍率。</p>
+<p><strong>这些融合配方的可达性。</strong> 标准组合目录中的三阶造物费 2–3 彩，上述晚期隐藏蓝图另外费 3 彩。全拿第 6/8/10/12 波精英与第 13 波挑战彩墨，在第 14 波前有 5 彩，足够先做 2 彩造物再做对应四阶；3 彩前体路线最迟可用第 14 波的保底彩墨进入 Boss。每个高阶配方还需要有完成触发条件的实战窗口；未完成的设想不能只靠文档写「可解锁」。首个长局不要求实装这五种彩蛋。</p>
+<h3 id="27-手持攻击动作与尺寸成长">2.7 手持、攻击动作与尺寸成长</h3>
+<ul>
+<li><strong>武器可以比火柴人大。</strong> 手持轮廓来自本次出战的实际生效笔画，保留比例、连接关系与逐笔粗细，握点随手臂联动；待机也可辨，接长的变化在战斗里应一眼可见，不按角色身高缩成小图标。被淘汰分量和单尾仅在画板变淡，不显示在实际武器上。动作由自动瞄准驱动，不改变玩家移动控制。</li>
+<li><strong>全身参与，头部始终可读。</strong> 躯干、肩臂与重心随预备、出手和回势呈现各自风格：长棍转体横扫，多节鞭甩出连续墨弧，折角侧身掷出再伸手接回，尖束架稳直射并回弹，广角展开散射，重锤举起后带身下砸。举起、挥过和接回的武器轮廓避开头部，不靠把武器缩小来消除重叠。短闪与墨迹残影服务于轨迹读数；实际扣血才在目标处给命中反馈，挥空不冒充命中。</li>
+<li><strong>折角在正式 M2 用回旋镖。</strong> 以出手时的自动瞄准方向飞出，折返时追向角色持续更新的当前握手位置，移动可改变返程线路，接回时才恢复手持。去程和返程都按真实飞行轨迹判定；原型每次投掷对同一目标至多成功命中一次，去返程共用命中去重，仍可在返程打到别的敌人。不加入「返程自动追加一次伤害」等规则；单次投掷去重是稳定占位，不是长期平衡结论。旧定时双翼扫仅作沙盒可选对照，详见模块 5。</li>
+<li><strong>图形跨度决定距离，形态决定方式。</strong> 生效尺寸取最终生效笔画端点间的最大欧氏距离，与整张画的总笔长、外接框面积、界面缩放无关。平移、可精确落格的旋转／镜像、共线整笔／拆笔不改尺寸。类内距离随尺寸平滑增加，到了上限饱和；直线和接长共用连续曲线，不在命名门槛跳变。上一版直线跨度 2 格约 92 px、4 格约 144 px 可作初测参考，不约束最终平衡。折角和两档三角各有基准与上下限，较大的广角仍不能取代尖束的远距专长；鞭和锤只给窄幅范围收益。伤害、扫击次数、穿透和散射枚数不因尺寸自动上升。</li>
+<li><strong>按攻击方式表达真实边界。</strong> 长棍和多节鞭等直接挥击，以实际攻击帧可见的武器尖端／外缘掠过的位置为外边界；扫迹、武器比例和真实判定共用同一尺度，不另加看不见的外圈，也不画出打不到的装饰性延伸。重锤以实际砸点为圆心把有效冲击圈画清楚，圈可略大于较紧凑的锤身；尖束、广角以实际枪口（武器尖端）为发射和射程起点，以弹道或散射读出覆盖，不把手持长度当弹程。画板预演与战斗消费同一次解析，标明相同的起点和边界；回旋镖可预演出手与参考返程，并说明实际返程随移动而变，不画成固定回线承诺。</li>
+</ul>
+</section><section class="chapter" aria-labelledby="模块-3局外发现与重玩"><h2 id="模块-3局外发现与重玩">模块 3｜局外发现与重玩</h2>
+<ul>
+<li><strong>局外系统先做玩家图纸。</strong> 局外图鉴区分 <code>unknown / discovered</code> 等展示状态与本局是否可支付、是否有工具、是否满足融合条件。保存稳定 <code>blueprint_id</code>/<code>entry_id</code>，不保存完整静态配置。<code>BlueprintManager</code> 按 <code>run_id + blueprint_id</code> 去重，先写档，再显示「已解锁」；若存档失败可重试。显示几何范本和一句走位说明，不显示全套未发现配方答案。</li>
+<li><strong>四职业保留到长局验证之后。</strong> 描线员默认长棍，首次手画闭合并带进实战时返 8 黑墨（一次性奖励，不写入笔画可退款成本）；织盾匠一局挡 12 发解锁，起手方盾与周期反击；巡墨师一局磁吸 40 个原始墨滴解锁，起手回墨环与移动扩大吸附；阵图师一局以八卦阵减速 25 个不同敌人解锁，移动积累留下慢印。不影响所有人有两格起始出战容量。回墨环相关职业等弧工具或相应模板可用再开放。</li>
+<li><strong>纸页和画室仍是侧向成长。</strong> 按模块 1 的六个段落给页，Boss +4，指定首次发现 +1；<code>run_id</code> 结算只到账一次。保留草图架、试笔台、校准尺，分别侧重起手备选、练习、复盘，不靠永久加攻填补构筑缺陷。高对比和键位始终可调。M2 的开发沙盒不等于面向玩家的局外试笔台。</li>
+<li><strong>Steam 成就保留映射与本地优先。</strong> <code>ACH_FIRST_CLOSURE</code>/<code>ACH_STROKE_EIGHT</code> 按实际提交的对应闭合构筑并带入战斗判定；<code>ACH_BUILD_INKHOUSE</code>/<code>ACH_OPEN_SECRET</code> 按成功提交造物判定；<code>ACH_COMPLETE_PAGE</code> 按胜局判定。成就与图纸是两套里程碑，前者不授予图纸，后者仍要求有效实战使用。离线记本地、在线幂等同步。暂不开发随机道具商店。</li>
+</ul>
+</section><section class="chapter" aria-labelledby="模块-4json-配置契约与实例模型"><h2 id="模块-4json-配置契约与实例模型">模块 4｜JSON 配置契约与实例模型</h2>
+<h3 id="正式玩法数据与创作原稿">正式玩法数据与创作原稿</h3>
+<p><strong>正式玩法数据只用 <code>res://data/</code> 下的 JSON。</strong> M1 启动读取、校验、转强类型对象，<code>ContentCatalog</code> 按稳定 ID 提供只读访问；内容不在战斗中扫描文件或解析字典。场景、主题和动画仍用 Godot 资源。Windows 导出要包含玩法 JSON，独立运行校验，不依赖丢失文件时悄悄用旧 <code>.tres</code>。开发阶段检查引用、重复 ID、类目、数值范围、未知字段、匹配冲突、禁用道具、非法时间点和合成环路；报告文件、条目及字段。</p>
+<p>开发用形态库另存本地作者原稿，原笔画和标签可以独立于正式内容目录增改。相同原稿用于图墙和详情。只有明确选定并转为正式规则的作品进入下列运行时数据契约。玩家存档只记发现，不能反写开发者草图。</p>
+<p><strong>版本边界。</strong> 蓝图版本号不是 JSON <code>schema_version</code>。<code>EnemyArchetypeConfig</code> 延用原字段（<a href="specs/examples/enemy_archetype.json" title="仓库文件 · specs/examples/enemy_archetype.json">敌人示例</a>）；当前识别规则、波次和融合的 v2 结构继续有效。M2 的 <code>data/workshop/slice.json</code> 已升到 v3，保留厘墨（0.01 墨）长度账本，新增挥击时序与回旋飞行配置；不从旧 <code>base_price</code> 曲线猜新费率。三分钟 MVP 的正式 JSON 数值与旧玩法不随 M2 修订迁移。<code>docs/specs/</code> 的各版样例是文档夹具，不进发行数据源。</p>
+<h3 id="41-武器与识别配置的职责">4.1 武器与识别配置的职责</h3>
+<ul>
+<li><strong><code>WeaponShapeConfig</code>：</strong>稳定 <code>id</code>、翻译键、<code>tier</code>、<code>slot_weight</code>、<code>combat</code>、<code>upgrade_profile_id</code>、<code>visual_profile_id</code> 沿用；<code>topology</code> 是渲染或范本，不再靠 <code>required_strokes</code> 或 <code>evolution_from_ids</code> 唯一决定实战形态。兼容保留旧字段供迁移时读取；新版规则一律由 <code>PatternRuleConfig</code> 指向形态／变体。</li>
+<li><strong><code>PatternRuleConfig</code>（v2）：</strong><code>schema_version</code>、<code>id</code>、<code>shape_id</code>、<code>blueprint_id</code>（非图纸保底不填）、可选 <code>variant_id</code>、<code>priority:int</code>、<code>template:{grid_size,points,edges}</code>、<code>geometry_rule_id</code>。<code>points</code> 是整数格点，<code>edges</code> 存无向端点索引和 <code>kind</code>。M3 正式识别先接受 <code>segment</code>，弧工具上线后，<code>arc</code> 才连同可验证的弯侧／弧参数进入正式契约。指纹从范本生成，不手填两份；<code>geometry_rule_id</code> 引用注册判别（如最小内角阈值），不是可执行脚本；匹配产出的变体套用单独战斗参数。范本至少要能在所宣称的 5×5 格点复画。见<a href="specs/v1.2/examples/pattern_triangle_tip.json" title="仓库文件 · specs/v1.2/examples/pattern_triangle_tip.json">尖束三角识别样例</a>。</li>
+<li><strong>战斗档和解析结果：</strong>正式配置提供基准尺寸、基准距离和间隔、成长幅度与上下限、攻击时序及动作档引用；M2 正式折角解析为回旋投掷，旧双翼参数由切片配置单列 <code>comparison_sweep</code>，只有沙盒选项会启用，不改变正式识别结果或图纸索引。由识别确定生效笔画、形态和变体后，统一解析具体尺寸、距离、间隔及攻击几何。画板预演消费草稿的解析结果，换装冻结对应出战快照；渲染、判定、发弹和轨迹共用握点、尖端、落点和范围等参考量，不由 UI 另算一套。实时姿态和返程使用同一当前握点；每次投掷的命中记录在运行态去重，不改实例账本。M2 已校验有限正值、上下限、时序、攻击边界、返程接回和清理等技术约束。M3 后段的正式规则接入只写入本契约已有的 <code>PatternRuleConfig</code>，不另创识别格式；M4 再调整伤害、出手间隔和相对强度，期间不以占位数值作平衡结论。</li>
+<li><strong><code>BlueprintConfig</code> / 图纸索引：</strong>用 <code>blueprint_id</code> 查对应的 <code>pattern_rule_id</code> 或 <code>fusion_recipe_id</code>（二者择一）、<code>name_key</code> 和 <code>unlock_event_id</code>。图纸可复现范本，不储存任意玩家笔迹。暂不承诺上传自定义图纸。</li>
+<li><strong>未命中和尾巴策略</strong>放 <code>BoardRules</code>：格点大小、单框笔画上限、分量选择、允许的工具和尾巴容忍策略；普通兜底用 <code>shape.fallback_whip</code> 与 <code>shape.fallback_hammer</code>，即使匹配表有错也不能用保底掩盖无效内容配置。</li>
+</ul>
+<h3 id="42-融合经济与编辑状态">4.2 融合、经济与编辑状态</h3>
+<ul>
+<li><strong><code>FusionRecipeConfig</code>（v2）：</strong>保留 <code>ingredients[{shape_id,count}]</code>、<code>result_id</code>、<code>cost</code>、<code>inheritance_policy_id</code>、次数上限等；<code>requires.not_before_wave</code> 指将要出发的波次编号，不使用旧 <code>requires.at_or_after_s</code>。<code>run_flag_ids</code> 继续控制秘密条件；变体默认按所属形态匹配，需要跨变体区分时新增显式条件，不用画面坐标。例：<code>fusion.inkhouse</code> 有三角和正方各 1、<code>color_ink=2</code>、<code>not_before_wave=10</code>。重复材料必须来自不同的实例。</li>
+<li><strong><code>EconomyProfile</code>：</strong>开局出战格、最大出战权重、仓库可用画框、结构线长度费率及金额精度、各类非结构动作的独立报价、折损比例 <code>0.60</code>。黑墨与彩墨独立；奖励由波次配置引用，现有整数黑墨奖励换算为黑墨记账单位，不改变面额。手绘、图纸和沙盒都调用同一净操作报价，UI 不自行拼算价格。</li>
+<li><strong>运行态而非 JSON 定义：</strong><code>WeaponInstance</code> 含 <code>instance_id</code>、已锁 <code>strokes</code>、已提交强化、归属栏与识别输出。每个已付原笔记录 <code>stroke_id</code>、几何和实付结构黑墨（整数最小单位）；只按原值退款，不按现行报价反推。<code>WorkshopDraft</code> 持基线 revision、操作／撤销栈、费用计划和预览，不写正式武器、钱包或存档。<code>next_wave_index</code> 与本局事件记录来自会话；冻结后预演潜在效果，不改有效战斗快照。</li>
+</ul>
+<h3 id="43-wavetimelineconfigv2">4.3 <code>WaveTimelineConfig</code>（v2）</h3>
+<p><a href="specs/v1.2/examples/wave_timeline.json" title="仓库文件 · specs/v1.2/examples/wave_timeline.json">完整 15 波设计样例</a>。顶层包含 <code>schema_version:2</code>、<code>id</code>、<code>arena_id</code>、<code>difficulty_profile_id</code>、<code>budget_profile_id</code> 与 <code>waves[]</code>；由普通波时长派生战斗累计秒数，不再单独维护一份 900 秒绝对时间事件表。按 <code>index</code> 连续递增，最后一波必须为 Boss。</p>
+<ul>
+<li><strong>普通波：</strong><code>{index,kind:"normal",duration_s,spawn_profile_id,weight_gates?,events[],clear_reward}</code>。刷怪配置为组内速率曲线和权重；<code>weight_gates</code> 是 <code>{enemy_id,available_from_s}</code>，只影响该波常规池；<code>null</code> 表示整波禁用，下一波未写则放行。波内事件 <code>{id,at_s,kind,payload}</code> 用局部秒，<code>0 ≤ at_s &lt; duration_s</code>；跨波事件 ID 不重复。<code>spawn</code> 指敌人与预警、可选奖励资料；<code>environment</code> 指规则与预警／持续时间；<code>pickup</code> 指墨水数量与摆放条件；<code>regular_cutoff</code> 停普通刷怪并可清出生请求。<code>clear_reward</code> 直接定义黑墨／彩墨保底与可选 <code>ink_ticket_grant_id</code>；击杀和补发按同一个<strong>具体奖励项</strong>去重，不会误扣同一敌人的彩墨。波间工作台是必经状态，不再从 <code>events</code> 推「开画板」。</li>
+<li><strong>Boss 波：</strong><code>{index,kind:"boss",enemy_id,phase_profile_id,target_duration_s:{min,max}}</code>；无触发胜利的 <code>duration_s</code>。事件门槛、图鉴、颜色奖励等按波或明确的事件 ID 检查。</li>
+</ul>
+</section><section class="chapter" aria-labelledby="模块-5目标目录状态流与独立试笔沙盒"><h2 id="模块-5目标目录状态流与独立试笔沙盒">模块 5｜目标目录、状态流与独立试笔沙盒</h2>
+<p>继续使用现有 Godot 工程分层，不另建第二游戏工程：</p>
+<ul>
+<li><code>scripts/core/config/</code>：M1 的 <code>DataLoader</code>、类型定义与校验。独立于画板 UI 和战斗场景。</li>
+<li><code>scripts/progression/workshop/</code>：格点画布、编辑意图与 Undo、<code>GridPatternRecognizer</code>、武器草稿、单次提交。在无场景的测试中即可检查识别与报价。</li>
+<li><code>scripts/progression/codex/</code>：<code>BlueprintManager</code>、稳定图纸索引、解锁与复现计划。提交仍归工作台事务，档案交 <code>ProfileStore</code>。</li>
+<li><code>scripts/progression/crafting/</code>：原料查验、槽位权重、原料保留／消耗和继承；<code>scripts/run/director/</code> 只关心敌群、波末、Boss 和何时进入画板。<code>data/weapons/patterns/</code> 存放正式识别规则，<code>data/progression/blueprints/</code> 是规划的玩家图纸目录，当前正式长局时间轴数据入口为 <code>data/waves/timelines.json</code>；<code>tests/fixtures/workshop/</code> 放等价图、歧义图与成本账本数据。</li>
+</ul>
+<p><strong>完整游戏的目标流程。</strong> 启动 → 主菜单 → 职业／难度 → 载入 → 局内 → 结算 → 再战／画室。局内由 <code>Battle(wave 1–14) → WaveClear → Workshop(next_wave) → Battle/Boss(wave 15) → Finished</code> 管理。波末用一次性收据冻结战斗和奖励；Workshop、暂停、图鉴都不会让 <code>RunClock</code> 前进。打开图纸子页返回画板不丢草稿；关闭整局或切场景才清草稿；玩家主动返回主菜单不结算未提交方案。</p>
+<p><strong>正式责任边界：</strong><code>RunDirector</code> 发 <code>wave_cleared(run_id,wave_index)</code>；<code>Workshop</code> 持有 <code>next_wave_index + board_revision</code>，调用 <code>CraftingService</code> 验证并一次扣款、换装、发 <code>loadout_committed</code>；成功后才启动下一波。重复出发、过期版本、退款重复、消耗同一实例两次都不能改变已提交状态。<code>CombatWorld</code> 发 <code>weapon_effect_confirmed</code>，会话确认实例在本波出战，<code>BlueprintManager</code> 才请求档案写入；预览和沙盒信号不能触发解锁。全局 <code>EventBus</code> 仍只转发低频事实，不传每笔鼠标移动、碰撞或价格计算。</p>
+<p><strong>M2 启动入口：</strong>先进入模式选择菜单。「正式四波」和「试笔沙盒」分别加载独立场景；菜单不创建战斗会话，不提前引入职业、难度或局外成长。编辑器仍可单独运行两种场景及旧 MVP。</p>
+<p><strong>M2 开发沙盒（独立场景）：</strong></p>
+<ul>
+<li><strong>入口与循环。</strong> 从模式菜单进入独立 <code>scenes/weapon_sandbox.tscn</code>，在编辑器也可直接运行。在场内随时暂停并打开同一画板；「应用」成功后原地换装、恢复测试，玩家和目标站位不变，清掉旧武器的待发连击、飞行中的回旋镖、其他玩家弹体、场域和残影，不清除敌方攻击来掩盖换装测试。「取消」丢弃草稿、按原状态继续；校验失败留在画板，不扣墨、不重置攻击。</li>
+<li><strong>木桩与真实敌人。</strong> 支持在预设或指定位置生成静止受击木桩，能复测正前、两翼、射程边缘和壁垒正反面；另用正式点怪、狙击、壁垒 AI 测追逐、远程压力和绕侧。提供一键清场、回到固定测试站位；记录／显示位置、实际命中次数和扣血，方便在同一布置对比武器。生成目标不依赖波次计时。</li>
+<li><strong>折角对照。</strong> 默认用正式回旋镖；可在沙盒选 v1.3 的定时双翼扫（首拍正前与一翼、第二拍补另一翼）作同布置对照。对照选项不出现在正式模式、正式预演或图纸，不产生解锁或持久进度，不改变折角的识别、图形或报价。</li>
+<li><strong>经济与隔离。</strong> 无限试画仍显示正式报价，只在沙盒放开余额不足；有限模式允许设定本地测试余额并走正常扣返款。两者复用 <code>FreeWorkshop</code>、识别器、账本、武器与战斗判定，不走第二套手感实现。无正式波次、通关结算、存档、成就或图纸解锁，测试奖励也不流入正式局。</li>
+</ul>
+<h3 id="从形态库选中作品后接入正式规则">从形态库选中作品后接入正式规则</h3>
+<p>先在形态库中保存作者原稿。作品被选中用于实战后，开发者用规则编辑器检查直线范本。若需要新的几何判别，先在识别器中注册，再用编辑器引用；已有判别可供多条规则复用。</p>
+<ul>
+<li><strong>同一套判定。</strong> 编辑器复用正式格点、<code>GridPatternRecognizer</code> 和配置校验。检查正式范本时显示规范化后的顶点、边、环、生效分量、命中规则与优先级冲突。校验作用于正式规则发布。完整创作原稿始终保留。</li>
+<li><strong>一条规则一次写完。</strong> 保存稳定 <code>id</code>、形态、可选 <code>blueprint_id</code>、优先级、可在所宣称格点复画的 <code>points/edges</code>，以及已注册的 <code>geometry_rule_id</code>。战斗档只引用现有动作和尺寸曲线，不在编辑器里另写判定。每种规则至少带一个必须命中的正例，和一个必须落到写明的其他形态或保底的反例。</li>
+<li><strong>写进正式数据。</strong> 通过校验后写入 <code>data/weapons/patterns/</code>，由现有加载器和测试读取。新规则可在试笔沙盒装备，预演、手持和判定仍共用一次解析。编辑器不解锁图纸、不写存档、不改变报价。</li>
+<li><strong>M3 后段接入六种直线武器。</strong> Y 型分叉、正方环盾、长方定向挡板、五角星、凸六边、凸八边。正方同时是墨屋原料。每一种都要能用一句走位说明解释，并在沙盒核对可见边界。回墨环继续等弧工具。有成本的尾部配件、两种完整解释并存时的玩家自选、10×10 以上画板和作画引导不纳入 M3 验收。</li>
+</ul>
+</section><section class="chapter" aria-labelledby="模块-6分阶段验收"><h2 id="模块-6分阶段验收">模块 6｜分阶段验收</h2>
+<h3 id="m1m2-的回归基线">M1、M2 的回归基线</h3>
+<p><img alt="M2 八个可复画的五乘五格点范例，从长棍、折角到带单尾的三角" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMzEwIiB2aWV3Qm94PSIwIDAgNjQwIDMxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4NCiAgPHRpdGxlIGlkPSJ0aXRsZSI+TTIg5q2m5Zmo55qE5qC854K56IyD5L6LPC90aXRsZT4NCiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj7lhavkuKrkupTkuZjkupTmoLzngrnnpLrmhI/kvp3mrKHkuLrplb/mo43jgIHmjqXplb/plb/mo43jgIHmipjop5LjgIHlsJbmnZ/kuInop5LjgIHlub/op5LkuInop5LjgIHlpJroioLpnq3jgIHkuI3op4TliJnph43plKTlkozluKbljZXlsL7nmoTlub/op5LkuInop5LjgILmnIDlkI7kuIDlm77nmoTmt6HoibLlsL7nur/kuI3lj4LmiJjjgII8L2Rlc2M+DQogIDxkZWZzPg0KICAgIDxwYXR0ZXJuIGlkPSJkb3RzIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPg0KICAgICAgPGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjEuNSIgZmlsbD0iI2IwYTc4ZiIvPg0KICAgIDwvcGF0dGVybj4NCiAgICA8ZyBpZD0iZ3JpZCI+DQogICAgICA8cmVjdCB4PSItNyIgeT0iLTciIHdpZHRoPSI5NCIgaGVpZ2h0PSI5NCIgcng9IjgiIGZpbGw9IiNmM2VkZGQiIHN0cm9rZT0iI2NiYzBhNiIvPg0KICAgICAgPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiBmaWxsPSJ1cmwoI2RvdHMpIi8+DQogICAgPC9nPg0KICA8L2RlZnM+DQogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI2NDAiIGhlaWdodD0iMzEwIiByeD0iMTQiIGZpbGw9IiNmYmY4ZWUiLz4NCiAgPGcgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgTm90byBTYW5zIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMjYyYjMxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4NCiAgICA8dGV4dCB4PSI4MCIgeT0iMTM1Ij7plb/mo408L3RleHQ+DQogICAgPHRleHQgeD0iMjQwIiB5PSIxMzUiPuaOpemVv+mVv+ajjTwvdGV4dD4NCiAgICA8dGV4dCB4PSI0MDAiIHk9IjEzNSI+5oqY6KeSPC90ZXh0Pg0KICAgIDx0ZXh0IHg9IjU2MCIgeT0iMTM1Ij7lsJbmnZ/kuInop5I8L3RleHQ+DQogICAgPHRleHQgeD0iODAiIHk9IjI4MCI+5bm/6KeS5LiJ6KeSPC90ZXh0Pg0KICAgIDx0ZXh0IHg9IjI0MCIgeT0iMjgwIj7lpJroioLpnq08L3RleHQ+DQogICAgPHRleHQgeD0iNDAwIiB5PSIyODAiPuS4jeinhOWImemHjemUpDwvdGV4dD4NCiAgICA8dGV4dCB4PSI1NjAiIHk9IjI4MCI+5LiJ6KeS77yL5LiN55Sf5pWI5Y2V5bC+PC90ZXh0Pg0KICA8L2c+DQogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4NCiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MCAyOCkiPg0KICAgICAgPHVzZSBocmVmPSIjZ3JpZCIvPg0KICAgICAgPHBhdGggZD0iTTI0IDQwIEg1NiIgc3Ryb2tlPSIjMjIyNjJkIi8+DQogICAgPC9nPg0KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIwMCAyOCkiPg0KICAgICAgPHVzZSBocmVmPSIjZ3JpZCIvPg0KICAgICAgPHBhdGggZD0iTTggNDAgSDcyIiBzdHJva2U9IiMzNzU3NTUiLz4NCiAgICA8L2c+DQogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzYwIDI4KSI+DQogICAgICA8dXNlIGhyZWY9IiNncmlkIi8+DQogICAgICA8cGF0aCBkPSJNMjQgNDAgSDU2IEw0MCA4IiBzdHJva2U9IiM3OTU0MmUiLz4NCiAgICA8L2c+DQogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIwIDI4KSI+DQogICAgICA8dXNlIGhyZWY9IiNncmlkIi8+DQogICAgICA8cGF0aCBkPSJNMjQgNDAgSDU2IEw4IDggWiIgc3Ryb2tlPSIjMTQ2NjYzIi8+DQogICAgPC9nPg0KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwIDE3MykiPg0KICAgICAgPHVzZSBocmVmPSIjZ3JpZCIvPg0KICAgICAgPHBhdGggZD0iTTI0IDQwIEg1NiBMNDAgOCBaIiBzdHJva2U9IiMyMTdhNjkiLz4NCiAgICA8L2c+DQogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAwIDE3MykiPg0KICAgICAgPHVzZSBocmVmPSIjZ3JpZCIvPg0KICAgICAgPHBhdGggZD0iTTggNDAgSDcyIE00MCA0MCBWOCIgc3Ryb2tlPSIjNmQ1MDdiIi8+DQogICAgICA8Y2lyY2xlIGN4PSI0MCIgY3k9IjQwIiByPSIzIiBmaWxsPSIjNmQ1MDdiIiBzdHJva2U9IiNmYmY4ZWUiIHN0cm9rZS13aWR0aD0iMS4yNSIvPg0KICAgIDwvZz4NCiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNjAgMTczKSI+DQogICAgICA8dXNlIGhyZWY9IiNncmlkIi8+DQogICAgICA8cGF0aCBkPSJNMjQgMjQgSDU2IFY1NiBIMjQgWiIgc3Ryb2tlPSIjODU1YzM0Ii8+DQogICAgPC9nPg0KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMCAxNzMpIj4NCiAgICAgIDx1c2UgaHJlZj0iI2dyaWQiLz4NCiAgICAgIDxwYXRoIGQ9Ik00MCA4IEg3MiIgc3Ryb2tlPSIjYTQ5ZjkxIiBzdHJva2UtZGFzaGFycmF5PSIzIDUiLz4NCiAgICAgIDxwYXRoIGQ9Ik0yNCA0MCBINTYgTDQwIDggWiIgc3Ryb2tlPSIjMjE3YTY5Ii8+DQogICAgPC9nPg0KICA8L2c+DQo8L3N2Zz4NCg=="></p>
+<p>旧六波、正式四波和沙盒各自独立。M2 结档时核对了等价图、T 接点的落笔顺序、正方与长方、普通五边与星形、自交、单尾、空图、重叠以及过期提交。横线与斜线整笔／拆笔同价同射程；非生效笔仍付费，无法通过多分量拆笔提高战力。待机、举起、挥过和接回均保留真实图案比例。木桩内外点与真实追兵用于核实前扫、锤击圆、枪口、飞出和接回。验证结果以本页开头的记录为准；<a href="history/M2阶段测试文档/M2-武器规则卡.md" title="仓库文件 · history/M2阶段测试文档/M2-武器规则卡.md">M2 武器规则卡</a>保留当时可以亲手复画的实例。</p>
+<h3 id="m3-从形态库到第一批可玩作品">M3 从形态库到第一批可玩作品</h3>
+<p>形态库先按开篇的 10 → 11 流程独立验收。目录可用后，主要工作是实际画出、比较、整理形态。下表在设计者选定接入作品后使用。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>后段验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>六项正式规则</td>
+<td>Y 分叉、正方、长方、五角星、凸六边、凸八边均有格点正例与最易混淆的反例；正方排除长方、五角星排除普通五边。规则通过正式加载器和自动测试，在沙盒中核对可见边界。</td>
+</tr>
+<tr>
+<td>玩家图纸</td>
+<td>出战且产生有效行为后才记录。失败局保留发现，预览、沙盒和备战均不触发。空框生成、已有线段增量补齐、冲突需用户确认，手绘与一键同绘同价。</td>
+</tr>
+<tr>
+<td>出战与备战</td>
+<td>两格起手、最多四格出战，四格备战，用已购武器可免费换栏。重复出发、过期提交、取消均不会重复扣款或复制武器。多件同场的具体表现到该环节再设计。</td>
+</tr>
+<tr>
+<td>双框墨屋</td>
+<td>第 10 波起，两件实物三角与正方各一，另付 2 彩墨，一次提交消耗原料并生成墨屋。单画框房屋轮廓、未到波数、材料不足或重复借同一实例均不能融合。用短波或固定种子设置工作台试玩入口，正式四波和融合门槛保持各自原规则。</td>
+</tr>
+</tbody>
+</table>
+</div><p>设计者形态库可以收录复杂草图。玩家侧的大画板、弧工具、作画引导、尾部配件、多解释自选、附魔和更多高级配方均留待后续；M3 的正式识别仍聚焦直线。每次交接记录实际落地的规则、场景和数据，分别写明自动测试与真人试过哪些项目。</p>
+<h3 id="m4-长局与-m5-对外验证">M4 长局与 M5 对外验证</h3>
+<ul>
+<li><strong>M4。</strong> 以固定种子分别测试保留基础武器、闭合专精和造物三条路线，验证 14 个普通波末工作台、900 秒普通战斗和第 15 波 Boss 的胜负结算。核对切波清理、临时补救、彩墨可达性和实体预算，再调伤害、间隔与相对强度，包括回旋镖单次投掷的命中占位规则。图鉴、局外存档、职业与画室按各自接口逐步接入。</li>
+<li><strong>M5。</strong> 真人试玩记录第一次有效识别、首次主动保留开放图、每波编辑时长、手绘与图纸复现比例、墨水折损误解，以及不换装或整套换装的频率。根据实际使用情况决定更多配方。进入 Steam 测试候选前，在外部 Windows 环境验证发行包独立启动，同时核对可读预警、本地化、离线成就队列和高压帧时间。</li>
+</ul>
+</section><section class="chapter" aria-labelledby="待定事项与交接"><h2 id="待定事项与交接">待定事项与交接</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>事项</th>
+<th>何时处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>特殊外形无法正式识别</td>
+<td>先保存完整原画。选中接入游戏时，以具体画例决定如何解释分离部件、嵌套、歧义。</td>
+</tr>
+<tr>
+<td>兵营出兵或墨屋挡弹喷墨、法杖施法方式、同场武器如何出手</td>
+<td>先完成形态收集。设计对应可玩武器或多栏位时再选定，原稿可以包含多个轮廓变体。</td>
+</tr>
+<tr>
+<td>圆规售价、弧线的解锁与实战曲线</td>
+<td>玩家弧工具接入时细化。创作画板始终允许先画圆弧。</td>
+</tr>
+<tr>
+<td>早期小彩蛋与晚期隐藏造物</td>
+<td>彩蛋目录扩展时逐件定获得方式和耗材；现有五款晚期方案的门槛只适用于这五款。</td>
+</tr>
+<tr>
+<td>完整文具美术、附魔与更多配件</td>
+<td>后续里程碑根据试玩与产能安排，保留玩家自由涂画空间。</td>
+</tr>
+<tr>
+<td>外机 SDL2 加载来源与试玩包兼容性</td>
+<td>结合受影响电脑、实际使用的 EXE 和 ZIP 复验，进入发行回归。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>下一次接手从这里开始。</strong> 实现独立 Godot 形态库的第一条完整路径：空白画图 → 本地保存 → 图墙选中 → 重开找回 → 复制改画。已收录数量按库中实际保存、可重新打开的作品统计。尚无正式 M3 实现或真人验收记录。</p>
+<p><strong>单一维护入口。</strong> 本文是项目设计、开发顺序和当前进度的唯一维护源。完成节点或变更决定后，原地更新对应章节、开篇状态和下一步。随后在仓库根目录运行 <code>python docs/render_blueprint.py</code> 刷新<a href="几何墨迹-总设计蓝图.html" title="仓库文件 · 几何墨迹-总设计蓝图.html">离线可视版</a>。生成页面需要 Python 和 Python-Markdown；阅读只需浏览器。历史创意稿、蓝图和测试报告用于追溯，运行与导出说明集中在 <a href="../README.md" title="仓库文件 · ../README.md">README</a>。</p>
+<p>追溯阶段决定时，可从 <a href="几何墨迹-总设计蓝图-v2.0.md" title="仓库文件 · 几何墨迹-总设计蓝图-v2.0.md">v2.0 蓝图快照</a>、<a href="history/历史蓝图/" title="仓库文件 · history/历史蓝图/">更早的蓝图</a>和<a href="history/历史提示词文档/" title="仓库文件 · history/历史提示词文档/">历次交接记录</a>查起。</p></section></main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const menu = $('menu'), query = $('query'), nav = $('chapter-nav'), results = $('results');
+  document.body.classList.add('js');
+  document.querySelector('.finder').hidden = false;
+  $('print').hidden = false;
+  $('print').onclick = () => window.print();
+  const mobile = window.matchMedia('(max-width: 800px)');
+  menu.open = !mobile.matches;
+  const chapters = [...document.querySelectorAll('main .chapter')];
+  const index = [...document.querySelectorAll('main .intro, main .chapter')].map(section => {
+    const header = section.querySelector('h2');
+    const blocks = [...section.querySelectorAll('h2,h3,h4,p,li,tr,pre')];
+    return {title:header ? header.textContent : '开篇', blocks};
+  });
+  let number = 0;
+  index.forEach(({blocks}) => blocks.forEach(el => {if (!el.id) el.id = 'text-' + ++number;}));
+
+  function search() {
+    const term = query.value.trim().toLowerCase();
+    results.replaceChildren();
+    nav.hidden = !!term;
+    results.hidden = !term;
+    $('result-status').textContent = '';
+    if (!term) return;
+    let count = 0;
+    for (const {title, blocks} of index) {
+      const target = blocks.find(el => el.textContent.toLowerCase().includes(term));
+      if (!target) continue;
+      count++;
+      const text = target.textContent.trim(), position = text.toLowerCase().indexOf(term);
+      const result = document.createElement('a'), excerpt = document.createElement('small');
+      const mark = document.createElement('mark');
+      result.className = 'match';
+      result.href = '#' + encodeURIComponent(target.id);
+      mark.textContent = text.slice(position, position + term.length);
+      excerpt.append((position > 15 ? '…' : '') + text.slice(Math.max(0, position-15), position),
+          mark, text.slice(position + term.length, position + term.length + 36));
+      result.append(title, excerpt);
+      results.append(result);
+    }
+    $('result-status').textContent = count ? count + ' 个章节含有匹配文字' : '未找到匹配文字';
+  }
+  query.addEventListener('input', search);
+  menu.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    if (mobile.matches) menu.open = false;
+    const el = $(decodeURIComponent(link.hash.slice(1)));
+    if (el) {el.setAttribute('data-flash','');setTimeout(() => el.removeAttribute('data-flash'), 1500);}
+  });
+  const links = [...nav.querySelectorAll('a')];
+  function activeChapter() {
+    let active = -1;
+    for (let i=0;i<chapters.length;i++) {
+      if (chapters[i].getBoundingClientRect().top <= 90) active = i;
+    }
+    links.forEach((link,i) => {
+      if (i===active) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  let scheduled = false;
+  window.addEventListener('scroll', () => {
+    if (!scheduled) requestAnimationFrame(() => {activeChapter(); scheduled=false;});
+    scheduled = true;
+  }, {passive:true});
+  activeChapter();
+})();
+</script>
+</body>
+</html>

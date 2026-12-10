@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几何墨迹 · 武器形态库试画示意</title>
+</head>
+<body>
+<section id="ink-shape-library" aria-label="武器形态库试画窗口">
+  <style>
+    #ink-shape-library { color-scheme:light dark; --paper:light-dark(#fffdf6,#25251f); --ink:light-dark(#242921,#eeeede); --rule:light-dark(#cdcec2,#54584c); --wash:light-dark(#f0f3e7,#353b31); --accent-ink:light-dark(#356049,#c1d9ad); color:var(--ink); background:var(--paper); font:14px/1.5 system-ui,sans-serif; padding:16px; border:1px solid var(--rule); border-radius:12px; }
+    #ink-shape-library * { box-sizing:border-box; }
+    #ink-shape-library h3 { font:600 16px/1.5 system-ui,sans-serif; margin:0 0 8px; }
+    #ink-shape-library .workspace { display:grid; grid-template-columns:minmax(200px,0.9fr) minmax(230px,1.3fr); gap:20px; }
+    #ink-shape-library .actions { display:flex; flex-wrap:wrap; gap:5px; margin:7px 0; align-items:center; }
+    #ink-shape-library button,#ink-shape-library input,#ink-shape-library select { font:inherit; color:inherit; background:var(--paper); border:1px solid var(--rule); border-radius:5px; padding:5px 8px; min-width:0; }
+    #ink-shape-library button { cursor:pointer; }
+    #ink-shape-library button:disabled { opacity:.5; cursor:default; }
+    #ink-shape-library .primary,#ink-shape-library button[aria-pressed=true] { background:var(--wash); border-color:var(--accent-ink); color:var(--accent-ink); }
+    #ink-shape-library input { width:100%; }
+    #ink-shape-library .board { position:relative; margin:2px auto; width:100%; max-width:295px; aspect-ratio:1; }
+    #ink-shape-library .board svg { width:100%; height:100%; }
+    #ink-shape-library .points { position:absolute; inset:0; display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(5,1fr); }
+    #ink-shape-library .points button { background:transparent; border:0; border-radius:50%; padding:0; }
+    #ink-shape-library .gallery { margin-top:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(93px,1fr)); gap:7px; }
+    #ink-shape-library .gallery button { display:flex; flex-direction:column; align-items:center; gap:3px; overflow-wrap:anywhere; }
+    #ink-shape-library .gallery svg { width:60px; height:60px; }
+    #ink-shape-library .hint { margin:.4em 0; }
+    @media (max-width:560px) { #ink-shape-library .workspace { grid-template-columns:1fr; } }
+  </style>
+  <div class="workspace">
+    <div>
+      <h3>试画板</h3>
+      <input data-name aria-label="形态名称" maxlength="40" placeholder="给形态起个名字">
+      <div class="board"><svg data-board viewBox="0 0 100 100" aria-label="当前完整草图" role="img"></svg><div class="points" aria-label="五乘五格点"></div></div>
+      <div class="actions"><select data-tool aria-label="绘图工具"><option value="line">直线</option><option value="circle">圆</option></select><button data-undo>撤销一笔</button><button data-save class="primary">存入形态库</button></div>
+      <p class="hint" aria-live="polite" data-hint>依次点两个格点画一笔。</p>
+    </div>
+    <div>
+      <h3>形态库 · <span data-count></span></h3>
+      <input type="search" data-search aria-label="搜索形态名称" placeholder="按名称查找">
+      <div class="actions"><button data-new>新建草图</button><button data-copy>复制为新形态</button></div>
+      <div class="gallery" aria-label="形态缩略图"></div>
+    </div>
+  </div>
+</section>
+<script>
+(() => {
+  const root = document.getElementById('ink-shape-library');
+  const get = selector => root.querySelector(selector);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svgNode = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+  const connected = (...points) => points.slice(1).map((point,i) => ['line', ...points[i], ...point]);
+  const seeds = [
+    {name:'长棍', strokes:connected([1,3],[3,1])},
+    {name:'折角', strokes:connected([0,2],[2,1],[4,2])},
+    {name:'分叉杖', strokes:[...connected([2,4],[2,2],[0,0]), ...connected([2,2],[4,0])]},
+    {name:'方盾', strokes:connected([0,0],[4,0],[4,4],[0,4],[0,0])},
+    {name:'圆头杖', strokes:[['circle',2,1,3,1], ...connected([2,2],[2,4])]},
+    {name:'带门小屋', strokes:[...connected([0,2],[2,0],[4,2],[4,4],[0,4],[0,2],[4,2]), ...connected([1,4],[1,3],[2,3],[2,4])]}
+  ];
+  let items = structuredClone(seeds), index = -1, strokes = [], start = null;
+  const coord = n => 10 + n * 20;
+  function draw(svg, lines) {
+    for (const [kind, x, y, x2, y2] of lines) {
+      const shape = kind === 'circle' ? svgNode('circle',{cx:coord(x),cy:coord(y),r:20*Math.hypot(x2-x,y2-y)}) : svgNode('line',{x1:coord(x),y1:coord(y),x2:coord(x2),y2:coord(y2)});
+      shape.setAttribute('fill','none'); shape.setAttribute('stroke','currentColor'); shape.setAttribute('stroke-width',3); shape.setAttribute('stroke-linecap','round'); svg.append(shape);
+    }
+  }
+  function board() {
+    const svg = get('[data-board]'); svg.replaceChildren();
+    for (let y=0;y<5;y++) for(let x=0;x<5;x++) {
+      const selected = start && start[0]===x && start[1]===y;
+      svg.append(svgNode('circle',{cx:coord(x),cy:coord(y),r:selected?3.5:1.3,fill:selected?'var(--accent-ink)':'var(--rule)'}));
+    }
+    draw(svg,strokes); get('[data-undo]').disabled = !start && !strokes.length;
+    get('[data-save]').disabled = strokes.length===0; get('[data-copy]').disabled = !strokes.length;
+    get('[data-save]').textContent = index<0?'存入形态库':'保存修改';
+  }
+  function gallery() {
+    const container = get('.gallery'); container.replaceChildren(); get('[data-count]').textContent = items.length;
+    items.forEach((item,i) => {
+      if (!item.name.includes(get('[data-search]').value.trim())) return;
+      const btn=document.createElement('button'); btn.setAttribute('aria-pressed',String(i===index));
+      const svg=svgNode('svg',{viewBox:'0 0 100 100','aria-hidden':'true'}); draw(svg,item.strokes);
+      btn.append(svg,document.createTextNode(item.name)); btn.addEventListener('click',()=>select(i)); container.append(btn);
+    });
+    if (!container.childElementCount) container.textContent='没有匹配的形态';
+  }
+  function select(i) {
+    index=i; start=null; strokes=i<0?[]:structuredClone(items[i].strokes);
+    get('[data-name]').value=i<0?'':items[i].name; board(); gallery();
+    get('[data-hint]').textContent='依次点两个格点画一笔。';
+  }
+  for(let y=0;y<5;y++) for(let x=0;x<5;x++) {
+    const btn=document.createElement('button'); btn.setAttribute('aria-label','格点 '+(x+1)+'，'+(y+1));
+    btn.addEventListener('click',()=>{
+      if (!start) {start=[x,y]; get('[data-hint]').textContent='再点一个格点完成这一笔。';}
+      else {
+        const [a,b]=start,kind=get('[data-tool]').value;
+        if (kind==='circle' && Math.hypot(x-a,y-b)>Math.min(a+.5,4.5-a,b+.5,4.5-b)) {
+          get('[data-hint]').textContent='圆会超出试画板，请选更近的边缘点。'; return;
+        }
+        if(a!==x||b!==y) strokes.push([kind,a,b,x,y]);
+        start=null; get('[data-hint]').textContent='继续画，或保存当前形态。';
+      }
+      board();
+    });
+    get('.points').append(btn);
+  }
+  get('[data-tool]').onchange=()=>{start=null;board();get('[data-hint]').textContent=get('[data-tool]').value==='circle'?'先点圆心，再点边缘。':'依次点两个格点画一笔。';};
+  get('[data-undo]').onclick=()=>{if(start)start=null;else strokes.pop();board();};
+  get('[data-search]').oninput=gallery; get('[data-new]').onclick=()=>select(-1);
+  get('[data-copy]').onclick=()=>{index=-1;start=null;get('[data-name]').value=(get('[data-name]').value||'草图')+' · 变体';board();gallery();get('[data-hint]').textContent='修改后保存为另一件形态。';};
+  get('[data-save]').onclick=()=>{
+    const item={name:get('[data-name]').value.trim()||'草图 '+(items.length+1),strokes:structuredClone(strokes)};
+    if(index<0){items.push(item);index=items.length-1;}else items[index]=item;
+    get('[data-search]').value='';select(index);get('[data-hint]').textContent='已加入本次试画的形态库。';
+    const snapshot={modelContent:null,privateContent:{items,index}};
+    if(new TextEncoder().encode(JSON.stringify(snapshot)).length<16000) window.openai?.setWidgetState?.(snapshot)?.catch(()=>{});
+  };
+  function restore(state) {
+    const saved=state?.privateContent;
+    if(!Array.isArray(saved?.items)||!saved.items.length||!saved.items.every(item=>typeof item?.name==='string' && Array.isArray(item.strokes) && item.strokes.every(s=>Array.isArray(s) && s.length===5 && ['line','circle'].includes(s[0]) && s.slice(1).every(Number.isFinite)))) return false;
+    items=structuredClone(saved.items);select(Number.isInteger(saved.index) && items[saved.index]?saved.index:-1);return true;
+  }
+  if(!restore(window.openai?.widgetState))select(-1);
+  window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
+})();
+</script>
+</body>
+</html>
