@@ -3,8 +3,10 @@ extends Resource
 
 const MAX_AXIS: int = 64
 const CENTI_PER_INK: int = 100
+const DEFAULT_WORLD_PX_PER_GRID: float = 30.0
 
 @export_storage var grid_size: Vector2i
+@export_storage var world_px_per_grid: float = DEFAULT_WORLD_PX_PER_GRID
 @export_storage var stroke_limit: int
 @export_storage var tip_angle_deg: float
 @export_storage var long_stick_length: float

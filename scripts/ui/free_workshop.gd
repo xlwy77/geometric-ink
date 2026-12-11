@@ -281,12 +281,9 @@ func _preview_candidate(a: Vector2i, b: Vector2i) -> void:
 
 
 func _prediction(resolved: WorkshopAttack, used: bool) -> String:
-	var effect: String = "%s · %.0f px" % [resolved.title, resolved.reach]
-	if _resolved != null and _resolved.form == resolved.form:
-		if is_equal_approx(_resolved.reach, resolved.reach):
-			effect = "仍是%s · 距离不变" % resolved.title
-		else:
-			effect = "%s · 距离 %.0f → %.0f px" % [resolved.title, _resolved.reach, resolved.reach]
+	var effect := resolved.title + " · " + resolved.range_label()
+	if _resolved != null and _resolved.form == resolved.form and _resolved.range_label() != resolved.range_label():
+		effect = "%s · %s → %s" % [resolved.title, _resolved.range_label(), resolved.range_label()]
 	return effect if used else "这笔暂不参战 · " + effect
 
 
@@ -303,8 +300,8 @@ func _refresh() -> void:
 			break
 	var identified: GridPatternRecognizer.MatchResult = plan.match_result
 	grid.update_board(_rules.grid_size, strokes, identified, _selected_id)
-	_grid_caption.text = "%d × %d 格点   /   %d/%d 笔   /   淡线不参与攻击" % [
-		_rules.grid_size.x, _rules.grid_size.y, strokes.size(), _rules.stroke_limit]
+	_grid_caption.text = "%d × %d 格点  /  %d/%d 笔  /  战场每格 %s px" % [
+		_rules.grid_size.x, _rules.grid_size.y, strokes.size(), _rules.stroke_limit, str(_rules.world_px_per_grid).trim_suffix(".0")]
 	undo_button.disabled = not _draft.can_undo()
 	thicken_button.text = "加粗 · %s" % BoardRules.format_ink(_rules.thicken_price_centi)
 	thicken_button.disabled = selected == null or selected.thickness >= _rules.thick_limit
@@ -318,17 +315,23 @@ func _refresh() -> void:
 	if _resolved_serial != _draft.edit_serial or identified == null:
 		_resolved = _equipped if _draft.edit_serial == 0 and identified != null else WorkshopAttack.resolve(_config, identified, strokes, _comparison_fold)
 		_resolved_serial = _draft.edit_serial
-	_preview.show_attack(_resolved, _equipped)
+	_preview.show_attack(_resolved, _equipped, _rules.world_px_per_grid)
 	_title.text = "空框" if _resolved == null else _resolved.title
 	_title.add_theme_color_override(&"font_color", InkArt.MUTED if _resolved == null else _resolved.color)
 	_summary.text = "空框不能出战。用两点画一笔，或撤销擦除。" if _resolved == null else _resolved.summary
 	_details.text = ""
 	if _resolved != null:
 		var title_change: String = "保持 %s" % _resolved.title if _equipped.form == _resolved.form else "%s → %s" % [_equipped.title, _resolved.title]
-		_details.text = "%s\n距离 %.0f → %.0f px  /  间隔 %.2f → %.2f 秒" % [
-			title_change, _equipped.reach, _resolved.reach, _equipped.cooldown, _resolved.cooldown]
+		var distance := _resolved.range_label()
+		if _equipped.form == _resolved.form and distance != _equipped.range_label():
+			distance = _equipped.range_label() + " → " + distance
+		_details.text = "%s\n%s  /  间隔 %.2f → %.2f 秒" % [
+			title_change, distance, _equipped.cooldown, _resolved.cooldown]
 		var changes: PackedStringArray = []
-		changes.append("跨度 %.2f 格" % _resolved.span)
+		if _resolved.form == GridPatternRecognizer.Form.HAMMER:
+			changes.append("柄长 %.2f 格 · 锤头面积 %.2f 平方格" % [identified.hammer_handle_length, identified.hammer_head_area])
+		else:
+			changes.append("跨度 %.2f 格" % _resolved.span)
 		changes.append("单击 %.0f" % _resolved.damage)
 		if identified.shape == GridPatternRecognizer.Shape.TRIANGLE:
 			changes.append("最小内角 %.1f°" % identified.min_angle_deg)

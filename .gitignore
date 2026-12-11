@@ -1,6 +1,8 @@
 # Godot editor cache, local exports and local export credentials.
 /.godot/
-/builds/
+/builds/*
+!/builds/.gdignore
+!/builds/目录说明.txt
 /export_credentials.cfg
 /*.exe
 /*.pck

@@ -21,6 +21,10 @@ func copy() -> BoardStroke:
 	return BoardStroke.new(id, a, b, paid_black_ink, thickness)
 
 
+func ink_width(pixels_per_grid: float) -> float:
+	return (3.4 + thickness * 1.15) * pixels_per_grid / BoardRules.DEFAULT_WORLD_PX_PER_GRID
+
+
 static func copies(strokes: Array[BoardStroke]) -> Array[BoardStroke]:
 	var result: Array[BoardStroke] = []
 	for line: BoardStroke in strokes:

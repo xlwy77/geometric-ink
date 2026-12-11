@@ -57,7 +57,7 @@ func _ready() -> void:
 		return
 	add_to_group(&"ink_enemies")
 	(body_shape.shape as CircleShape2D).radius = _archetype.body_radius_px
-	(hurt_shape.shape as CircleShape2D).radius = _archetype.hurt_radius_px
+	(hurt_shape.shape as CircleShape2D).radius = hurt_radius()
 	(contact_shape.shape as CircleShape2D).radius = _archetype.contact_radius_px
 	health.damaged.connect(_on_damage)
 	health.died.connect(_on_died)
@@ -71,6 +71,10 @@ func _ready() -> void:
 	hurtbox.guard_facing = facing
 	contact.damage = strength
 	contact.knockback = _archetype.contact_knockback_px_s
+
+
+func hurt_radius() -> float:
+	return _archetype.hurt_radius_px
 
 
 func _on_damage(_amount: float) -> void:

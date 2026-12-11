@@ -24,7 +24,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var store := Store.new()
-	store.directory = "res://builds/shape-store-test-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()]
+	store.directory = "res://builds/qa/temp/shape-store-test-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var location := ProjectSettings.globalize_path(store.directory)
 	_check(store.load_all().is_empty() and store.last_error.is_empty(), "fresh empty library")
 	var first: Dictionary = store.save_shape("shape_00000000000000000000000000000001", "", [" 草图 ", "", "草图"], STROKES)

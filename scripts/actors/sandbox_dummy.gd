@@ -26,7 +26,7 @@ func _ready() -> void:
 	hurtbox.collision_mask = 0
 	hurtbox.monitoring = false
 	var circle: CircleShape2D = CircleShape2D.new()
-	circle.radius = 10.0 if _guard == null else _guard.hurt_radius_px
+	circle.radius = hurt_radius()
 	if _guard != null:
 		hurtbox.guard_facing = _facing
 		hurtbox.guard_dot = _guard.guard_dot
@@ -35,6 +35,10 @@ func _ready() -> void:
 	shape.shape = circle
 	hurtbox.add_child(shape)
 	add_child(hurtbox)
+
+
+func hurt_radius() -> float:
+	return 10.0 if _guard == null else _guard.hurt_radius_px
 
 
 func _on_damage(_amount: float) -> void:

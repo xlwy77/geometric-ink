@@ -7,7 +7,9 @@ const SIDES: Array[String] = ["left", "right", "top", "bottom"]
 static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemies: Dictionary[StringName, EnemyArchetype]) -> WorkshopSliceConfig:
 	var row: Dictionary = check.object(value)
 	check.keys(row, ["schema_version", "board", "economy", "growth", "run", "profiles", "waves"])
-	check.child("schema_version").integer(row.get("schema_version"), 3, 3)
+	var version := check.child("schema_version").integer(row.get("schema_version"), 3, 4)
+	if version == 3:
+		row = _upgrade_v3(row)
 	var result: WorkshopSliceConfig = WorkshopSliceConfig.new()
 	_board(check.child("board"), row.get("board"), result)
 	_tuning(check, row, result)
@@ -20,8 +22,8 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemie
 		result.profiles[form] = WorkshopCombatLoader.parse(profiles_at.child(name), profiles.get(name), name)
 	var tip: WorkshopSliceConfig.CombatProfile = result.profile(GridPatternRecognizer.Form.TIP_TRIANGLE)
 	var wide: WorkshopSliceConfig.CombatProfile = result.profile(GridPatternRecognizer.Form.WIDE_TRIANGLE)
-	if wide.max_reach >= tip.min_reach:
-		profiles_at.error("WIDE_TRIANGLE.size_curve.max_reach_px", "spread reach must stay below sharp triangle reach")
+	if wide.reach * tip.base_span >= tip.reach * wide.base_span:
+		profiles_at.error("WIDE_TRIANGLE.reach_px", "spread reach must stay below sharp triangle reach at equal span")
 	var wave_list: ConfigCheck = check.child("waves")
 	var waves: Array = wave_list.list(row.get("waves"), 4, 4)
 	for i: int in waves.size():
@@ -29,11 +31,35 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemie
 	return result
 
 
+## V3 scaled the rendered ink independently for each attack. Drop these obsolete
+## values on a copy so older slice files can use the current geometry.
+static func _upgrade_v3(source: Dictionary) -> Dictionary:
+	var row := source.duplicate(true)
+	if row.get("board") is Dictionary:
+		row.board.get_or_add("world_px_per_grid", BoardRules.DEFAULT_WORLD_PX_PER_GRID)
+	if row.get("profiles") is Dictionary:
+		for name: String in WorkshopForms.PROFILES:
+			var profile: Variant = row.profiles.get(name)
+			if profile is not Dictionary:
+				continue
+			if name in ["STICK", "FALLBACK_WHIP"]:
+				profile.erase("reach_px")
+			if name == "HAMMER":
+				profile.erase("handle_px_per_grid")
+			if name == "BEND" and profile.get("flight") is Dictionary:
+				profile.flight.erase("contact_radius_px")
+			if profile.get("size_curve") is Dictionary:
+				for key: String in ["reach_per_grid", "min_reach_px", "max_reach_px"]:
+					profile.size_curve.erase(key)
+	return row
+
+
 static func _board(check: ConfigCheck, value: Variant, result: WorkshopSliceConfig) -> void:
 	var row: Dictionary = check.object(value)
-	check.keys(row, ["grid_size", "stroke_limit", "starter", "tip_angle_deg", "long_stick_length", "thick_limit"])
+	check.keys(row, ["grid_size", "world_px_per_grid", "stroke_limit", "starter", "tip_angle_deg", "long_stick_length", "thick_limit"])
 	var board: BoardRules = BoardRules.new()
 	board.grid_size = _pair(check.child("grid_size"), row.get("grid_size"), 2, BoardRules.MAX_AXIS)
+	board.world_px_per_grid = check.child("world_px_per_grid").number(row.get("world_px_per_grid"), 0.000001)
 	board.stroke_limit = check.child("stroke_limit").integer(row.get("stroke_limit"), 1, 64)
 	board.tip_angle_deg = check.child("tip_angle_deg").number(row.get("tip_angle_deg"), 0.000001, 60.0)
 	board.long_stick_length = check.child("long_stick_length").number(row.get("long_stick_length"), 1.0, Vector2(board.grid_size - Vector2i.ONE).length())

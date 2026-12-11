@@ -4,6 +4,7 @@ extends RefCounted
 
 const GRIP_RADIUS: float = 32.0
 const PAPER_RIM: float = 2.4
+const FLIGHT_SPINS_PER_S: float = 2.8
 
 class Beat extends RefCounted:
 	var at: float
@@ -30,12 +31,18 @@ var sweep_time: float
 var return_speed: float
 var flight_radius: float
 var flight_bend: float
+var sweep_edge_angle: float
 var beats: Array[Beat] = []
 var rays: Array[Vector2] = []
 var endpoints: PackedVector2Array = []
 var widths: PackedFloat32Array = []
 var flight_ink: PackedVector2Array = []
+## Grip-to-junction vector in the same local pixel space as endpoints.
+var hammer_handle: Vector2
+var hammer_raised_at: float
 var _tip: Vector2
+var _flight_pivot: Vector2
+var _turn_spin: float
 
 
 static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecognizer.MatchResult,
@@ -60,10 +67,22 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 		result.action = WorkshopSliceConfig.Action.CROSS
 		result.title = "折角 · 两拍对照"
 		result.summary = "沙盒旧版对照：先扫正前与一翼，再补另一翼。"
-	result._build_ink(strokes, identified.usable_strokes)
-	var delta: float = result.span - profile.base_span
-	result.reach = clampf(profile.reach + profile.reach_per_grid * delta, profile.min_reach, profile.max_reach)
-	result.cooldown = clampf(profile.cooldown + profile.cooldown_per_grid * delta, profile.min_cooldown, profile.max_cooldown)
+	result._build_ink(strokes, identified, config.board.world_px_per_grid)
+	if result.endpoints.is_empty():
+		return null
+	var effect_scale := config.board.world_px_per_grid / BoardRules.DEFAULT_WORLD_PX_PER_GRID
+	if result.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+		var area_radius := sqrt(identified.hammer_head_area) * profile.radius_px_per_sqrt_area * effect_scale
+		result.reach = maxf(area_radius, _head_radius(strokes, identified, config.board.world_px_per_grid))
+		result.hammer_raised_at = profile.windup
+		result.cooldown = profile.cooldown
+	else:
+		var delta: float = result.span - profile.base_span
+		result.cooldown = clampf(profile.cooldown + profile.cooldown_per_grid * delta, profile.min_cooldown, profile.max_cooldown)
+		if result.mode == WorkshopSliceConfig.Mode.SWEEP or result.mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP:
+			result._measure_sweep()
+		else:
+			result.reach = profile.reach * result.span / profile.base_span * effect_scale
 	result.thickness = identified.thickness
 	result.damage = profile.damage * (1.0 + config.thick_damage_bonus * identified.thickness)
 	result.knockback = profile.knockback * (1.0 + config.thick_knockback_bonus * identified.thickness)
@@ -72,9 +91,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	result.recovery = profile.recovery
 	result.sweep_time = profile.sweep_time
 	result.return_speed = profile.return_speed
-	result.flight_radius = profile.flight_radius
-	result.flight_bend = profile.flight_bend
-	result._scale_held_ink()
+	result.flight_bend = profile.flight_bend * effect_scale
 	var half: float = config.half_angle(profile, identified)
 	match result.mode:
 		WorkshopSliceConfig.Mode.SPLIT_SWEEP:
@@ -88,11 +105,16 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 					-profile.spread_deg * 0.5, profile.spread_deg * 0.5, float(i) / float(profile.shot_count - 1))
 				result.rays.append(Vector2.from_angle(deg_to_rad(angle)))
 		WorkshopSliceConfig.Mode.HAMMER:
-			var impact: Vector2 = result._outside_pose(0.0, Vector2(GRIP_RADIUS, 0.0)).origin + result._tip
-			impact.x = maxf(impact.x, profile.impact_offset)
-			result._add_beat(profile.windup, 0.0, PI, impact)
+			if result.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+				var center := result._contact_pose() * result._tip
+				result._add_beat(profile.windup + profile.downswing, 0.0, PI, center)
+			else:
+				var impact: Vector2 = result._outside_pose(0.0, Vector2(GRIP_RADIUS, 0.0)).origin + result._tip
+				impact.x = maxf(impact.x, profile.impact_offset * effect_scale)
+				result._add_beat(profile.windup, 0.0, PI, impact)
 		WorkshopSliceConfig.Mode.BOOMERANG:
-			result._add_beat(profile.windup, 0.0, 0.0, result.catch_pose().origin)
+			result._prepare_flight(config.board.world_px_per_grid)
+			result._add_beat(profile.windup, 0.0, 0.0, result.catch_pose() * result._flight_pivot)
 		_:
 			result._add_beat(profile.windup, 0.0, half)
 	return result
@@ -107,11 +129,11 @@ func _add_beat(at: float, offset: float, half: float, origin: Vector2 = Vector2.
 	beats.append(beat)
 
 
-func _build_ink(strokes: Array[BoardStroke], active: Array[int]) -> void:
+func _build_ink(strokes: Array[BoardStroke], identified: GridPatternRecognizer.MatchResult, px_per_grid: float) -> void:
 	var points: Array[Vector2i] = []
 	var live: Array[BoardStroke] = []
 	for line: BoardStroke in strokes:
-		if line.id not in active:
+		if line.id not in identified.usable_strokes:
 			continue
 		live.append(line)
 		if line.a not in points:
@@ -132,7 +154,10 @@ func _build_ink(strokes: Array[BoardStroke], active: Array[int]) -> void:
 				root = Vector2(points[i])
 				end = Vector2(points[j])
 	span = sqrt(diameter_squared)
-	if mode == WorkshopSliceConfig.Mode.PROJECTILES:
+	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+		root = identified.hammer_grip
+		end = identified.hammer_head_center
+	elif mode == WorkshopSliceConfig.Mode.PROJECTILES:
 		var corners: Array[Vector2i] = _corners(live, points)
 		if corners.size() == 3:
 			var best_dot: float = -INF
@@ -146,47 +171,65 @@ func _build_ink(strokes: Array[BoardStroke], active: Array[int]) -> void:
 					root = (left + right) * 0.5
 					end = apex
 	var angle: float = -(end - root).angle()
-	_tip = (end - root).rotated(angle)
+	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+		hammer_handle = (identified.hammer_junction - root).rotated(angle) * px_per_grid
+	_tip = (end - root).rotated(angle) * px_per_grid
 	for line: BoardStroke in live:
-		endpoints.append((Vector2(line.a) - root).rotated(angle))
-		endpoints.append((Vector2(line.b) - root).rotated(angle))
-		widths.append(3.4 + line.thickness * 1.15)
+		endpoints.append((Vector2(line.a) - root).rotated(angle) * px_per_grid)
+		endpoints.append((Vector2(line.b) - root).rotated(angle) * px_per_grid)
+		widths.append(line.ink_width(px_per_grid))
 
 
-func _scale_held_ink() -> void:
-	var factor: float = 1.0
-	if mode == WorkshopSliceConfig.Mode.SWEEP or mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP:
-		# Outermost ink cap at contact, not a second independently scaled icon.
-		factor = INF
-		for i: int in endpoints.size():
-			var point: Vector2 = endpoints[i]
-			var cap: float = widths[i >> 1] * 0.5
-			var available: float = reach - cap
-			if not point.is_zero_approx():
-				# Solve |grip + point * scale| + cap = reach for scale.
-				var a: float = point.length_squared()
-				var b: float = GRIP_RADIUS * point.x
-				var scale_limit: float = (-b + sqrt(b * b + a * (available * available - GRIP_RADIUS * GRIP_RADIUS))) / a
-				factor = minf(factor, scale_limit)
-	elif mode == WorkshopSliceConfig.Mode.HAMMER:
-		factor = reach * 0.80 / span
-	else:
-		factor = clampf(span * 13.0, 25.0, 62.0) / span
+func _measure_sweep() -> void:
 	for i: int in endpoints.size():
-		endpoints[i] *= factor
-	_tip *= factor
-	if mode == WorkshopSliceConfig.Mode.BOOMERANG:
-		var bounds: Rect2 = Rect2(endpoints[0], Vector2.ZERO)
-		for point: Vector2 in endpoints:
-			bounds = bounds.expand(point)
-		var center: Vector2 = bounds.get_center()
-		var flight_scale: float = INF
-		for i: int in endpoints.size():
-			var distance: float = endpoints[i].distance_to(center)
-			if distance > 0.0:
-				flight_scale = minf(flight_scale, (flight_radius - widths[i >> 1] * 0.5) / distance)
-		for point: Vector2 in endpoints:
-			flight_ink.append((point - center) * flight_scale)
+		var point := Vector2.RIGHT * GRIP_RADIUS + endpoints[i]
+		var outer := point.length() + widths[i >> 1] * 0.5
+		if outer > reach:
+			reach = outer
+			sweep_edge_angle = point.angle()
+
+
+static func _head_radius(strokes: Array[BoardStroke], identified: GridPatternRecognizer.MatchResult,
+		px_per_grid: float) -> float:
+	var grip := Vector2i(identified.hammer_grip)
+	var joint := Vector2i(identified.hammer_junction)
+	var center := identified.hammer_head_center
+	var radius := 0.0
+	for line in strokes:
+		if line.id not in identified.usable_strokes:
+			continue
+		# Recognize subdivided shaft strokes on the integer lattice before
+		# measuring the head and its round caps in world pixels.
+		if BoardStroke.on_segment(line.a, grip, joint) and BoardStroke.on_segment(line.b, grip, joint):
+			continue
+		var edge := maxf(Vector2(line.a).distance_to(center), Vector2(line.b).distance_to(center))
+		radius = maxf(radius, edge * px_per_grid + line.ink_width(px_per_grid) * 0.5)
+	return radius
+
+
+func _prepare_flight(px_per_grid: float) -> void:
+	var bounds := Rect2(endpoints[0], Vector2.ZERO)
+	for point in endpoints:
+		bounds = bounds.expand(point)
+	_flight_pivot = bounds.get_center()
+	var turn_angle := 0.0
+	for i: int in endpoints.size():
+		var point := endpoints[i] - _flight_pivot
+		flight_ink.append(point)
+		var outer := point.length() + widths[i >> 1] * 0.5
+		if outer > flight_radius:
+			flight_radius = outer
+			turn_angle = -point.angle()
+	# Let the center travel at least one cell even if a custom profile gives
+	# a range smaller than the outline. The turning tip faces downrange.
+	reach = maxf(reach, flight_radius + px_per_grid)
+	_turn_spin = spin_to_bearing(0.0, turn_angle, (reach - flight_radius) / speed)
+
+
+static func spin_to_bearing(start: float, bearing: float, duration: float) -> float:
+	var advance := fposmod(bearing - start, TAU)
+	var turns := maxf(0.0, roundf(duration * FLIGHT_SPINS_PER_S - advance / TAU))
+	return start + advance + turns * TAU
 
 
 func _corners(lines: Array[BoardStroke], points: Array[Vector2i]) -> Array[Vector2i]:
@@ -211,6 +254,18 @@ func acquisition_reach() -> float:
 	return reach + beats[0].origin.x
 
 
+func range_label() -> String:
+	match mode:
+		WorkshopSliceConfig.Mode.HAMMER:
+			return "落点 %.0f px · 冲击半径 %.0f px" % [beats[0].origin.length(), reach]
+		WorkshopSliceConfig.Mode.PROJECTILES:
+			return "枪口起算弹程 %.0f px" % reach
+		WorkshopSliceConfig.Mode.BOOMERANG:
+			return "投掷前缘 %.0f px" % acquisition_reach()
+		_:
+			return "扫击外缘 %.0f px" % reach
+
+
 func _contact_pose() -> Transform2D:
 	# The tip is transformed by the same pose used to draw the held weapon.
 	return _outside_pose(0.0, Vector2(GRIP_RADIUS, 0.0))
@@ -221,7 +276,17 @@ func catch_pose() -> Transform2D:
 
 
 func flight_point(progress: float) -> Vector2:
-	return beats[0].origin + Vector2(progress * (reach - flight_radius), sin(progress * PI) * flight_bend)
+	var start := beats[0].origin
+	var turn := Vector2(acquisition_reach() - flight_radius, 0.0)
+	return start.lerp(turn, progress) + Vector2.DOWN * sin(progress * PI) * flight_bend
+
+
+func flight_spin(progress: float) -> float:
+	return progress * _turn_spin
+
+
+func flight_pose(progress: float) -> Transform2D:
+	return Transform2D(flight_spin(progress), flight_point(progress))
 
 
 func sweep_angle(age: float) -> float:
@@ -233,6 +298,12 @@ func sweep_angle(age: float) -> float:
 func effort_at(age: float) -> float:
 	if age < 0.0 or age >= action_duration():
 		return 0.0
+	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+		if age <= hammer_raised_at:
+			return -smoothstep(0.0, hammer_raised_at, age)
+		if age <= beats[0].at:
+			return lerpf(-1.0, 1.0, smoothstep(hammer_raised_at, beats[0].at, age))
+		return 1.0 - smoothstep(beats[0].at, action_duration(), age)
 	var last: float = beats[-1].at + sweep_time
 	if sweep_time > 0.0 and age >= beats[0].at and age <= last:
 		return lerpf(-1.0, 1.0, (age - beats[0].at) / sweep_time)
@@ -245,6 +316,8 @@ func effort_at(age: float) -> float:
 
 
 func reference_pose(age: float) -> Transform2D:
+	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+		return _hammer_pose(age)
 	const IDLE_ANGLE: float = -0.42
 	var radial: bool = mode == WorkshopSliceConfig.Mode.SWEEP or mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP
 	var idle: Transform2D = _swing_pose(IDLE_ANGLE) if radial else _outside_pose(IDLE_ANGLE, Vector2(GRIP_RADIUS, 7.0))
@@ -293,6 +366,21 @@ func reference_pose(age: float) -> Transform2D:
 			return _swing_pose(lerpf(beats[1].offset - sweep * 0.56, IDLE_ANGLE, follow))
 
 
+func _hammer_pose(age: float) -> Transform2D:
+	var idle := _outside_pose(-0.52, Vector2(GRIP_RADIUS, 6.0))
+	if age < 0.0 or age >= action_duration():
+		return idle
+	var raised := _outside_pose(-1.52, Vector2(GRIP_RADIUS, -22.0))
+	if age <= hammer_raised_at:
+		return _safe(idle.interpolate_with(raised, smoothstep(0.0, hammer_raised_at, age)))
+	var impact := beats[0]
+	var landed := Transform2D(0.0, impact.origin - _tip)
+	if age <= impact.at:
+		var swing := inverse_lerp(hammer_raised_at, impact.at, age)
+		return _safe(raised.interpolate_with(landed, swing * swing))
+	return _safe(landed.interpolate_with(idle, smoothstep(impact.at, action_duration(), age)))
+
+
 func _swing_pose(angle: float) -> Transform2D:
 	return Transform2D(angle, Vector2.from_angle(angle) * GRIP_RADIUS)
 
@@ -306,7 +394,26 @@ func _swing_between(idle: Transform2D, ready: Transform2D, contact: Transform2D,
 
 
 func _outside_pose(angle: float, point: Vector2) -> Transform2D:
-	var origin: Vector2 = point
-	for endpoint: Vector2 in endpoints:
-		origin.x = maxf(origin.x, GRIP_RADIUS - endpoint.rotated(angle).x)
-	return Transform2D(angle, origin)
+	var pose := Transform2D(angle, point)
+	var shift := 0.0
+	for i: int in widths.size():
+		var a := pose * endpoints[2 * i]
+		var b := pose * endpoints[2 * i + 1]
+		shift = maxf(shift, maxf(_body_clearance_x(a), _body_clearance_x(b)))
+		var edge := b - a
+		if not is_zero_approx(edge.y):
+			# The extreme clearance on a segment occurs at an end or where
+			# the character circle is tangent to the segment. A wide hammer
+			# already above the head should never push the grip far ahead.
+			var tangent_y := -signf(edge.y) * edge.normalized().x * GRIP_RADIUS
+			var t := (tangent_y - a.y) / edge.y
+			if t > 0.0 and t < 1.0:
+				shift = maxf(shift, _body_clearance_x(a.lerp(b, t)))
+	pose.origin.x += shift
+	return pose
+
+
+func _body_clearance_x(point: Vector2) -> float:
+	if absf(point.y) > GRIP_RADIUS:
+		return 0.0
+	return sqrt(maxf(0.0, GRIP_RADIUS * GRIP_RADIUS - point.y * point.y)) - point.x

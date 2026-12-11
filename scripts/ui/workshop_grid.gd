@@ -150,9 +150,10 @@ func _draw() -> void:
 		var color: Color = InkArt.INK if line.id > 0 else InkArt.TEAL
 		if line.id not in _active:
 			color = Color("#a49f91")
+		var width := line.ink_width(_spacing())
 		if line.id == _selected_id:
-			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), Color(InkArt.TEAL, 0.3), 12.0)
-		InkArt.stroke(self, cell_center(line.a), cell_center(line.b), color, 3.8 + line.thickness * 1.8)
+			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), Color(InkArt.TEAL, 0.3), width + 6.0)
+		InkArt.stroke(self, cell_center(line.a), cell_center(line.b), color, width)
 	for point: Vector2i in _junctions:
 		draw_circle(cell_center(point), 5.3, InkArt.PAPER, true, -1.0, true)
 		draw_circle(cell_center(point), 3.4, InkArt.TEAL, true, -1.0, true)

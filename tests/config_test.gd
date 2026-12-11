@@ -41,12 +41,19 @@ func _run() -> void:
 	_check(production.weapon(&"shape.triangle").id == &"triangle" and production.weapon(&"shape.square").id == &"square",
 		"formal shape IDs resolve the original weapon snapshots")
 	_check(slice != null and slice.waves.size() == 4 and slice.board.grid_size == Vector2i(5, 5), "separate M2 slice is loaded at startup")
-	_check(slice.board.patterns.size() == 5 and slice.board.patterns[3].variant_id == &"variant.triangle_tip", "v2 pattern table connects templates to slice variants")
+	_check(is_equal_approx(slice.board.world_px_per_grid, 30.0) and is_equal_approx(BoardRules.new().world_px_per_grid, 30.0),
+		"one grid unit covers 30 world pixels in the production config and in newly constructed rules")
+	_check(slice.board.patterns[3].variant_id == &"variant.triangle_tip" and slice.board.patterns.any(
+		func(rule: WorkshopPatternRule) -> bool: return rule.id == &"pattern.hammer" and rule.blueprint_id == &"blueprint.hammer"),
+		"v2 rule templates connect the triangle variants and hammer blueprint")
 	_check(slice.board.structure_ink_per_grid_centi == 400 and slice.board.structure_rounding_centi == 5
 		and slice.board.thicken_price_centi == 500 and slice.board.refund_percent == 60 and slice.waves[0].clear_ink == 9,
 		"M2 economy uses exact centi prices; authored wave rewards still use whole ink")
 	slice.board.grid_size = Vector2i(7, 8)
+	slice.board.world_px_per_grid = 42.5
 	slice.board.patterns[3].priority = -1
+	_check(is_equal_approx(slice.board.copy().world_px_per_grid, 42.5)
+		and is_equal_approx(production.workshop_slice().board.world_px_per_grid, 30.0), "board copies preserve and isolate the world scale")
 	_check(production.workshop_slice().board.grid_size == Vector2i(5, 5)
 		and production.workshop_slice().board.patterns[3].priority == 100, "slice board and its nested rules are independent snapshots")
 
@@ -89,6 +96,7 @@ func _run() -> void:
 		"MVP alias, explicit historical definition, and workshop-only ingredient can coexist: %s" % str(errors))
 
 	_verify_shared_profile_rules(profiles)
+	_verify_workshop_scale(profiles)
 
 	var bad_weapons: Array = weapons.duplicate(true)
 	bad_weapons.append(bad_weapons[0].duplicate(true))
@@ -148,7 +156,7 @@ func _run() -> void:
 	_write(PATTERNS, JSON.stringify(bad_patterns))
 	errors.clear()
 	_check(ContentCatalog.load_directory(_root, errors, profiles) == null, "invalid M2 slice is rejected atomically")
-	_expect_error(errors, "slice.json.schema_version", "[3, 3]")
+	_expect_error(errors, "slice.json.schema_version", "[3, 4]")
 	_expect_error(errors, "slice.json.board.grid_size[0]", "integer")
 	_expect_error(errors, "slice.json.economy.structure_rounding_centi", "exact centi-ink refunds")
 	_expect_error(errors, "slice.json.economy.thicken_price_centi", "integer")
@@ -176,6 +184,53 @@ func _run() -> void:
 	_cleanup()
 	print("INK CONFIG %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
 	quit(0 if _failures == 0 else 1)
+
+
+func _verify_workshop_scale(profiles: Dictionary[StringName, Array]) -> void:
+	var raw: Dictionary = DataLoader.read_json("res://data/" + SLICE, [])
+	var legacy := raw.duplicate(true)
+	legacy.schema_version = 3
+	legacy.board.erase("world_px_per_grid")
+	legacy.profiles.STICK.reach_px = 92
+	legacy.profiles.FALLBACK_WHIP.reach_px = 104
+	legacy.profiles.HAMMER.handle_px_per_grid = 15
+	legacy.profiles.BEND.flight.contact_radius_px = 17
+	for profile: Dictionary in legacy.profiles.values():
+		if profile.has("size_curve"):
+			profile.size_curve.merge({"reach_per_grid": 9, "min_reach_px": 32, "max_reach_px": 600})
+	_write(SLICE, JSON.stringify(legacy))
+	var errors: Array[String] = []
+	var catalog := ContentCatalog.load_directory(_root, errors, profiles)
+	_check(catalog != null, "v3 ranges and geometry overrides migrate at load: %s" % str(errors))
+	if catalog != null:
+		var slice := catalog.workshop_slice()
+		_check(is_equal_approx(slice.board.world_px_per_grid, 30.0)
+			and is_equal_approx(slice.profile(GridPatternRecognizer.Form.BEND).reach, 114.0)
+			and is_equal_approx(slice.profile(GridPatternRecognizer.Form.STICK).cooldown_per_grid, 0.10),
+			"v3 adopts the shared scale and retains authored effect distances and timing")
+
+	raw.board.world_px_per_grid = 42.5
+	_write(SLICE, JSON.stringify(raw))
+	errors.clear()
+	catalog = ContentCatalog.load_directory(_root, errors, profiles)
+	_check(catalog != null and is_equal_approx(catalog.workshop_slice().board.world_px_per_grid, 42.5),
+		"v4 reads a custom world scale from the file: %s" % str(errors))
+
+	raw.board.world_px_per_grid = 0
+	raw.profiles.HAMMER.handle_px_per_grid = 15
+	raw.profiles.BEND.flight.contact_radius_px = 17
+	raw.profiles.STICK.reach_px = 92
+	raw.profiles.TIP_TRIANGLE.size_curve.max_reach_px = 505
+	raw.profiles.WIDE_TRIANGLE.reach_px = 400
+	_write(SLICE, JSON.stringify(raw))
+	errors.clear()
+	_check(ContentCatalog.load_directory(_root, errors, profiles) == null, "v4 rejects retired parameters and invalid effect scaling")
+	_expect_error(errors, "board.world_px_per_grid", "finite number")
+	_expect_error(errors, "HAMMER.handle_px_per_grid", "unknown field")
+	_expect_error(errors, "BEND.flight.contact_radius_px", "unknown field")
+	_expect_error(errors, "STICK.reach_px", "unknown field")
+	_expect_error(errors, "TIP_TRIANGLE.size_curve.max_reach_px", "unknown field")
+	_expect_error(errors, "WIDE_TRIANGLE.reach_px", "equal span")
 
 
 func _verify_shared_profile_rules(profiles: Dictionary[StringName, Array]) -> void:

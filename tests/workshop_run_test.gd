@@ -169,6 +169,7 @@ func _verify_attacks(game: WorkshopGame) -> void:
 	weapon.set_physics_process(false)
 	game._remove_children(game.enemies)
 	game._remove_children(game.shots)
+	await _verify_flying_ink_contact(game)
 	await _verify_returning_fold(game, fold, fold_result)
 	weapon.equip(game.config, fold_result, fold, game.shots)
 	game._spawn_enemy_at(&"enemy.dot", center + Vector2(176.0, 0.0), 0.0)
@@ -203,6 +204,40 @@ func _verify_attacks(game: WorkshopGame) -> void:
 		game._remove_children(game.enemies)
 		game._remove_children(game.shots)
 		await _ticks(2)
+
+
+func _verify_flying_ink_contact(game: WorkshopGame) -> void:
+	# A broad right angle leaves a large gap between the ends of its two arms.
+	# A hit disc around the spin center would damage a target in that gap.
+	var lines: Array[BoardStroke] = [
+		BoardStroke.new(1, Vector2i.ZERO, Vector2i(4, 0)),
+		BoardStroke.new(2, Vector2i(4, 0), Vector2i(4, 4))]
+	var weapon := game.combat_weapon
+	weapon.equip(game.config, GridPatternRecognizer.recognize(lines, game.config.board), lines, game.shots)
+	weapon._axis = Vector2.from_angle(-0.45)
+	var attack := weapon.attack
+	var aim := Transform2D(weapon._axis.angle(), weapon.global_position)
+	var held_at_release := aim * attack.reference_pose(attack.beats[0].at)
+	var end_a := held_at_release * attack.endpoints[0]
+	var end_b := held_at_release * attack.endpoints[-1]
+	var on_tip := _test_enemy(game, end_b)
+	var in_gap := _test_enemy(game, end_a.lerp(end_b, 0.5))
+	await _ticks(2)
+	weapon._strike(attack.beats[0])
+	var drawn := Transform2D(weapon._flight.spin, weapon._flight.position)
+	_check((drawn * attack.flight_ink[0]).is_equal_approx(end_a)
+		and (drawn * attack.flight_ink[-1]).is_equal_approx(end_b),
+		"the live flying arms start at exactly the endpoints seen in the hand")
+	weapon._advance_flight(1.0 / 600.0)
+	_check(on_tip.health.current < 120.0 and in_gap.health.current == 120.0,
+		"contact follows visible flying ink all the way to its tip and leaves empty interior space harmless")
+	weapon._advance_flight(0.10)
+	var predicted := aim * attack.flight_pose(weapon._flight.progress)
+	drawn = Transform2D(weapon._flight.spin, weapon._flight.position)
+	_check(drawn.is_equal_approx(predicted), "live moving ink shares its rotated world pose and path with the preview")
+	game._remove_children(game.enemies)
+	game._remove_children(game.shots)
+	await _ticks(2)
 
 
 func _verify_returning_fold(game: WorkshopGame, fold: Array[BoardStroke], match_result: GridPatternRecognizer.MatchResult) -> void:
@@ -281,8 +316,11 @@ func _capture_expressive(label: String) -> void:
 	if not "--capture-expressive" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
-	var path: String = ProjectSettings.globalize_path("res://builds/GeometryInk-M2-Expressive-%s.png" % label)
-	_check(root.get_texture().get_image().save_png(path) == OK, "capture the actual %s combat frame" % label)
+	var path := ProjectSettings.globalize_path("res://builds/previews/workshop-%s.png" % label.to_lower())
+	var error := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if error == OK:
+		error = root.get_texture().get_image().save_png(path)
+	_check(error == OK, "capture the actual %s combat frame at %s: %s" % [label, path, error_string(error)])
 
 
 func _verify_recovery(game: WorkshopGame) -> void:

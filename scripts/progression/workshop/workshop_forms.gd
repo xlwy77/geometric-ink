@@ -11,6 +11,7 @@ const PROFILES: Dictionary[String, Dictionary] = {
 	"WIDE_TRIANGLE": {"shape_id": &"shape.triangle", "variant_id": &"variant.triangle_wide", "topology": GridPatternRecognizer.Shape.TRIANGLE, "mode": "projectiles", "action": "wide_cast"},
 	"FALLBACK_WHIP": {"shape_id": &"shape.fallback_whip", "mode": "sweep", "action": "whip"},
 	"FALLBACK_HAMMER": {"shape_id": &"shape.fallback_hammer", "mode": "hammer", "action": "slam"},
+	"HAMMER": {"shape_id": &"shape.hammer", "topology": GridPatternRecognizer.Shape.HAMMER, "mode": "hammer", "action": "hammer_slam"},
 }
 
 const LEGACY_SHAPE_IDS: Dictionary[StringName, StringName] = {

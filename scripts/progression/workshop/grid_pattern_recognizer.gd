@@ -1,8 +1,8 @@
 class_name GridPatternRecognizer
 extends RefCounted
 
-enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER }
-enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR }
+enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER }
+enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER }
 
 static var _geometry_tests: Dictionary[StringName, Callable] = {
 	&"geometry.line_standard": func(facts: MatchResult, rules: BoardRules) -> bool:
@@ -15,6 +15,8 @@ static var _geometry_tests: Dictionary[StringName, Callable] = {
 		return facts.shape == Shape.TRIANGLE and facts.min_angle_deg <= rules.tip_angle_deg + 0.00001,
 	&"geometry.triangle_wide": func(facts: MatchResult, rules: BoardRules) -> bool:
 		return facts.shape == Shape.TRIANGLE and facts.min_angle_deg > rules.tip_angle_deg + 0.00001,
+	&"geometry.hammer": func(facts: MatchResult, _rules: BoardRules) -> bool:
+		return facts.shape == Shape.HAMMER,
 }
 
 
@@ -35,6 +37,11 @@ class MatchResult:
 	var turns: int = 0
 	var min_angle_deg: float = 0.0
 	var line_length: float = 0.0
+	var hammer_handle_length: float = 0.0
+	var hammer_head_area: float = 0.0
+	var hammer_grip: Vector2
+	var hammer_junction: Vector2
+	var hammer_head_center: Vector2
 	var thickness: int = 0
 
 
@@ -191,7 +198,11 @@ static func _identify(graph: Dictionary[Vector2i, Array], rules: BoardRules) -> 
 				if BoardStroke.cross(a - corner, b - corner) != 0:
 					result.shape = Shape.BEND
 	elif result.rings == 1:
-		_identify_cycle(_ordered_cycle(graph), result)
+		var cycle := _ordered_cycle(graph)
+		if cycle.is_empty():
+			_identify_hammer(graph, result)
+		else:
+			_identify_cycle(cycle, result)
 	_apply_rules(result, rules)
 	return result
 
@@ -219,6 +230,41 @@ static func _apply_rules(facts: MatchResult, rules: BoardRules) -> void:
 
 static func geometry_ids() -> Array[StringName]:
 	return _geometry_tests.keys()
+
+
+## Collinear subdivisions have been removed. The rectangle's four corners, its
+## side midpoint and the free end of the handle are the only six vertices.
+static func _identify_hammer(graph: Dictionary[Vector2i, Array], result: MatchResult) -> void:
+	if graph.size() != 6 or result.crossings != 0:
+		return
+	for grip: Vector2i in graph:
+		if graph[grip].size() != 1:
+			continue
+		var joint: Vector2i = graph[grip][0]
+		if graph[joint].size() != 3 or grip.distance_squared_to(joint) < 4:
+			return
+		var corners: Array = graph[joint].duplicate()
+		corners.erase(grip)
+		var a: Vector2i = corners[0]
+		var b: Vector2i = corners[1]
+		if a + b != joint * 2 or graph[a].size() != 2 or graph[b].size() != 2:
+			return
+		var far_a: Vector2i = graph[a][1] if graph[a][0] == joint else graph[a][0]
+		var far_b: Vector2i = graph[b][1] if graph[b][0] == joint else graph[b][0]
+		var depth := far_a - a
+		var side := b - a
+		if far_b not in graph[far_a] or far_b - b != depth or Vector2(side).dot(Vector2(depth)) != 0:
+			return
+		var handle := grip - joint
+		if side.length_squared() < depth.length_squared() or Vector2(handle).dot(Vector2(depth)) >= 0:
+			return
+		result.shape = Shape.HAMMER
+		result.hammer_handle_length = Vector2(handle).length()
+		result.hammer_head_area = absi(BoardStroke.cross(side, depth))
+		result.hammer_grip = Vector2(grip)
+		result.hammer_junction = Vector2(joint)
+		result.hammer_head_center = Vector2(a + far_b) * 0.5
+		return
 
 
 static func matches_geometry(facts: MatchResult, rules: BoardRules, id: StringName) -> bool:

@@ -171,20 +171,24 @@ func _disarm() -> void:
 func _spawn_preset(target_kind: int, preset: int) -> void:
 	_disarm()
 	var points: Array[Vector2]
+	var attack := combat_weapon.attack
+	var front_distance := 52.0
+	if attack.mode == WorkshopSliceConfig.Mode.PROJECTILES:
+		front_distance = maxf(front_distance, attack.beats[0].origin.x + 20.0)
 	match preset:
 		Preset.FLANKS:
-			points = [START + Vector2(52.0, 0.0), START + Vector2(40.0, -68.0), START + Vector2(40.0, 68.0)]
+			points = [START + Vector2(front_distance, 0.0), START + Vector2(40.0, -68.0), START + Vector2(40.0, 68.0)]
 		Preset.RANGE_EDGE:
 			# The reach is measured from the player, including the boomerang's
 			# advertised forward limit, rather than from a projectile muzzle.
-			var reach: float = combat_weapon.attack.acquisition_reach()
+			var reach: float = attack.acquisition_reach()
 			var axis: Vector2 = _range_axis(reach + 26.0)
 			if axis == Vector2.ZERO:
 				_set_notice("此武器射程的外侧超出测试纸面，无法准确放置。")
 				return
 			points = [START + axis * (reach - 26.0), START + axis * (reach + 26.0)]
 		_:
-			points = [START + Vector2(52.0, 0.0)]
+			points = [START + Vector2(front_distance, 0.0)]
 	_spawn_group(target_kind as TargetKind, points, START)
 
 
@@ -300,9 +304,8 @@ func _set_notice(message: String) -> void:
 
 func _refresh_status() -> void:
 	var profile: WorkshopAttack = combat_weapon.attack
-	var distance: float = profile.acquisition_reach() if profile.mode == WorkshopSliceConfig.Mode.BOOMERANG else profile.reach
-	tools.show_summary("%s · 距离 %.0f px · 耐久 %.0f/%.0f · %s  |  %s" % [
-		profile.title, distance, player.health.current, player.health.maximum,
+	tools.show_summary("%s · %s · 耐久 %.0f/%.0f · %s  |  %s" % [
+		profile.title, profile.range_label(), player.health.current, player.health.maximum,
 		"无限试画" if unlimited else "黑墨 %s" % BoardRules.format_ink(ledger.balance), _notice])
 
 

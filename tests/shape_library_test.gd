@@ -27,7 +27,7 @@ func _read_after_restart(directory: String, id: String) -> void:
 
 func _run() -> void:
 	# All fixtures belong to this invocation. Never open the author's live library.
-	store.directory = "res://builds/qa-shapes-" + Crypto.new().generate_random_bytes(12).hex_encode()
+	store.directory = "res://builds/qa/temp/qa-shapes-" + Crypto.new().generate_random_bytes(12).hex_encode()
 	await _open_library()
 	var first_id := ""
 	for i in 10:

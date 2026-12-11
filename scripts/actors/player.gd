@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 signal hit_feedback
 
-enum WorkshopGesture { IDLE, SWEEP, SHOT, SLAM, THROW, CATCH }
+enum WorkshopGesture { IDLE, SWEEP, SHOT, SLAM, THROW, CATCH, HAMMER_SLAM }
 
 const WALK_SPEED: float = 245.0
 const ACCELERATION: float = 1550.0
@@ -16,6 +16,7 @@ var flash: float = 0.0
 var impulse: Vector2 = Vector2.ZERO
 var drive: Vector2 = Vector2.ZERO
 var _workshop_hand: Vector2
+var _workshop_shaft: Vector2
 var _workshop_axis: Vector2 = Vector2.RIGHT
 var _workshop_side: float = 1.0
 var _workshop_gesture: WorkshopGesture = WorkshopGesture.IDLE
@@ -43,8 +44,11 @@ func _on_impact(direction: Vector2, _slow_duration: float) -> void:
 
 ## The grip is a global point; axis is a direction in screen axes (right/down).
 ## Effort is clamped to [-1, 1]: -1 is anticipation, 0 neutral, +1 contact/release.
-func set_workshop_pose(point: Vector2, axis: Vector2, gesture: WorkshopGesture, effort: float) -> void:
+## Shaft is the world-space vector from the butt to the head joint for a two-handed grip.
+func set_workshop_pose(point: Vector2, axis: Vector2, gesture: WorkshopGesture, effort: float,
+		shaft: Vector2 = Vector2.ZERO) -> void:
 	_workshop_hand = to_local(point)
+	_workshop_shaft = to_local(point + shaft) - _workshop_hand
 	_workshop_axis = Vector2(facing, 0.0) if axis.is_zero_approx() else axis.normalized()
 	if not _has_workshop_hand:
 		_workshop_side = facing
@@ -155,6 +159,19 @@ func _draw_workshop_body(color: Color, stride: float, bounce: float, left_foot: 
 			compression = 7.0 * contact - 1.5 * windup
 			spread = 6.0 * strength
 			step = 3.0 * contact
+		WorkshopGesture.HAMMER_SLAM:
+			# Plant the rear foot as the shaft rises, then transfer weight over
+			# the leading knee. Both hand positions follow the moving shaft.
+			lean = -aim * (5.0 * windup) + aim * (9.0 * contact)
+			lean.y -= 4.0 * windup
+			elbow_bend += Vector2(-4.0 * side, -6.0) * windup + Vector2.DOWN * (4.0 * contact)
+			tuck = -aim * (2.0 * windup) + Vector2.DOWN * (3.0 * contact)
+			roll = -4.0 * windup + 5.0 * contact
+			compression = 1.0 - 3.0 * windup + 7.0 * contact
+			spread = 2.0 + 5.0 * strength
+			step = -3.0 * windup + 4.0 * contact
+			lead_lift = 3.0 * windup
+			rear_lift = 2.0 * contact
 		WorkshopGesture.THROW:
 			# Rock onto the rear foot, then reach through the release with a trailing foot.
 			lean = aim * (11.0 * contact - 8.0 * windup)
@@ -198,7 +215,11 @@ func _draw_workshop_body(color: Color, stride: float, bounce: float, left_foot: 
 	var knee_bend: float = 1.5 + maxf(compression, 0.0) * 0.55
 
 	var off_hand: Vector2 = rear_shoulder + Vector2(-7.0 * side - stride * 0.45, 8.0) + counter
-	var grip_distance: float = lead_shoulder.distance_to(_workshop_hand)
+	var lead_hand := _workshop_hand
+	if _workshop_gesture == WorkshopGesture.HAMMER_SLAM:
+		off_hand = _workshop_hand
+		lead_hand += (_workshop_shaft * 0.6).limit_length(9.0 + 2.0 * windup)
+	var grip_distance: float = lead_shoulder.distance_to(lead_hand)
 	var remaining_bend: float = clampf((24.0 - grip_distance) / 13.0, 0.15, 1.0)
 	_draw_bent_limb(rear_shoulder, off_hand, 0.5, Vector2(-2.5 * side, 3.5), color, 2.7)
 	_draw_bent_limb(hips - Vector2(1.5 * side, 0.0), rear_foot, 0.54, Vector2(side * knee_bend, 1.0), color, 2.7)
@@ -206,7 +227,7 @@ func _draw_workshop_body(color: Color, stride: float, bounce: float, left_foot: 
 	InkArt.stroke(self, hips, chest, color, 3.6)
 	InkArt.stroke(self, rear_shoulder, lead_shoulder, color)
 	InkArt.stroke(self, chest, skull + Vector2(0.0, 4.0), color)
-	_draw_bent_limb(lead_shoulder, _workshop_hand, 0.5, elbow_bend * remaining_bend, color, 3.0)
+	_draw_bent_limb(lead_shoulder, lead_hand, 0.5, elbow_bend * remaining_bend, color, 3.0)
 	_draw_skull(skull, color)
 
 

@@ -40,8 +40,77 @@ func _run() -> void:
 	var official_fold: WorkshopAttack = WorkshopAttack.resolve(official.config,
 		GridPatternRecognizer.recognize(official_lines, official.config.board), official_lines)
 	_check(official_fold.mode == WorkshopSliceConfig.Mode.BOOMERANG, "the same fold still resolves as a returning weapon in official play")
+	if change_scene_to_file(SCENE) != OK:
+		quit(1)
+		return
+	await scene_changed
+	await _hammer_from_starter(current_scene as WeaponSandbox)
 	print("INK WEAPON SANDBOX %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
 	quit(0 if _failures == 0 else 1)
+
+
+func _hammer_from_starter(sandbox: WeaponSandbox) -> void:
+	# Keep the starter as the shaft. Only add the four outline strokes at its tip.
+	var board := sandbox.editor
+	var starter := sandbox.combat_weapon.attack
+	var starter_length := starter.endpoints[0].distance_to(starter.endpoints[1])
+	_key(KEY_TAB)
+	await process_frame
+	_line(board.grid, Vector2i(3, 1), Vector2i(3, 3))
+	_line(board.grid, Vector2i(3, 3), Vector2i(4, 3))
+	_line(board.grid, Vector2i(4, 3), Vector2i(4, 1))
+	_line(board.grid, Vector2i(4, 1), Vector2i(3, 1))
+	var previewed := board._preview.attack
+	_check(board._preview._previous == starter and is_equal_approx(board._preview._grid_pixels, 30.0)
+			and "每格 30 px" in board._grid_caption.text,
+			"side-by-side preview compares the current shaft with the new head using the battle grid scale")
+	_check(previewed != null and previewed.form == GridPatternRecognizer.Form.HAMMER and not board.depart_button.disabled,
+			"four added lines turn the starter into the named hammer in the real board preview")
+	_check("柄长 2.00 格" in board._details.text and "锤头面积 2.00 平方格" in board._details.text and "冲击半径" in board._details.text,
+			"the workshop shows independent reach and impact measurements for the author's drawing")
+	if previewed == null or previewed.form != GridPatternRecognizer.Form.HAMMER:
+		return
+	_check(is_equal_approx(starter_length, 60.0) and is_equal_approx(previewed.hammer_handle.length(), starter_length)
+			and is_equal_approx(previewed.endpoints[0].distance_to(previewed.endpoints[1]), starter_length),
+			"the starter remains a 60-pixel shaft when a head is added in the actual workshop")
+	var contact_pose := previewed.reference_pose(previewed.beats[0].at)
+	var far_edge: float = -INF
+	for endpoint in previewed.endpoints:
+		far_edge = maxf(far_edge, (contact_pose * endpoint).x - contact_pose.origin.x)
+	_check(is_equal_approx(far_edge, starter_length + 30.0), "the full head extends one more cell beyond the original shaft")
+	_click(board.depart_button)
+	var weapon := sandbox.combat_weapon
+	_check(not paused and weapon.attack == previewed and sandbox.ledger.recognize().rule_id == &"pattern.hammer",
+			"applying the preview equips the same hammer snapshot and commits its rule")
+	var player_pos := sandbox.player.global_position
+	var center := player_pos + previewed.beats[0].origin
+	var radius := previewed.reach
+	sandbox._spawn_group(WeaponSandbox.TargetKind.DUMMY, [center, center + Vector2.UP * radius * 0.6,
+			center + Vector2.DOWN * (radius + 32.0), player_pos + Vector2.UP * 5.0], player_pos)
+	await _ticks(maxi(2, floori(previewed.beats[0].at * 30)))
+	_check(sandbox._readings[1].hits == 0 and sandbox._readings[2].hits == 0, "hammer windup leaves both dummies unharmed")
+	await _ticks(ceili(previewed.beats[0].at * 60) + 2)
+	_check(sandbox._readings[1].hits == 1 and sandbox._readings[2].hits == 1 and sandbox._readings[3].hits == 0
+			and sandbox._readings[4].hits == 0,
+			"the unreachable nearby dummy cannot divert the hammer from the two dummies in its impact disc")
+	sandbox.clear_field()
+	weapon.reset_attack()
+	var shift := Vector2.DOWN * (radius + 48.0)
+	var left_center := player_pos - previewed.beats[0].origin
+	sandbox._spawn_group(WeaponSandbox.TargetKind.DUMMY, [left_center, left_center + shift], player_pos)
+	await _ticks(5)
+	sandbox.player.global_position += shift
+	for tick in ceili(previewed.beats[0].at * 60) + 4:
+		await physics_frame
+		if sandbox._readings[2].hits > 0:
+			break
+	# Each corner appears twice in the four rectangular outline strokes.
+	var head_center := Vector2.ZERO
+	for i in range(2, 10):
+		head_center += previewed.endpoints[i] / 8.0
+	var drawn_center := weapon.to_global(weapon._hand * head_center)
+	_check(sandbox._readings[1].hits == 0 and sandbox._readings[2].hits == 1 and drawn_center.is_equal_approx(left_center + shift),
+			"when facing left and moving during windup, the visible hammer head hits at its new world position")
 
 
 func _edit_and_apply(sandbox: WeaponSandbox) -> void:
@@ -132,8 +201,11 @@ func _edit_and_apply(sandbox: WeaponSandbox) -> void:
 	weapon.set_physics_process(false)
 	if "--capture-fold" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		var path: String = ProjectSettings.globalize_path("res://builds/GeometryInk-M2-Fold.png")
-		_check(root.get_texture().get_image().save_png(path) == OK, "capture the actual first fold strike")
+		var path := ProjectSettings.globalize_path("res://builds/previews/sandbox-fold.png")
+		var error := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		if error == OK:
+			error = root.get_texture().get_image().save_png(path)
+		_check(error == OK, "capture the actual first fold strike at %s: %s" % [path, error_string(error)])
 	sandbox.tools.fold_comparison_requested.emit(true)
 	_check(weapon.has_pending_beat() and weapon.has_trails(), "requesting the already active mode does not interrupt an attack")
 	_click(comparison)
@@ -261,11 +333,20 @@ func _targets_and_reset(sandbox: WeaponSandbox) -> void:
 	_check(guard_damage[0] > 0.0 and guard_damage[1] > guard_damage[0], "the official front guard reduces damage relative to its back")
 
 	sandbox.clear_field()
+	var muzzle: Vector2 = WeaponSandbox.START + sandbox.combat_weapon.attack.beats[0].origin
+	sandbox._spawn_group(WeaponSandbox.TargetKind.DUMMY, [WeaponSandbox.START + Vector2.UP * 5.0,
+			muzzle + Vector2.RIGHT * 45.0], WeaponSandbox.START)
+	sandbox.combat_weapon.set_physics_process(true)
+	await _ticks(25)
+	sandbox.combat_weapon.set_physics_process(false)
+	_check(sandbox._readings[1].hits == 0 and sandbox._readings[2].hits > 0,
+		"a closer dummy behind the muzzle cannot divert fire from the reachable forward target")
+
+	sandbox.clear_field()
 	sandbox.tools.preset_requested.emit(WeaponSandbox.TargetKind.DUMMY, WeaponSandbox.Preset.RANGE_EDGE)
 	var inside: Node2D = sandbox.targets.get_child(0) as Node2D
 	var outside: Node2D = sandbox.targets.get_child(1) as Node2D
 	var reach: float = sandbox.combat_weapon.attack.reach
-	var muzzle: Vector2 = WeaponSandbox.START + sandbox.combat_weapon.attack.beats[0].origin
 	_check(inside.global_position.distance_to(muzzle) < reach
 		and outside.global_position.distance_to(muzzle) > reach, "range preset brackets the resolved distance from the muzzle")
 	sandbox.combat_weapon.set_physics_process(true)
@@ -324,6 +405,16 @@ func _melee_growth(sandbox: WeaponSandbox) -> void:
 	await _ticks(12)
 	_check(sandbox._readings[1].hits == 1 and sandbox._readings[2].hits == 0 and weapon.has_trails(),
 		"the extended staff hits the same inside dummy and leaves the target beyond its sweep unharmed")
+	sandbox.clear_field()
+	weapon.reset_attack()
+	var reach := weapon.attack.reach
+	sandbox._spawn_group(WeaponSandbox.TargetKind.DUMMY, [start + Vector2.RIGHT * (reach + 5.0)], start)
+	var edge_dummy := sandbox.targets.get_child(0) as SandboxDummy
+	var distance := start.distance_to(edge_dummy.global_position)
+	await _ticks(ceili((weapon.attack.beats[0].at + weapon.attack.sweep_time) * 60.0) + 2)
+	_check(distance > reach and distance - edge_dummy.hurt_radius() < reach
+		and sandbox._readings[1].hits == 1 and edge_dummy.health.current < edge_dummy.health.maximum,
+		"a lone dummy whose near edge overlaps the staff tip triggers an automatic swing and takes damage")
 	sandbox.clear_field()
 	weapon.equip_attack(previous, sandbox.player_effects)
 

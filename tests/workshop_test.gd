@@ -18,6 +18,7 @@ func _run() -> void:
 	_check(fixtures.size() >= 14 and errors.is_empty(), "fixed geometry fixtures load")
 	for fixture: Dictionary in fixtures:
 		_verify_fixture(fixture, rules)
+	_verify_hammer(rules)
 	_verify_component_selection(rules)
 	_verify_length_prices(rules)
 	_verify_ledger(rules)
@@ -28,6 +29,58 @@ func _run() -> void:
 
 func _rules() -> BoardRules:
 	return ContentCatalog.current().workshop_slice().board
+
+
+func _verify_hammer(rules: BoardRules) -> void:
+	# Same relative coordinates as the tier-2 original, translated into the 5x5 battle grid.
+	var outline: Array = [[0,0,2,0], [0,0,0,1], [0,1,2,1], [2,0,2,1], [1,1,1,3]]
+	var hit := _recognize_edges(outline, rules)
+	_check(hit.form == GridPatternRecognizer.Form.HAMMER and hit.rule_id == &"pattern.hammer"
+		and hit.shape_id == &"shape.hammer" and hit.blueprint_id == &"blueprint.hammer"
+		and hit.usable_strokes.size() == 5 and hit.tail_id == 0, "hammer uses the entire original including its handle")
+	_check(hit.hammer_handle_length == 2 and hit.hammer_head_area == 2 and hit.hammer_grip == Vector2(1,3)
+		and hit.hammer_junction == Vector2(1,1) and hit.hammer_head_center == Vector2(1,0.5), "exact grip, joint, half-grid center and area")
+	var split: Array = [[1,2,1,3], [2,1,1,1], [1,0,0,0], [1,1,1,2], [1,0,2,0], [2,1,2,0], [0,1,1,1], [0,0,0,1]]
+	var turned: Array = []
+	var mirrored: Array = []
+	for line: Array in split:
+		turned.append([4-line[1], line[0], 4-line[3], line[2]])
+		mirrored.append([4-line[0], line[1], 4-line[2], line[3]])
+	for drawing: Array in [split, turned, mirrored]:
+		hit = _recognize_edges(drawing, rules)
+		_check(hit.form == GridPatternRecognizer.Form.HAMMER and hit.hammer_head_area == 2
+			and hit.hammer_handle_length == 2 and hit.usable_strokes.size() == 8,
+			"rotation, reflection, reorder and splitting preserve hammer geometry")
+	var diagonal := _recognize_edges([[0,3,2,1], [2,1,3,2], [3,2,1,4], [1,4,0,3], [1,2,0,0]], rules)
+	_check(diagonal.form == GridPatternRecognizer.Form.HAMMER and diagonal.hammer_head_area == 4
+		and is_equal_approx(diagonal.hammer_handle_length, sqrt(5.0)) and diagonal.hammer_head_center == Vector2(1.5,2.5),
+		"rotated rectangle accepts an oblique outward handle of Euclidean length sqrt(5)")
+	var square: Array = [[0,0,2,0], [2,0,2,2], [2,2,0,2], [0,2,0,0]]
+	_check(_recognize_edges(square + [[2,1,4,1]], rules).form == GridPatternRecognizer.Form.HAMMER,
+		"a square allows a handle on either pair of equal-length sides")
+	var head: Array = [[0,0,4,0], [4,0,4,2], [4,2,0,2], [0,2,0,0]]
+	var rejected := {
+		"plain rectangle": [], "short handle": [[2,2,2,3]], "off-center": [[1,2,1,4]],
+		"corner joint": [[0,2,0,4]], "through head": [[2,0,2,2]],
+		"extra branch": [[2,2,2,4],[1,2,1,4]], "bent handle": [[2,2,2,3],[2,3,3,4]],
+	}
+	for label: String in rejected:
+		_check(_recognize_edges(head + rejected[label], rules).form == GridPatternRecognizer.Form.FALLBACK_HAMMER,
+			"%s keeps the closed fallback" % label)
+	var short_side: Array = [[0,0,2,0], [2,0,2,3], [2,3,0,3], [0,3,0,0], [1,3,3,4]]
+	_check(_recognize_edges(short_side, rules).form == GridPatternRecognizer.Form.FALLBACK_HAMMER,
+		"a long outward handle still fails at the midpoint of the rectangle's shorter side")
+	_check(_recognize_edges([[0,0,4,0], [4,0,4,3], [4,3,0,3], [0,3,0,0], [2,3,2,1]], rules).form
+		== GridPatternRecognizer.Form.FALLBACK_HAMMER, "inward handle ending inside the head is rejected")
+	_check(_recognize_edges([[0,0,2,0], [2,0,3,1], [3,1,1,1], [1,1,0,0], [2,1,2,3]], rules).form
+		== GridPatternRecognizer.Form.FALLBACK_HAMMER, "skew parallelogram lacks right angles")
+
+
+func _recognize_edges(edges: Array, rules: BoardRules) -> GridPatternRecognizer.MatchResult:
+	var lines: Array[BoardStroke] = []
+	for edge: Array in edges:
+		lines.append(BoardStroke.new(lines.size() + 1, Vector2i(edge[0], edge[1]), Vector2i(edge[2], edge[3])))
+	return GridPatternRecognizer.recognize(lines, rules)
 
 
 func _verify_fixture(fixture: Dictionary, rules: BoardRules) -> void:

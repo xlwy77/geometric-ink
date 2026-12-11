@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 1.0,
 	"shapes": {
 		"shape_2c30364d5885a77b13e911fb6cf45921": {
 			"binding": {
@@ -10,19 +10,19 @@
 			"geometry_key": "g1_44c9c83fbb3b5e230fc7fe0efae444b95ad1558133524495ebf9a6bc146b30ed",
 			"id": "shape_2c30364d5885a77b13e911fb6cf45921",
 			"name": "广角三角",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							1,
-							2
+							1.0,
+							2.0
 						],
 						[
-							3,
-							2
+							3.0,
+							2.0
 						]
 					]
 				},
@@ -30,12 +30,12 @@
 					"kind": "line",
 					"points": [
 						[
-							3,
-							2
+							3.0,
+							2.0
 						],
 						[
-							2,
-							0
+							2.0,
+							0.0
 						]
 					]
 				},
@@ -43,12 +43,12 @@
 					"kind": "line",
 					"points": [
 						[
-							2,
-							0
+							2.0,
+							0.0
 						],
 						[
-							1,
-							2
+							1.0,
+							2.0
 						]
 					]
 				}
@@ -57,8 +57,8 @@
 				"M2 规则卡",
 				"角度变种"
 			],
-			"tier": 2,
-			"updated_at": 1796887973142
+			"tier": 2.0,
+			"updated_at": 1796887973142.0
 		},
 		"shape_aace4fccdf2fed2e2e0a260a43c810bb": {
 			"binding": {
@@ -69,19 +69,19 @@
 			"geometry_key": "g1_6ded3240f7cba0233a6f88cbff23b8264b83a1668b20c87ce03043fb6098c8c0",
 			"id": "shape_aace4fccdf2fed2e2e0a260a43c810bb",
 			"name": "广角三角 · 单尾",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							1,
-							2
+							1.0,
+							2.0
 						],
 						[
-							3,
-							2
+							3.0,
+							2.0
 						]
 					]
 				},
@@ -89,12 +89,12 @@
 					"kind": "line",
 					"points": [
 						[
-							3,
-							2
+							3.0,
+							2.0
 						],
 						[
-							2,
-							0
+							2.0,
+							0.0
 						]
 					]
 				},
@@ -102,12 +102,12 @@
 					"kind": "line",
 					"points": [
 						[
-							2,
-							0
+							2.0,
+							0.0
 						],
 						[
-							1,
-							2
+							1.0,
+							2.0
 						]
 					]
 				},
@@ -115,12 +115,12 @@
 					"kind": "line",
 					"points": [
 						[
-							2,
-							0
+							2.0,
+							0.0
 						],
 						[
-							4,
-							0
+							4.0,
+							0.0
 						]
 					]
 				}
@@ -129,8 +129,8 @@
 				"M2 规则卡",
 				"判定示例"
 			],
-			"tier": 2,
-			"updated_at": 1796887973136
+			"tier": 2.0,
+			"updated_at": 1796887973136.0
 		},
 		"shape_d3f9a39ab93dc854f50afdb4ba1ded04": {
 			"binding": {
@@ -141,19 +141,19 @@
 			"geometry_key": "g1_71ce68177d9d8311c38d56c63e772aad9935bfb81467f66647106ba0b68cfc45",
 			"id": "shape_d3f9a39ab93dc854f50afdb4ba1ded04",
 			"name": "尖束三角",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							1,
-							2
+							1.0,
+							2.0
 						],
 						[
-							3,
-							2
+							3.0,
+							2.0
 						]
 					]
 				},
@@ -161,12 +161,12 @@
 					"kind": "line",
 					"points": [
 						[
-							3,
-							2
+							3.0,
+							2.0
 						],
 						[
-							0,
-							0
+							0.0,
+							0.0
 						]
 					]
 				},
@@ -174,12 +174,12 @@
 					"kind": "line",
 					"points": [
 						[
-							0,
-							0
+							0.0,
+							0.0
 						],
 						[
-							1,
-							2
+							1.0,
+							2.0
 						]
 					]
 				}
@@ -188,8 +188,8 @@
 				"M2 规则卡",
 				"角度变种"
 			],
-			"tier": 2,
-			"updated_at": 1796887973144
+			"tier": 2.0,
+			"updated_at": 1796887973144.0
 		},
 		"shape_d62756281747573e273d7761b2d130f3": {
 			"binding": {
@@ -199,19 +199,19 @@
 			"geometry_key": "g1_e92b748356bb894421fc71c5ff47be6ce3e63d329f76a9b7fff16bff33915052",
 			"id": "shape_d62756281747573e273d7761b2d130f3",
 			"name": "不规则重锤",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							1,
-							1
+							1.0,
+							1.0
 						],
 						[
-							3,
-							1
+							3.0,
+							1.0
 						]
 					]
 				},
@@ -219,12 +219,12 @@
 					"kind": "line",
 					"points": [
 						[
-							3,
-							1
+							3.0,
+							1.0
 						],
 						[
-							3,
-							3
+							3.0,
+							3.0
 						]
 					]
 				},
@@ -232,12 +232,12 @@
 					"kind": "line",
 					"points": [
 						[
-							3,
-							3
+							3.0,
+							3.0
 						],
 						[
-							1,
-							3
+							1.0,
+							3.0
 						]
 					]
 				},
@@ -245,12 +245,12 @@
 					"kind": "line",
 					"points": [
 						[
-							1,
-							3
+							1.0,
+							3.0
 						],
 						[
-							1,
-							1
+							1.0,
+							1.0
 						]
 					]
 				}
@@ -259,8 +259,90 @@
 				"M2 规则卡",
 				"有环图保底"
 			],
+			"tier": 2.0,
+			"updated_at": 1796887973138.0
+		},
+		"shape_f0081af2904f755245aa21c99849bd80": {
+			"binding": {
+				"form": "HAMMER",
+				"pattern_id": "pattern.hammer"
+			},
+			"description": "由一个封闭的直角四边形和一个线段组成。这个线段应该位于四边形的长边线段的中点，并且线段长度大于等于2。直角四边形的大小没有限制。\n\n这类型武器的攻击形态应该为：角色挥舞柄部，之后将锤头砸下，造成一个以锤头砸到位置为中心的aoe伤害\n\n武器的攻击范围由两部分决定，第一部分是线段作为武器的柄部，决定武器可以挥舞的范围；第二部分是武器的前端锤头部分，锤头的面积越大攻击范围的圆形的半径越大",
+			"geometry_key": "g1_b1ecda8050fea76f04629ac448f863a8f636fc02f5fbf4fc7c292043a7fb88c1",
+			"id": "shape_f0081af2904f755245aa21c99849bd80",
+			"name": "锤子",
+			"revision": 3,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							4,
+							3
+						],
+						[
+							6,
+							3
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4,
+							3
+						],
+						[
+							4,
+							4
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4,
+							4
+						],
+						[
+							6,
+							4
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6,
+							3
+						],
+						[
+							6,
+							4
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5,
+							4
+						],
+						[
+							5,
+							6
+						]
+					]
+				}
+			],
+			"tags": [],
 			"tier": 2,
-			"updated_at": 1796887973138
+			"updated_at": 1796917647121
 		}
 	}
 }

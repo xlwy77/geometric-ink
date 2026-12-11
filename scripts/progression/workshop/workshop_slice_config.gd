@@ -2,7 +2,7 @@ class_name WorkshopSliceConfig
 extends Resource
 
 enum Mode { SWEEP, SPLIT_SWEEP, PROJECTILES, HAMMER, BOOMERANG }
-enum Action { SWING, CROSS, WHIP, TIP_CAST, WIDE_CAST, SLAM, THROW }
+enum Action { SWING, CROSS, WHIP, TIP_CAST, WIDE_CAST, SLAM, THROW, HAMMER_SLAM }
 
 @export_storage var board: BoardRules
 @export_storage var starter_from: Vector2i
@@ -35,9 +35,6 @@ class CombatProfile extends Resource:
 	@export_storage var shot_count: int
 	@export_storage var spread_deg: float
 	@export_storage var base_span: float
-	@export_storage var reach_per_grid: float
-	@export_storage var min_reach: float
-	@export_storage var max_reach: float
 	@export_storage var cooldown_per_grid: float
 	@export_storage var min_cooldown: float
 	@export_storage var max_cooldown: float
@@ -45,9 +42,10 @@ class CombatProfile extends Resource:
 	@export_storage var windup: float
 	@export_storage var recovery: float
 	@export_storage var impact_offset: float
+	@export_storage var radius_px_per_sqrt_area: float
+	@export_storage var downswing: float
 	@export_storage var sweep_time: float
 	@export_storage var return_speed: float
-	@export_storage var flight_radius: float
 	@export_storage var flight_bend: float
 
 

@@ -18,6 +18,7 @@ class Flight extends RefCounted:
 	var progress: float
 	var spin: float
 	var returning: bool
+	var catch_spin: float
 
 class FlightMark extends RefCounted:
 	var from: Vector2
@@ -155,10 +156,15 @@ func _set_pose(age: float) -> void:
 			var blend: float = _catch_left / CATCH_S if _catch_left > 0.0 else 1.0 - catch_distance / 72.0
 			grip = grip.interpolate_with(attack.catch_pose(), smoothstep(0.0, 1.0, blend))
 			effort = blend if _catch_left > 0.0 else -blend
-		_hand = Transform2D(_axis.angle(), Vector2.ZERO) * grip
+		var aim := Transform2D(_axis.angle(), Vector2.ZERO)
+		if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and _axis.x < 0.0:
+			aim *= Transform2D.FLIP_Y
+		_hand = aim * grip
 		if is_instance_valid(wielder) and wielder.rack.main_hand == self:
 			var gesture: InkPlayer.WorkshopGesture = InkPlayer.WorkshopGesture.IDLE
-			if catch:
+			if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+				gesture = InkPlayer.WorkshopGesture.HAMMER_SLAM
+			elif catch:
 				gesture = InkPlayer.WorkshopGesture.CATCH
 			elif age >= 0.0 and age < attack.action_duration():
 				match attack.action:
@@ -170,7 +176,9 @@ func _set_pose(age: float) -> void:
 						gesture = InkPlayer.WorkshopGesture.THROW
 					_:
 						gesture = InkPlayer.WorkshopGesture.SWEEP
-			wielder.set_workshop_pose(to_global(_hand.origin), _axis, gesture, effort)
+			var hand_point := to_global(_hand.origin)
+			var handle_vector := to_global(_hand * attack.hammer_handle) - hand_point
+			wielder.set_workshop_pose(hand_point, _axis, gesture, effort, handle_vector)
 	elif is_instance_valid(wielder) and wielder.rack.main_hand == self:
 		wielder.clear_workshop_hand()
 	queue_redraw()
@@ -178,15 +186,24 @@ func _set_pose(age: float) -> void:
 
 func _nearest(reach: float) -> Node2D:
 	var best: Node2D
-	var nearest_squared: float = reach * reach
+	var nearest_squared := INF
 	for node: Node in get_tree().get_nodes_in_group(&"ink_enemies"):
 		var enemy: Node2D = node as Node2D
 		if enemy == null or enemy.is_queued_for_deletion():
 			continue
 		var squared: float = global_position.distance_squared_to(enemy.global_position)
-		if squared <= nearest_squared and (best == null or squared < nearest_squared):
-			best = enemy
-			nearest_squared = squared
+		if squared >= nearest_squared:
+			continue
+		var hurt_radius: float = enemy.call(&"hurt_radius") if enemy.has_method(&"hurt_radius") else 0.0
+		if squared > (reach + hurt_radius) * (reach + hurt_radius):
+			continue
+		if attack.mode == WorkshopSliceConfig.Mode.HAMMER or attack.mode == WorkshopSliceConfig.Mode.PROJECTILES:
+			var impact := attack.beats[0].origin.length()
+			var minimum := impact - attack.reach if attack.mode == WorkshopSliceConfig.Mode.HAMMER else impact
+			if sqrt(squared) + hurt_radius < minimum:
+				continue
+		best = enemy
+		nearest_squared = squared
 	return best
 
 
@@ -200,6 +217,7 @@ func _strike(beat: WorkshopAttack.Beat) -> void:
 		_flight.reference = Transform2D(_axis.angle(), global_position)
 		_flight.position = center
 		_flight.spin = _axis.angle()
+		_strike_ink(Transform2D(_flight.spin, center), attack.flight_ink, center)
 		return
 	var sweep_axis: Vector2 = _axis.rotated(beat.offset)
 	_hitbox.strike_circle(center, attack.reach, sweep_axis, beat.half_angle, 96, _spark)
@@ -230,41 +248,66 @@ func _sweep_step(before: float, after: float, delta: float) -> void:
 		var angle: float = lerpf(angle0, angle1, fraction)
 		var center: Vector2 = c0.lerp(c1, fraction)
 		var pose: Transform2D = Transform2D(angle, center + Vector2.from_angle(angle) * WorkshopAttack.GRIP_RADIUS)
-		for stroke: int in attack.widths.size():
-			_hitbox.strike_capsule(pose * attack.endpoints[2 * stroke], pose * attack.endpoints[2 * stroke + 1],
-				attack.widths[stroke] * 0.5, center, _spark)
+		_strike_ink(pose, attack.endpoints, center)
 	var trail: Trail = Trail.new()
 	trail.center = c1
-	trail.angle = (angle0 + angle1) * 0.5
+	trail.angle = (angle0 + angle1) * 0.5 + attack.sweep_edge_angle
 	trail.half = absf(angle1 - angle0) * 0.5
 	trail.sweep_trace = true
 	_trails.append(trail)
 
 
 func _catch_point() -> Vector2:
-	return global_position + attack.catch_pose().origin.rotated(_axis.angle())
+	return global_position + attack.flight_point(0.0).rotated(_axis.angle())
 
 
 func _advance_flight(delta: float) -> void:
 	var old: Vector2 = _flight.position
+	var old_spin := _flight.spin
+	var old_progress := _flight.progress
 	var returning: bool = _flight.returning
-	_flight.spin += delta * TAU * 2.8
+	var catch_point := _catch_point()
 	if not returning:
 		_flight.progress = minf(1.0, _flight.progress + attack.speed * delta / (attack.reach - attack.flight_radius))
 		_flight.position = _flight.reference * attack.flight_point(_flight.progress)
+		_flight.spin = _axis.angle() + attack.flight_spin(_flight.progress)
 		_flight.returning = _flight.progress >= 1.0
+		if _flight.returning:
+			var return_time := _flight.position.distance_to(catch_point) / attack.return_speed
+			_flight.catch_spin = WorkshopAttack.spin_to_bearing(_flight.spin, _axis.angle(), return_time)
 	else:
-		# The hand belongs to the live moving player, not the takeoff position.
-		_flight.position = old.move_toward(_catch_point(), attack.return_speed * delta)
-	_hitbox.strike_capsule(old, _flight.position, attack.flight_radius, old, _spark)
+		# Track the live hand. The last airborne pose and the new held pose
+		# coincide at every endpoint, even if the player moved after release.
+		var distance := old.distance_to(catch_point)
+		var fraction := minf(1.0, attack.return_speed * delta / distance) if distance > 0.0 else 1.0
+		_flight.position = old.lerp(catch_point, fraction)
+		_flight.spin = lerpf(old_spin, _flight.catch_spin, fraction)
+	var travel := old.distance_to(_flight.position) + attack.flight_radius * absf(_flight.spin - old_spin)
+	if not returning:
+		travel += TAU * absf(attack.flight_bend) * (_flight.progress - old_progress)
+	# Substep the rotating strokes themselves so gaps in a fold stay open.
+	var samples := maxi(1, ceili(travel / 3.0))
+	for i: int in range(1, samples + 1):
+		var t := float(i) / float(samples)
+		var pose: Transform2D
+		if returning:
+			pose = Transform2D(lerpf(old_spin, _flight.spin, t), old.lerp(_flight.position, t))
+		else:
+			pose = _flight.reference * attack.flight_pose(lerpf(old_progress, _flight.progress, t))
+		_strike_ink(pose, attack.flight_ink, pose.origin)
 	var mark: FlightMark = FlightMark.new()
 	mark.from = old
 	mark.to = _flight.position
 	mark.returning = returning
 	_flight_marks.append(mark)
-	if returning and _flight.position.is_equal_approx(_catch_point()):
+	if returning and _flight.position.is_equal_approx(catch_point):
 		_flight = null
 		_catch_left = CATCH_S
+
+
+func _strike_ink(pose: Transform2D, ink: PackedVector2Array, source: Vector2) -> void:
+	for i: int in attack.widths.size():
+		_hitbox.strike_capsule(pose * ink[2 * i], pose * ink[2 * i + 1], attack.widths[i] * 0.5, source, _spark)
 
 
 func _spark(point: Vector2) -> void:
