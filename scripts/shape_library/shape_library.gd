@@ -13,6 +13,7 @@ const ERROR := Color("#943e32")
 const ShapeGallery = preload("res://scripts/shape_library/shape_gallery.gd")
 
 @export var library_directory: String = "res://design/weapon_shapes"
+var reference_path := "res://reference_shapes.json" if OS.has_feature("shape_library") else ""
 
 @onready var canvas: ShapeCanvas = %ShapeCanvas
 @onready var name_edit: LineEdit = %NameEdit
@@ -22,6 +23,8 @@ const ShapeGallery = preload("res://scripts/shape_library/shape_gallery.gd")
 @onready var tags_filter: OptionButton = %TagFilter
 @onready var tier_edit: OptionButton = %TierEdit
 @onready var browser: ShapeGallery = %Browser
+@onready var import_dialog: FileDialog = %ImportDialog
+@onready var export_dialog: FileDialog = %ExportDialog
 @onready var conflict_dialog: ConfirmationDialog = %ConflictDialog
 @onready var dialog: ConfirmationDialog = %DiscardDialog
 @onready var card_menu: PopupMenu = %CardMenu
@@ -32,6 +35,7 @@ const ShapeGallery = preload("res://scripts/shape_library/shape_gallery.gd")
 
 var selected_id := ""
 var store := ShapeStore.new()
+var _references: Array = []
 var _items: Array = []
 var _shape_groups: Dictionary[String, Array] = {}
 var _original: Dictionary = {}
@@ -53,13 +57,19 @@ func _ready() -> void:
 		get_window().content_scale_size = Vector2i(1600, 900)
 		_previous_auto_quit = get_tree().auto_accept_quit
 		get_tree().auto_accept_quit = false
-	store.directory = library_directory
+	store.directory = "user://weapon_shapes" if OS.has_feature("shape_library") else library_directory
 	for tier_name: String in ShapeStore.TIERS:
 		tier_edit.add_item(tier_name)
 	tier_edit.item_selected.connect(func(_index: int): _refresh_draft_state())
 	_items = store.load_all()
-	_index_shapes()
 	var load_error := store.last_error
+	if not reference_path.is_empty():
+		_references = store.load_references(reference_path)
+		if not store.last_error.is_empty():
+			push_error(store.last_error)
+			load_error = (load_error + " " + store.last_error).strip_edges()
+		_items.append_array(_references)
+	_index_shapes()
 	var tool_group := ButtonGroup.new()
 	for kind: String in tools:
 		var button: Button = tools[kind]
@@ -69,6 +79,14 @@ func _ready() -> void:
 	%NewButton.pressed.connect(_new_draft)
 	%DuplicateButton.pressed.connect(_duplicate_draft)
 	%SaveButton.pressed.connect(_save)
+	%ImportButton.pressed.connect(_select_import)
+	%ExportButton.pressed.connect(_select_export)
+	import_dialog.file_selected.connect(_import_file)
+	export_dialog.file_selected.connect(_export_file)
+	var desktop := OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
+	if DirAccess.dir_exists_absolute(desktop):
+		import_dialog.current_dir = desktop
+		export_dialog.current_dir = desktop
 	%FolderButton.pressed.connect(_open_folder)
 	canvas.strokes_changed.connect(_refresh_draft_state)
 	canvas.strokes_changed.connect(_refresh_identity)
@@ -114,14 +132,14 @@ func _apply_theme() -> void:
 		input.add_theme_color_override(&"font_placeholder_color", MUTED)
 		input.add_theme_color_override(&"caret_color", ACCENT)
 		input.add_theme_color_override(&"selection_color", Color("#426b57"))
-	for selector: OptionButton in [tier_edit, %TierFilter, tags_filter]:
+	for selector: OptionButton in [tier_edit, %TierFilter, %SourceFilter, tags_filter]:
 		selector.add_theme_stylebox_override(&"normal", field)
 		selector.add_theme_stylebox_override(&"hover", Ink.box(Color("#e8efdf"), ACCENT))
 		selector.add_theme_stylebox_override(&"pressed", Ink.box(Color("#e0e9d8"), ACCENT))
 		for key in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
 			selector.add_theme_color_override(key, DARK)
 		selector.add_theme_color_override(&"font_disabled_color", MUTED)
-	for popup: PopupMenu in [tier_edit.get_popup(), %TierFilter.get_popup(), tags_filter.get_popup(), card_menu]:
+	for popup: PopupMenu in [tier_edit.get_popup(), %TierFilter.get_popup(), %SourceFilter.get_popup(), tags_filter.get_popup(), card_menu]:
 		popup.add_theme_stylebox_override(&"panel", Ink.box(PAPER, EDGE))
 		popup.add_theme_stylebox_override(&"hover", Ink.box(Color("#dee9d9"), ACCENT))
 		popup.add_theme_color_override(&"font_color", DARK)
@@ -151,6 +169,8 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_node_ready() or dialog.visible or delete_dialog.visible or conflict_dialog.visible or card_menu.visible or not event is InputEventKey:
+		return
+	if import_dialog.visible or export_dialog.visible:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or key.alt_pressed:
@@ -207,17 +227,23 @@ func _dirty() -> bool:
 
 func _refresh_draft_state() -> void:
 	var dirty := _dirty()
+	var reference := ShapeStore.is_reference(_original)
 	var needs_tier := not _original.is_empty() and not _original.has("tier")
 	%SaveButton.disabled = canvas.strokes.is_empty() or (not dirty and not needs_tier)
 	%SaveButton.text = "保存入库" if selected_id.is_empty() else "保存修改"
-	if needs_tier:
+	if reference:
+		%SaveButton.text = "另存为新稿"
+	elif needs_tier:
 		%SaveButton.text = "保存到所选分册"
 	%DuplicateButton.disabled = canvas.strokes.is_empty()
+	%ExportButton.disabled = canvas.strokes.is_empty()
 	if dirty:
 		%DraftState.text = "● 待保存"
 		%DraftState.add_theme_color_override(&"font_color", Color("#994725"))
 	else:
 		%DraftState.text = "空白草图" if selected_id.is_empty() else "已保存"
+		if reference:
+			%DraftState.text = "内置参考"
 		%DraftState.add_theme_color_override(&"font_color", MUTED)
 
 
@@ -269,9 +295,39 @@ func _open_folder() -> void:
 		_status("无法打开文件夹：%s（%s）" % [folder, error_string(error)], true)
 
 
+func _select_export() -> void:
+	var title := name_edit.text.strip_edges().validate_filename().left(60)
+	export_dialog.current_file = "几何墨迹-" + (title if not title.is_empty() else "未命名形态") + ".json"
+	export_dialog.popup_centered_ratio(0.7)
+
+
+func _export_file(path: String) -> void:
+	if not store.export_shape(path, name_edit.text, _tag_values(), canvas.strokes, description_edit.text, tier_edit.selected + 1):
+		_status(store.last_error, true)
+		return
+	_status("已导出到 %s，可将这个 JSON 发给对方。" % path)
+
+
+func _select_import() -> void:
+	import_dialog.popup_centered_ratio(0.7)
+
+
+func _import_file(path: String) -> void:
+	var draft := store.import_draft(path)
+	if draft.is_empty():
+		_status(store.last_error, true)
+		return
+	_request_switch(_show_import.bind(draft))
+
+
+func _show_import(draft: Dictionary) -> void:
+	_open_shape(draft)
+	_status("已载入分享的原稿。检查后点击「保存入库」，会新增一份独立原稿。")
+
+
 func _open_shape(shape: Dictionary) -> void:
-	_original = shape
 	selected_id = shape.get("id", "")
+	_original = shape if not selected_id.is_empty() else {}
 	tier_edit.select(int(shape.get("tier", 1)) - 1)
 	name_edit.text = shape.get("name", "")
 	tags_edit.text = "，".join(shape.get("tags", []))
@@ -280,7 +336,12 @@ func _open_shape(shape: Dictionary) -> void:
 	_refresh_draft_state()
 	_refresh_identity()
 	browser.select_shape(selected_id)
-	_status("存放位置  " + store.directory)
+	if ShapeStore.is_reference(shape):
+		_status("内置参考可直接改画，保存时会新增个人作品。也可点「复制改画」创建变体。")
+	elif not _references.is_empty():
+		_status("点图墙上的「参考」卡片查看原稿。个人作品保存在本机，可点「导出 JSON」分享。")
+	else:
+		_status("存放位置  " + store.directory)
 
 
 func _duplicate_draft() -> void:
@@ -346,8 +407,9 @@ func _on_dialog_action(action: StringName) -> void:
 func _save() -> bool:
 	if not _dirty() and not selected_id.is_empty() and _original.has("tier"):
 		return true
-	var saved := store.save_shape(selected_id, name_edit.text, _tag_values(), canvas.strokes,
-			int(_original.get("revision", 0)), description_edit.text, null, tier_edit.selected + 1)
+	var target := {} if ShapeStore.is_reference(_original) else _original
+	var saved := store.save_shape(target.get("id", ""), name_edit.text, _tag_values(), canvas.strokes,
+			int(target.get("revision", 0)), description_edit.text, null, tier_edit.selected + 1)
 	if saved.is_empty():
 		_status(store.last_error, true)
 		if store.last_conflict:
@@ -362,7 +424,7 @@ func _save() -> bool:
 	_index_shapes()
 	browser.show_items(_items, _shape_groups.size(), true)
 	_open_shape(saved)
-	_status("已保存「%s」，图墙已选中这份原稿。" % ShapeGallery.display_name(saved))
+	_status("已保存「%s」。要分享这份原稿，请点「导出 JSON」。" % ShapeGallery.display_name(saved))
 	return true
 
 
@@ -374,6 +436,7 @@ func _refresh_from_disk(replace_local := false) -> void:
 		_status(load_error, true)
 		return
 	_items = refreshed
+	_items.append_array(_references)
 	_index_shapes()
 	browser.show_items(_items, _shape_groups.size())
 	var latest := {}
@@ -411,8 +474,12 @@ func _save_conflict_copy(action: StringName) -> void:
 
 func _card_input(event: InputEvent, shape: Dictionary) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-		_delete_target = shape
 		get_viewport().set_input_as_handled()
+		if ShapeStore.is_reference(shape):
+			_delete_target = {}
+			_status("内置参考会一直保留。打开后点「复制改画」即可设计自己的变体。")
+			return
+		_delete_target = shape
 		var position_in_window: Vector2 = event.global_position
 		if not card_menu.is_embedded():
 			position_in_window = get_viewport().get_final_transform() * position_in_window

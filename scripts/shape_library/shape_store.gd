@@ -7,6 +7,7 @@ const TIERS := ["一阶 · 开放线段", "二阶 · 闭合几何", "三阶 · �
 const VOLUMES := ["tier_1_open_lines.json", "tier_2_closed_geometry.json", "tier_3_composite_curves.json", "tier_4_secrets.json"]
 const LOCK := "library.json.lock"
 const MOVE := "reclassify.pending"
+const REFERENCE_PREFIX := "reference:"
 
 var directory: String = "res://design/weapon_shapes"
 var last_error: String = ""
@@ -15,6 +16,31 @@ var last_conflict := false
 
 static func _old_volume(id: String) -> String:
 	return "volume_%s.json" % id.substr(6, 1).to_lower()
+
+
+static func is_reference(shape: Dictionary) -> bool:
+	return str(shape.get("id", "")).begins_with(REFERENCE_PREFIX)
+
+
+## Bundled examples share the gallery, never the writable library's ID space.
+func load_references(path: String) -> Array:
+	last_error = ""
+	var records: Variant = _read_json(path)
+	if records is not Array or records.is_empty():
+		_fail("无法读取内置参考原稿。")
+		return []
+	var examples := {}
+	for record: Variant in records:
+		if record is not Dictionary or record.get("id") is not String or examples.has(record.id):
+			_fail("内置参考原稿的标识无效或重复。")
+			return []
+		var shape := _decode_shape(record, record.id)
+		if shape.is_empty() or not shape.has("tier"):
+			_fail("内置参考原稿无效：%s" % record.id)
+			return []
+		examples[shape.id] = shape
+		shape.id = REFERENCE_PREFIX + shape.id
+	return examples.values()
 
 
 func load_all() -> Array:
@@ -93,6 +119,51 @@ func _read_library(root_path: String, folder: DirAccess) -> Array:
 ## drawing and starts new drawings in tier one.
 func save_shape(id: String, title: String, tags: Array, strokes: Array, expected_revision: int = 0,
 		description: Variant = null, binding: Variant = null, tier: int = 0) -> Dictionary:
+	var changes := _prepare_shape(id, title, tags, strokes, expected_revision, description, binding, tier)
+	if changes.is_empty():
+		return {}
+	return _commit(changes.id, expected_revision, changes)
+
+
+## A shared file is a snapshot of the current drawing, independent of local revisions and game bindings.
+func export_shape(path: String, title: String, tags: Array, strokes: Array, description: String, tier: int) -> bool:
+	var record := _prepare_shape("", title, tags, strokes, 0, description, null, tier)
+	if record.is_empty():
+		return false
+	var output := ProjectSettings.globalize_path(path).simplify_path()
+	var root := ProjectSettings.globalize_path(directory).simplify_path().trim_suffix("/")
+	if output.get_extension().to_lower() != "json":
+		_fail("请选择以 .json 结尾的文件名。")
+		return false
+	if output.get_base_dir().nocasecmp_to(root) == 0:
+		_fail("请选择原稿分册目录以外的位置，例如桌面。")
+		return false
+	# The store normally owns these sidecars. In a user-chosen folder they may belong to someone else.
+	if FileAccess.file_exists(output + ".tmp") or FileAccess.file_exists(output + ".bak"):
+		_fail("导出位置已有同名临时文件或备份，请换一个文件名。")
+		return false
+	return not _write_json(output, record).is_empty()
+
+
+func import_draft(path: String) -> Dictionary:
+	last_error = ""
+	last_conflict = false
+	if not FileAccess.file_exists(path):
+		return _fail("无法打开所选的 JSON 文件。")
+	var document: Variant = _read_json(path)
+	if document is not Dictionary or document.get("id") is not String:
+		return _fail("请选择由「导出 JSON」生成的单件原稿文件。")
+	var shape := _decode_shape(document, document.id)
+	if shape.is_empty():
+		return _fail("无法导入这份原稿，请检查文件版本、字段和笔画坐标。")
+	return {
+		"name": shape.name, "tier": shape.get("tier", 1), "tags": shape.tags,
+		"description": shape.description, "strokes": shape.strokes,
+	}
+
+
+func _prepare_shape(id: String, title: String, tags: Array, strokes: Array, expected_revision: int,
+		description: Variant, binding: Variant, tier: int) -> Dictionary:
 	last_error = ""
 	last_conflict = false
 	if tier < 0 or tier > TIERS.size():
@@ -126,7 +197,7 @@ func save_shape(id: String, title: String, tags: Array, strokes: Array, expected
 		changes.binding = binding.duplicate(true)
 	if tier > 0:
 		changes.tier = tier
-	return _commit(id, expected_revision, changes)
+	return changes
 
 
 func delete_shape(id: String, expected_revision: int) -> bool:

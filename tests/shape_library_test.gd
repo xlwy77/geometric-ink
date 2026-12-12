@@ -29,6 +29,8 @@ func _run() -> void:
 	# All fixtures belong to this invocation. Never open the author's live library.
 	store.directory = "res://builds/qa/temp/qa-shapes-" + Crypto.new().generate_random_bytes(12).hex_encode()
 	await _open_library()
+	_test_drawing_area()
+	_check(not _control("SourceFilter").visible, "the project library has no embedded references or extra source filter")
 	var first_id := ""
 	for i in 10:
 		if i > 0:
@@ -155,7 +157,41 @@ func _run() -> void:
 	_check(_visible_cards() == 1, "search still narrows a hundred-item gallery")
 	await _test_geometry_groups()
 	await _test_refresh_and_conflict(first_id)
+	await _test_share_drawing(first_id)
+	await _test_reference_drawing(first_id)
 	await _finish()
+
+
+func _test_drawing_area() -> void:
+	var viewport := root.get_visible_rect()
+	var first := _cell_position(Vector2i.ZERO)
+	var last := _cell_position(Vector2i(12, 12))
+	var grid := Rect2(first, last - first)
+	var step_x := first.distance_to(_cell_position(Vector2i.RIGHT))
+	var step_y := first.distance_to(_cell_position(Vector2i.DOWN))
+	_check(viewport.encloses(grid) and grid.size.y >= viewport.size.y * 0.65
+			and is_equal_approx(step_x, step_y) and grid.size.is_equal_approx(Vector2(step_x, step_y) * 12.0),
+			"the 13×13 grid has square spacing and spans at least 65% of the visible viewport height")
+	var description := _control("DescriptionEdit") as TextEdit
+	var gallery := _control("GalleryPanel").get_global_rect()
+	var search := _control("SearchEdit") as LineEdit
+	_click(description)
+	_check(description.has_focus() and description.editable and description.size.y >= 3 * description.get_line_height()
+			and viewport.encloses(description.get_global_rect()) and description.get_global_rect().end.x <= grid.position.x,
+			"the multiline description is visible, editable and to the left of the grid")
+	_click(search)
+	_check(search.has_focus() and viewport.encloses(gallery) and gallery.position.x >= grid.end.x,
+			"the gallery and its search field remain available to the right of the grid")
+	_click(_control("ToolLine"))
+	_pointer_move(first)
+	_pointer_button(first, MOUSE_BUTTON_LEFT, true)
+	_pointer_move(last, MOUSE_BUTTON_MASK_LEFT)
+	_pointer_button(last, MOUSE_BUTTON_LEFT, false)
+	var canvas := _control("ShapeCanvas")
+	_check(canvas.get("strokes") == [{"kind": "line", "points": [[0, 0], [12, 12]]}],
+			"a corner-to-corner drag reaches both edge grid points")
+	_click(_control("UndoButton"))
+	_check(canvas.get("strokes").is_empty(), "undo restores the blank drawing after the full-board drag")
 
 
 func _test_geometry_groups() -> void:
@@ -285,19 +321,198 @@ func _test_refresh_and_conflict(id: String) -> void:
 			and _by_id(copy.id).description == prompt, "copying a published rule card keeps creative text and drops formal identity")
 
 
-func _open_library() -> void:
+func _test_share_drawing(id: String) -> void:
+	var exporter := library.get_node("%ExportDialog") as FileDialog
+	var importer := library.get_node("%ImportDialog") as FileDialog
+	exporter.use_native_dialog = false
+	importer.use_native_dialog = false
+	var source := _by_id(id)
+	source = store.save_shape(id, "回传源稿", source.tags, source.strokes, source.revision, source.description,
+			{"form": "STICK", "pattern_id": "pattern.line"}, source.tier)
+	_click(_control("RefreshButton"))
+	_edit("SearchEdit", "回传源稿")
+	await process_frame
+	_click(_card(id))
+	_edit("NameEdit", "朋友的圆弧与折线")
+	_edit("TagsEdit", "交流，复合轮廓")
+	var tier := _control("TierEdit") as OptionButton
+	tier.select(3)
+	tier.item_selected.emit(3)
+	_set_description(DESCRIPTION)
+	_click(_control("ToolLine"))
+	_cell(Vector2i(3, 11))
+	_cell(Vector2i(6, 11))
+	var strokes: Array = _control("ShapeCanvas").get("strokes").duplicate(true)
+	var path := ProjectSettings.globalize_path(store.directory) + "-回传.json"
+	await _select_transfer_file("ExportButton", exporter, path)
+	_check(FileAccess.file_exists(path) and _by_id(id) == source and not (_control("SaveButton") as Button).disabled,
+			"exporting the unsaved strokes and prompt leaves the source revision and dirty editor intact")
+	if not FileAccess.file_exists(path):
+		return
+	var exported = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(exported is Dictionary and exported.get("id", "") != id and not str(exported.get("id", "")).is_empty(),
+			"the portable drawing has its own identity independent of the bound source")
+	if not exported is Dictionary or str(exported.get("id", "")).is_empty() or exported.id == id:
+		DirAccess.remove_absolute(path)
+		return
+	_check(not exported.has("binding") and not exported.has("shapes") and exported.get("name") == "朋友的圆弧与折线"
+			and exported.get("strokes") == JSON.parse_string(JSON.stringify(strokes)) and exported.get("description") == DESCRIPTION,
+			"the exported JSON contains only this drawing with its unsaved edits and no game binding")
+	# The receiving library can already own a different drawing with this incoming ID.
+	var collision := store.save_shape(exported.id, "同 ID 的本地作品", [], source.strokes, 0, "保留原文")
+	_check(not collision.is_empty(), "a receiving-library drawing can have the exact incoming ID")
+	var before_count := store.load_all().size()
+	var description := _control("DescriptionEdit") as TextEdit
+	var discard := library.find_child("DiscardDialog", true, false) as ConfirmationDialog
+	var keep := "导入前仍在编辑的段落"
+	_set_description(keep)
+	var bad_path := path + ".bad.json"
+	var invalid := FileAccess.open(bad_path, FileAccess.WRITE)
+	var broken: Dictionary = exported.duplicate(true)
+	broken.strokes = [{"kind": "line", "points": [[2, 2]]}]
+	invalid.store_string(JSON.stringify(broken))
+	invalid.close()
+	await _select_transfer_file("ImportButton", importer, bad_path)
+	_check(not discard.visible and description.text == keep and library.get("selected_id") == id
+			and _control("ShapeCanvas").get("strokes") == strokes and store.load_all().size() == before_count,
+			"an invalid single-shape file leaves the current unsaved drawing and library intact")
+	DirAccess.remove_absolute(bad_path)
+	await _select_transfer_file("ImportButton", importer, path)
+	_check(discard.visible and description.text == keep, "a valid incoming drawing asks before replacing unsaved edits")
+	discard.get_cancel_button().pressed.emit()
+	await process_frame
+	_check(library.get("selected_id") == id and description.text == keep, "canceling the import keeps all current edits")
+	await _select_transfer_file("ImportButton", importer, path)
+	discard.get_ok_button().pressed.emit()
+	await process_frame
+	_check(library.get("selected_id") == "" and not (_control("SaveButton") as Button).disabled
+			and (_control("NameEdit") as LineEdit).text == "朋友的圆弧与折线" and description.text == DESCRIPTION
+			and tier.selected == 3 and _control("ShapeCanvas").get("strokes") == strokes and store.load_all().size() == before_count,
+			"import restores all editable content as a new draft and waits for an explicit save")
+	_click(_control("SaveButton"))
+	var result := _by_id(library.get("selected_id"))
+	_check(not result.is_empty() and result.id != id and result.id != exported.id and not result.has("binding")
+			and result.tier == 4 and result.name == "朋友的圆弧与折线" and result.tags == ["交流", "复合轮廓"]
+			and result.description == DESCRIPTION and result.strokes == strokes and store.load_all().size() == before_count + 1
+			and _by_id(id) == source and _by_id(exported.id) == collision,
+			"saving creates an independent tier-four original without overwriting either local drawing or copying its binding")
+	DirAccess.remove_absolute(path)
+
+
+func _select_transfer_file(button: String, dialog: FileDialog, path: String) -> void:
+	_click(_control(button))
+	await process_frame
+	_check(dialog.visible, "%s opens the file chooser" % button)
+	dialog.current_path = path
+	await process_frame
+	dialog.get_ok_button().pressed.emit()
+	await process_frame
+
+
+func _test_reference_drawing(id: String) -> void:
+	var personal := _by_id(id)
+	var count_before := store.load_all().size()
+	var reference := personal.duplicate(true)
+	reference.description = "这段文字只在内置参考稿中。"
+	reference.binding = {"form": "STICK", "pattern_id": "pattern.line"}
+	var contents := JSON.stringify([reference])
+	var path := ProjectSettings.globalize_path(store.directory) + "-references.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+	await _reopen_library(path)
+	var display_id := "reference:" + id
+	var reference_card := _card(display_id)
+	_check(reference_card != null and reference_card.get_index() == count_before and _card(id) != null
+			and _visible_cards() == count_before + 1 and store.load_all().size() == count_before,
+			"one reference appears after the personal gallery even when its ID and name match a local original")
+	if reference_card == null:
+		DirAccess.remove_absolute(path)
+		return
+	_edit("SearchEdit", personal.name)
+	await process_frame
+	_click(reference_card)
+	var description := _control("DescriptionEdit") as TextEdit
+	var save := _control("SaveButton") as Button
+	_check(_visible_cards() == 2 and library.get("selected_id") == display_id and description.text == reference.description,
+			"search shows both namesakes and opens the reference content by its own card")
+	var source := _control("SourceFilter") as OptionButton
+	source.select(1)
+	source.item_selected.emit(1)
+	_check(source.visible and _visible_cards() == 1 and _card(id) != null and not reference_card.visible,
+			"personal source filter and name search exclude the reference with the same name")
+	source.select(2)
+	source.item_selected.emit(2)
+	_check(_visible_cards() == 1 and reference_card.visible and _card(id) == null,
+			"reference source filter excludes the personal drawing")
+	source.select(0)
+	source.item_selected.emit(0)
+	await process_frame
+	_pointer_click(reference_card.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await process_frame
+	var menu := library.find_child("CardMenu", true, false) as PopupMenu
+	var can_delete := false
+	if menu.visible:
+		for i in menu.item_count:
+			if "删除" in menu.get_item_text(i) and not menu.is_item_disabled(i):
+				can_delete = true
+		menu.hide()
+	_check(not can_delete and not (library.find_child("DeleteDialog", true, false) as ConfirmationDialog).visible,
+			"right-clicking the reference offers no deletion even though its personal namesake is deletable")
+	_click(_control("RefreshButton"))
+	await process_frame
+	_check(_visible_cards() == 2 and library.get("selected_id") == display_id and description.text == reference.description,
+			"refresh preserves the selected reference and does not duplicate it")
+	source.select(2)
+	source.item_selected.emit(2)
+	_set_description("直接改参考后另存的描述")
+	_click(_control("ToolLine"))
+	_cell(Vector2i(1, 10))
+	_cell(Vector2i(3, 11))
+	_check(save.text == "另存为新稿" and not save.disabled, "editing a reference offers to save a new personal drawing")
+	_click(save)
+	var saved := _by_id(library.get("selected_id"))
+	_check(source.selected == 0 and _card(saved.get("id", "")) != null,
+			"saving from the reference view reveals the new personal card")
+	_check(not saved.is_empty() and saved.id != id and saved.name == personal.name and not saved.has("binding")
+			and saved.description == "直接改参考后另存的描述" and saved.strokes.size() == reference.strokes.size() + 1
+			and _by_id(id) == personal and store.load_all().size() == count_before + 1,
+			"save-as preserves the edited strokes under a fresh ID, alongside the matching personal original")
+	_edit("SearchEdit", personal.name)
+	await process_frame
+	_click(_card(display_id))
+	_click(_control("DuplicateButton"))
+	_check(library.get("selected_id") == "" and description.text == reference.description
+			and _control("ShapeCanvas").get("strokes") == reference.strokes,
+			"duplicating the reference starts with its own unmodified strokes and prompt")
+	_edit("NameEdit", personal.name)
+	_click(save)
+	var copy := _by_id(library.get("selected_id"))
+	_check(not copy.is_empty() and copy.id != id and copy.id != saved.get("id") and not copy.has("binding")
+			and copy.name == personal.name and copy.strokes == reference.strokes and _by_id(id) == personal,
+			"the duplicate may share the same name without replacing the original or its previous variation")
+	await _reopen_library(path)
+	_check(_visible_cards() == count_before + 3 and _card(display_id) != null and _card(id) != null
+			and store.load_all().size() == count_before + 2 and FileAccess.get_file_as_string(path) == contents,
+			"reopening displays the single unchanged reference and both persisted personal copies")
+	DirAccess.remove_absolute(path)
+
+
+func _open_library(reference_path: String = "") -> void:
 	library = LIBRARY.instantiate()
 	library.set("library_directory", store.directory)
+	if not reference_path.is_empty():
+		library.set("reference_path", reference_path)
 	root.add_child(library)
 	current_scene = library
 	await process_frame
 	await process_frame
 
 
-func _reopen_library() -> void:
+func _reopen_library(reference_path: String = "") -> void:
 	library.queue_free()
 	await process_frame
-	await _open_library()
+	await _open_library(reference_path)
 
 
 func _control(node_name: String) -> Control:
@@ -321,23 +536,36 @@ func _click(control: Control) -> void:
 
 
 func _cell(point: Vector2i) -> void:
+	_pointer_click(_cell_position(point))
+
+
+func _cell_position(point: Vector2i) -> Vector2:
 	var canvas := _control("ShapeCanvas")
 	var local_position: Vector2 = canvas.call("cell_center", point)
-	_pointer_click(canvas.get_global_transform_with_canvas() * local_position)
+	return canvas.get_global_transform_with_canvas() * local_position
 
 
 func _pointer_click(position: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	_pointer_move(position)
+	_pointer_button(position, button, true)
+	_pointer_button(position, button, false)
+
+
+func _pointer_move(position: Vector2, mask: MouseButtonMask = 0) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = position
 	move.global_position = position
+	move.button_mask = mask
 	root.push_input(move, true)
-	for pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = button
-		event.position = position
-		event.global_position = position
-		event.pressed = pressed
-		root.push_input(event, true)
+
+
+func _pointer_button(position: Vector2, button: MouseButton, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = position
+	event.global_position = position
+	event.pressed = pressed
+	root.push_input(event, true)
 
 
 func _by_id(id: String) -> Dictionary:

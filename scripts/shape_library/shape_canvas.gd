@@ -7,6 +7,7 @@ const Geometry = preload("res://scripts/shape_library/shape_geometry.gd")
 const NO_POINT := Vector2i(-1, -1)
 const PAPER := Color("#fffdf4")
 const GRID_LINE := Color("#e7e4d7")
+const GRID_GUIDE := Color("#cfcfbb")
 const GRID_DOT := Color("#bcbba9")
 const INK := Color("#27372f")
 const PENCIL := Color("#1f7664")
@@ -272,11 +273,14 @@ func _draw_stroke(transform: Transform2D, path: PackedVector2Array, color: Color
 func _draw_grid() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	var last := Geometry.LAST_GRID_POINT
+	var dot_radius := clampf(_spacing() * 0.032, 1.0, 1.8)
 	for i in last + 1:
-		draw_line(cell_center(Vector2i(i, 0)), cell_center(Vector2i(i, last)), GRID_LINE, 1.0)
-		draw_line(cell_center(Vector2i(0, i)), cell_center(Vector2i(last, i)), GRID_LINE, 1.0)
+		var line_color := GRID_GUIDE if i % 3 == 0 else GRID_LINE
+		draw_line(cell_center(Vector2i(i, 0)), cell_center(Vector2i(i, last)), line_color, 1.0, true)
+		draw_line(cell_center(Vector2i(0, i)), cell_center(Vector2i(last, i)), line_color, 1.0, true)
 		for j in last + 1:
-			draw_circle(cell_center(Vector2i(i, j)), 1.55 if i % 3 == 0 and j % 3 == 0 else 1.0, GRID_DOT)
+			var radius := dot_radius * 1.5 if i % 3 == 0 and j % 3 == 0 else dot_radius
+			draw_circle(cell_center(Vector2i(i, j)), radius, GRID_DOT, true, -1.0, true)
 
 
 func _draw_pencil(transform: Transform2D, weight: float) -> void:

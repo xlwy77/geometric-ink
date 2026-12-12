@@ -1,6 +1,11 @@
 《几何墨迹》本机构建目录
 
-想玩当前版本，双击本目录的 GeometryInk-M3-Hammer.exe，可在主菜单进入正式四波或试笔沙盒。
+3.4/          本次 GitHub 发布的两个附件。独立形态库为 GeometryInk-ShapeLibrary.exe，游戏试玩包为 GeometryInk-3.4-Windows-x64.zip。
+
+想玩 3.4，解压试玩包后双击其中的 EXE，可在主菜单进入正式四波或试笔沙盒。顶层的 GeometryInk-M3-Hammer.exe 与 GeometryInk-ShapeLibrary.exe 是本机日常构建输出，分享 3.4 时请选 3.4/ 中的文件。
+
+想邀请朋友设计形态，只需发送 GeometryInk-ShapeLibrary.exe（Windows x64）。图墙自带九份「内置参考」，可查看描述、复制改画或直接修改后「另存为新稿」。个人作品保存在朋友自己的电脑上。选中作品后点「导出 JSON」，每件作品回传一个文件。
+收到后，用项目根目录的「打开武器形态库.cmd」启动工程版，点「导入 JSON」检查原稿，再点「保存入库」新增一件作品。
 
 archive/M2/   M2 历史试玩版。Playtest.zip 内是 Demo 程序；Clean-Start.zip 另含校验与启动脚本。单独存放的 Start-GeometryInk-Clean.cmd 需与同目录的 Demo EXE 配合使用。Expressive.exe 是当时的另一份开发构建。
 previews/     武器实战和形态库截图。design-preview/ 是形态库早期的 HTML 交互示意。

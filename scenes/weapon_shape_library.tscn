@@ -1,8 +1,12 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/shape_library/shape_library.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/shape_library/shape_canvas.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/shape_library/shape_gallery.gd" id="3"]
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_divider"]
+color = Color(0.77, 0.78, 0.71, 1)
+vertical = true
 
 [node name="WeaponShapeLibrary" type="Control"]
 layout_mode = 3
@@ -43,6 +47,21 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 27
 text = "武器形态库"
 
+[node name="ImportButton" type="Button" parent="Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "导入 JSON"
+tooltip_text = "打开收到的单件原稿，检查后可作为新作品保存"
+
+[node name="ExportButton" type="Button" parent="Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "导出 JSON"
+tooltip_text = "把当前笔画、名称、设计分册、标签和描述导出为一个可分享的文件"
+
+[node name="Separator" type="VSeparator" parent="Page/Header"]
+layout_mode = 2
+
 [node name="NewButton" type="Button" parent="Page/Header"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -61,46 +80,108 @@ layout_mode = 2
 text = "保存入库"
 tooltip_text = "保存可编辑的原稿（Ctrl+S）"
 
-[node name="Columns" type="HBoxContainer" parent="Page"]
+[node name="Columns" type="HSplitContainer" parent="Page"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 14
+theme_override_styles/split_bar_background = SubResource("StyleBoxLine_divider")
 
 [node name="EditorPanel" type="PanelContainer" parent="Page/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.3
+size_flags_stretch_ratio = 2.65
 
-[node name="EditorSplit" type="VSplitContainer" parent="Page/Columns/EditorPanel"]
+[node name="EditorSplit" type="HSplitContainer" parent="Page/Columns/EditorPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
+theme_override_styles/split_bar_background = SubResource("StyleBoxLine_divider")
 
-[node name="Editor" type="VBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit"]
+[node name="Details" type="VBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit"]
+custom_minimum_size = Vector2(243, 0)
 layout_mode = 2
-size_flags_vertical = 3
-size_flags_stretch_ratio = 1.65
-theme_override_constants/separation = 7
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.48
+theme_override_constants/separation = 8
 
-[node name="EditorHeading" type="HBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit/Editor"]
+[node name="DetailsHeading" type="HBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit/Details"]
 layout_mode = 2
 
-[node name="Heading" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
+[node name="InfoTitle" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Details/DetailsHeading"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
-text = "绘图板"
+text = "原稿信息"
 
-[node name="DraftState" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
+[node name="DraftState" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Details/DetailsHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 
-[node name="Tools" type="HBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit/Editor"]
+[node name="Metadata" type="GridContainer" parent="Page/Columns/EditorPanel/EditorSplit/Details"]
 layout_mode = 2
-theme_override_constants/separation = 4
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 5
 
-[node name="ToolLine" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Tools"]
+[node name="NameLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Details/Metadata"]
+layout_mode = 2
+text = "名称"
+
+[node name="NameEdit" type="LineEdit" parent="Page/Columns/EditorPanel/EditorSplit/Details/Metadata"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "可以稍后命名"
+
+[node name="TierLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Details/Metadata"]
+layout_mode = 2
+text = "设计分册"
+
+[node name="TierEdit" type="OptionButton" parent="Page/Columns/EditorPanel/EditorSplit/Details/Metadata"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TagsLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Details/Metadata"]
+layout_mode = 2
+text = "标签"
+
+[node name="TagsEdit" type="LineEdit" parent="Page/Columns/EditorPanel/EditorSplit/Details/Metadata"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "可选，多个标签用逗号分隔"
+
+[node name="DescriptionLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Details"]
+layout_mode = 2
+text = "武器描述"
+
+[node name="DescriptionEdit" type="TextEdit" parent="Page/Columns/EditorPanel/EditorSplit/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 110)
+size_flags_vertical = 3
+theme_override_constants/line_spacing = 3
+theme_override_font_sizes/font_size = 17
+wrap_mode = 1
+placeholder_text = "记下轮廓特征和可能的形状变种，可分段填写"
+accessibility_name = "武器描述"
+
+[node name="Editor" type="VBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="EditorHeading" type="HBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit/Editor"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Heading" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "绘图板"
+
+[node name="ToolLine" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
@@ -108,33 +189,33 @@ button_pressed = true
 text = "直线"
 tooltip_text = "画直线（1）"
 
-[node name="ToolCircle" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Tools"]
+[node name="ToolCircle" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "圆"
 tooltip_text = "画整圆（2）"
 
-[node name="ToolArc" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Tools"]
+[node name="ToolArc" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "三点弧"
 tooltip_text = "画经过三个格点的圆弧（3）"
 
-[node name="ToolErase" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Tools"]
+[node name="ToolErase" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "橡皮"
 tooltip_text = "擦除一笔（4）"
 
-[node name="Spacer" type="Control" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Tools"]
+[node name="Spacer" type="Control" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="UndoButton" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Tools"]
+[node name="UndoButton" type="Button" parent="Page/Columns/EditorPanel/EditorSplit/Editor/EditorHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "撤销"
@@ -142,7 +223,7 @@ tooltip_text = "撤销上一笔或已选的点（Ctrl+Z）"
 
 [node name="ShapeCanvas" type="Control" parent="Page/Columns/EditorPanel/EditorSplit/Editor"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 160)
+custom_minimum_size = Vector2(320, 260)
 layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 2
@@ -162,59 +243,6 @@ theme_override_colors/font_color = Color(0.145, 0.361, 0.278, 1)
 theme_override_font_sizes/font_size = 15
 text = "画出轮廓后可与全库比对"
 text_overrun_behavior = 3
-
-[node name="Metadata" type="GridContainer" parent="Page/Columns/EditorPanel/EditorSplit/Editor"]
-layout_mode = 2
-columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 5
-
-[node name="NameLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
-layout_mode = 2
-text = "名称"
-
-[node name="NameEdit" type="LineEdit" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-placeholder_text = "可以稍后命名"
-
-[node name="TierLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
-layout_mode = 2
-text = "设计分册"
-
-[node name="TierEdit" type="OptionButton" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="TagsLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
-layout_mode = 2
-text = "标签"
-
-[node name="TagsEdit" type="LineEdit" parent="Page/Columns/EditorPanel/EditorSplit/Editor/Metadata"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-placeholder_text = "可选，多个标签用逗号分隔"
-
-[node name="DescriptionPanel" type="VBoxContainer" parent="Page/Columns/EditorPanel/EditorSplit"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="DescriptionLabel" type="Label" parent="Page/Columns/EditorPanel/EditorSplit/DescriptionPanel"]
-layout_mode = 2
-text = "武器描述"
-
-[node name="DescriptionEdit" type="TextEdit" parent="Page/Columns/EditorPanel/EditorSplit/DescriptionPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 110)
-size_flags_vertical = 3
-theme_override_constants/line_spacing = 3
-theme_override_font_sizes/font_size = 17
-wrap_mode = 1
-placeholder_text = "记下轮廓特征和可能的形状变种，可分段填写"
-accessibility_name = "武器描述"
 
 [node name="GalleryPanel" type="PanelContainer" parent="Page/Columns"]
 unique_name_in_owner = true
@@ -236,16 +264,17 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "形态图墙"
 
+[node name="SourceFilter" type="OptionButton" parent="Page/Columns/GalleryPanel/Browser/GalleryHeading"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "切换个人作品与内置参考"
+
 [node name="RefreshButton" type="Button" parent="Page/Columns/GalleryPanel/Browser/GalleryHeading"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "刷新"
 tooltip_text = "从磁盘读取其他窗口保存的原稿"
-
-[node name="Count" type="Label" parent="Page/Columns/GalleryPanel/Browser/GalleryHeading"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
 
 [node name="FilterRow" type="HBoxContainer" parent="Page/Columns/GalleryPanel/Browser"]
 layout_mode = 2
@@ -272,6 +301,11 @@ fit_to_longest_item = false
 clip_text = true
 tooltip_text = "按标签筛选"
 
+[node name="Count" type="Label" parent="Page/Columns/GalleryPanel/Browser"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
 [node name="GalleryScroll" type="ScrollContainer" parent="Page/Columns/GalleryPanel/Browser"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -293,7 +327,7 @@ columns = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-text = "图墙还是空的\n在左侧画出第一件形态，然后保存入库。"
+text = "图墙还是空的\n在画板画出第一件形态，然后保存入库。"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -315,6 +349,24 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "打开原稿文件夹"
 tooltip_text = "查看或备份原稿分册"
+
+[node name="ImportDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "导入单件原稿"
+exclusive = true
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.json ; 武器原稿")
+use_native_dialog = true
+
+[node name="ExportDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "导出当前原稿"
+exclusive = true
+file_mode = 4
+access = 2
+filters = PackedStringArray("*.json ; 武器原稿")
+use_native_dialog = true
 
 [node name="DiscardDialog" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true
