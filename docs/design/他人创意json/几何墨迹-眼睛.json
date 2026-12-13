@@ -1,0 +1,78 @@
+{
+	"description": "\n角色手持该武器菱形的一个端点，释放出瞬时的扇形光波",
+	"geometry_key": "g1_13e2e1d2672c029092cf925612da1aa905c4d80882e720efd7924636fdef4dfc",
+	"id": "shape_22b2b92d6b32cce4891eaa0ed17c295c",
+	"name": "眼睛",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					3,
+					5
+				],
+				[
+					6,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					9,
+					5
+				],
+				[
+					6,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					3,
+					5
+				],
+				[
+					6,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					7
+				],
+				[
+					9,
+					5
+				]
+			]
+		},
+		{
+			"kind": "circle",
+			"points": [
+				[
+					6,
+					5
+				],
+				[
+					7,
+					5
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157825286
+}

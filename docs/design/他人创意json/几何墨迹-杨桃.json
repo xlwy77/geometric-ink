@@ -1,0 +1,143 @@
+{
+	"description": "五个方向发射弹幕",
+	"geometry_key": "g1_096b0127a6414a707ce1ad5c0af6477b259fda291776c109182fd0d1f462c5e1",
+	"id": "shape_35e952a6c6bb134b7e6158028a939f0f",
+	"name": "杨桃",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					6,
+					2
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					2
+				],
+				[
+					7,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					5
+				],
+				[
+					10,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					10,
+					5
+				],
+				[
+					8,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					8,
+					7
+				],
+				[
+					9,
+					10
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					8
+				],
+				[
+					9,
+					10
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					2,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					2,
+					5
+				],
+				[
+					4,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					4,
+					7
+				],
+				[
+					3,
+					10
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					8
+				],
+				[
+					3,
+					10
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157812219
+}

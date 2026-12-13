@@ -1,13 +1,16 @@
 《几何墨迹》本机构建目录
 
-GeometryInk-M3-SharedBoard.exe 是当前开发版。进入「试笔沙盒」按 Tab，或在正式四波的波间打开 9×7 共享画板。把多张卡片依次拖上板，点标签选中，拖标签移动。两件武器和四件备用素材可以同时摆放。
-GeometryInk-M3-Loadout.exe 是上一版六栏试玩，画板一次只显示一件。
+GeometryInk-M3.6-Fusion.exe          当前试玩版。进入「试笔沙盒」按 Tab，或在正式四波的波间打开画板。选中一件点「融合」，可试拼另一件、预览攻击，确认后可在提交前撤销。
+GeometryInk-M3.5-SharedBoard.exe     9×7 共享画板，两件武器和四件备用素材可同板摆放。
+GeometryInk-M3.5-preview-Loadout.exe 3.5 开发中的六栏初版，画板一次只显示一件。
+GeometryInk-M3.4-ShapeLibrary.exe    独立形态库的本地构建，内置九份参考原稿。
+GeometryInk-M3.3-Hammer.exe          锤子和攻击范围优化试玩版。
 
-3.4/          本次 GitHub 发布的两个附件。独立形态库为 GeometryInk-ShapeLibrary.exe，游戏试玩包为 GeometryInk-3.4-Windows-x64.zip。
+3.4/          3.4 发布包的本地存档。独立形态库的本地文件名为 GeometryInk-M3.4-ShapeLibrary-Release.exe，游戏试玩包为 GeometryInk-3.4-Windows-x64.zip。GitHub 下载的原始附件仍名为 GeometryInk-ShapeLibrary.exe。
 
-想玩 3.4，解压试玩包后双击其中的 EXE，可在主菜单进入正式四波或试笔沙盒。顶层的 GeometryInk-M3-Hammer.exe 是之前的锤子试玩版，GeometryInk-ShapeLibrary.exe 是形态库的日常构建输出。分享 3.4 时请选 3.4/ 中的文件。
+想玩 3.4，解压试玩包后双击其中的 EXE，可在主菜单进入正式四波或试笔沙盒。分享 3.4 时请选 3.4/ 中的文件。
 
-想邀请朋友设计形态，只需发送 GeometryInk-ShapeLibrary.exe（Windows x64）。图墙自带九份「内置参考」，可查看描述、复制改画或直接修改后「另存为新稿」。个人作品保存在朋友自己的电脑上。选中作品后点「导出 JSON」，每件作品回传一个文件。
+想邀请朋友设计形态，只需发送 3.4/GeometryInk-M3.4-ShapeLibrary-Release.exe（Windows x64）。图墙自带九份「内置参考」，可查看描述、复制改画或直接修改后「另存为新稿」。个人作品保存在朋友自己的电脑上。选中作品后点「导出 JSON」，每件作品回传一个文件。
 收到后，用项目根目录的「打开武器形态库.cmd」启动工程版，点「导入 JSON」检查原稿，再点「保存入库」新增一件作品。
 
 archive/M2/   M2 历史试玩版。Playtest.zip 内是 Demo 程序；Clean-Start.zip 另含校验与启动脚本。单独存放的 Start-GeometryInk-Clean.cmd 需与同目录的 Demo EXE 配合使用。Expressive.exe 是当时的另一份开发构建。

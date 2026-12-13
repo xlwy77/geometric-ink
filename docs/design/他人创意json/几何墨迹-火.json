@@ -1,0 +1,52 @@
+{
+	"description": "攻击时在前方产生小范围的火焰，火焰能存留一段时间，并持续对经过的敌人造成伤害",
+	"geometry_key": "g1_ebf430ed8d2e708d9b31d59c0e47c6519c1c091e1808af32f74ec70ba258bbda",
+	"id": "shape_66f94ffcd462175cfc9e36e965780fc9",
+	"name": "火",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "circle",
+			"points": [
+				[
+					6,
+					6
+				],
+				[
+					7,
+					6
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					6
+				],
+				[
+					6,
+					4
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					4
+				],
+				[
+					7,
+					6
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157822887
+}

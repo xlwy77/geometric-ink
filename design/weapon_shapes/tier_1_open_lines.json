@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 1.0,
 	"shapes": {
 		"shape_28308dd7ba528c4755e5fd3db9365f3f": {
 			"binding": {
@@ -10,19 +10,19 @@
 			"geometry_key": "g1_b635ebc559fbb3eab0f4e19559e979349ab66e32f7644482f77b0572a09dc48a",
 			"id": "shape_28308dd7ba528c4755e5fd3db9365f3f",
 			"name": "长棍",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							1,
-							2
+							1.0,
+							2.0
 						],
 						[
-							3,
-							2
+							3.0,
+							2.0
 						]
 					]
 				}
@@ -31,8 +31,8 @@
 				"M2 规则卡",
 				"命名规则"
 			],
-			"tier": 1,
-			"updated_at": 1796887973149
+			"tier": 1.0,
+			"updated_at": 1796887973149.0
 		},
 		"shape_403edea1708c34b63e15eb27ceb5accb": {
 			"binding": {
@@ -43,19 +43,19 @@
 			"geometry_key": "g1_b635ebc559fbb3eab0f4e19559e979349ab66e32f7644482f77b0572a09dc48a",
 			"id": "shape_403edea1708c34b63e15eb27ceb5accb",
 			"name": "接长长棍",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							0,
-							2
+							0.0,
+							2.0
 						],
 						[
-							4,
-							2
+							4.0,
+							2.0
 						]
 					]
 				}
@@ -64,8 +64,8 @@
 				"M2 规则卡",
 				"长度变种"
 			],
-			"tier": 1,
-			"updated_at": 1796887973148
+			"tier": 1.0,
+			"updated_at": 1796887973148.0
 		},
 		"shape_4ece882aa111d9e916504a26f5274450": {
 			"binding": {
@@ -76,19 +76,19 @@
 			"geometry_key": "g1_8558b108c635d47248069672482dba7d8ece37c920104f816fb9b36f84b90b9d",
 			"id": "shape_4ece882aa111d9e916504a26f5274450",
 			"name": "折角",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							1,
-							2
+							1.0,
+							2.0
 						],
 						[
-							3,
-							2
+							3.0,
+							2.0
 						]
 					]
 				},
@@ -96,12 +96,12 @@
 					"kind": "line",
 					"points": [
 						[
-							3,
-							2
+							3.0,
+							2.0
 						],
 						[
-							2,
-							0
+							2.0,
+							0.0
 						]
 					]
 				}
@@ -110,8 +110,138 @@
 				"M2 规则卡",
 				"命名规则"
 			],
-			"tier": 1,
-			"updated_at": 1796887973146
+			"tier": 1.0,
+			"updated_at": 1796887973146.0
+		},
+		"shape_660ea40f7c455c7371f4ee15fbeecb76": {
+			"description": "在造成两端扇形挥舞攻击后，再造成一段圆形范围AOE伤害",
+			"geometry_key": "g1_282bfd425d08d94dac1cf299943285b4a130f651804d24e7444a8505cfce2496",
+			"id": "shape_660ea40f7c455c7371f4ee15fbeecb76",
+			"name": "手杖",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							2.0
+						],
+						[
+							6.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							1.0
+						],
+						[
+							7.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							2.0
+						],
+						[
+							6.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							3.0
+						],
+						[
+							6.0,
+							6.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 1.0,
+			"updated_at": 1797159402502.0
+		},
+		"shape_a64a8a92f55572c79ba6cecbbd82a4ab": {
+			"description": "突刺",
+			"geometry_key": "g1_da27a6235f1de45b29279c2b09c90157ea490163c3bdb13b59e755798025a5d5",
+			"id": "shape_a64a8a92f55572c79ba6cecbbd82a4ab",
+			"name": "干草叉",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							2.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							3.0
+						],
+						[
+							7.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							3.0
+						],
+						[
+							7.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							1.0
+						],
+						[
+							6.0,
+							8.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 1.0,
+			"updated_at": 1797159402488.0
 		},
 		"shape_adb2f22b269d162cefa103e38740206a": {
 			"binding": {
@@ -121,19 +251,19 @@
 			"geometry_key": "g1_b54056fea0d7b5da5c5171bb28d3e4c6fa047a04c1b29b7e4d3214925bbdc695",
 			"id": "shape_adb2f22b269d162cefa103e38740206a",
 			"name": "多节鞭",
-			"revision": 1,
-			"schema_version": 1,
+			"revision": 1.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							0,
-							2
+							0.0,
+							2.0
 						],
 						[
-							4,
-							2
+							4.0,
+							2.0
 						]
 					]
 				},
@@ -141,12 +271,12 @@
 					"kind": "line",
 					"points": [
 						[
-							2,
-							2
+							2.0,
+							2.0
 						],
 						[
-							2,
-							0
+							2.0,
+							0.0
 						]
 					]
 				}
@@ -155,8 +285,8 @@
 				"M2 规则卡",
 				"开放图保底"
 			],
-			"tier": 1,
-			"updated_at": 1796887973140
+			"tier": 1.0,
+			"updated_at": 1796887973140.0
 		}
 	}
 }

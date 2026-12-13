@@ -1,0 +1,78 @@
+{
+	"description": "释放出带诱导的两颗鱼形弹幕",
+	"geometry_key": "g1_e837e0205dd7d23346f3fb38880b56a72abc30fe686dc7bd0f88d05b026b4774",
+	"id": "shape_d639ce8f87be3b593039af1e16e894ca",
+	"name": "鱼",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					3,
+					6
+				],
+				[
+					5,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					7,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					7
+				],
+				[
+					7,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					5
+				],
+				[
+					5,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					7
+				],
+				[
+					3,
+					6
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157833873
+}

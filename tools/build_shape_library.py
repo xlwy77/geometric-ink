@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "builds/GeometryInk-ShapeLibrary.exe"
+OUTPUT = ROOT / "builds/GeometryInk-M3.4-ShapeLibrary.exe"
 SCENE = "scenes/weapon_shape_library.tscn"
 REFERENCE_IDS = {
     "shape_f0081af2904f755245aa21c99849bd80",  # 锤子

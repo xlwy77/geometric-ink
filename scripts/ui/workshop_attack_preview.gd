@@ -5,6 +5,7 @@ var attack: WorkshopAttack
 var _previous: WorkshopAttack
 var _grid_pixels: float
 var _reserve: bool
+var _fusion: bool
 
 
 func _ready() -> void:
@@ -12,11 +13,12 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
-func show_attack(resolved: WorkshopAttack, previous: WorkshopAttack, grid_pixels: float, reserve := false) -> void:
+func show_attack(resolved: WorkshopAttack, previous: WorkshopAttack, grid_pixels: float, reserve := false, fusion := false) -> void:
 	attack = resolved
 	_previous = previous
 	_grid_pixels = grid_pixels
 	_reserve = reserve
+	_fusion = fusion
 	queue_redraw()
 
 
@@ -35,8 +37,10 @@ func _draw() -> void:
 	var factor := minf((width - 18.0) / bounds.size.x, (size.y - 36.0) / bounds.size.y)
 	var origin := Vector2(width * 0.5, (size.y + 22.0) * 0.5) - bounds.get_center() * factor
 	draw_line(Vector2(width, 0), Vector2(width, size.y), Color("#c8bfa7"))
-	_draw_panel(_previous, origin, factor, 0.0, "原素材" if _reserve else "已装备")
-	_draw_panel(attack, origin + Vector2.RIGHT * width, factor, width, "素材预演" if _reserve else "当前草稿")
+	var before := "原素材" if _reserve else "已装备"
+	var after := "素材预演" if _reserve else "当前草稿"
+	_draw_panel(_previous, origin, factor, 0.0, "固定件" if _fusion else before)
+	_draw_panel(attack, origin + Vector2.RIGHT * width, factor, width, "融合后" if _fusion else after)
 
 
 func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left: float, title: String) -> void:

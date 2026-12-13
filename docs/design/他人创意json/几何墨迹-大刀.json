@@ -1,0 +1,65 @@
+{
+	"description": "扇形攻击",
+	"geometry_key": "g1_d4a9011541ca840ece3e98b575f989137c93c8f841240f542e9185f060572975",
+	"id": "shape_19950959360c3b556c65661dead0cff1",
+	"name": "大刀",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					1
+				],
+				[
+					7,
+					4
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					4
+				],
+				[
+					6,
+					6
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					6
+				],
+				[
+					6,
+					8
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					1
+				],
+				[
+					6,
+					6
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157802631
+}

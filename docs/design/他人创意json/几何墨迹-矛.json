@@ -1,0 +1,65 @@
+{
+	"description": "用较快的速度对敌人进行突刺",
+	"geometry_key": "g1_4eea1092a2f4eb2fc456a6b877a8c20269c0ff90c8d0f8f59908341fc8a993d8",
+	"id": "shape_8a958831b940224b0809620c0bc41ec7",
+	"name": "矛",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					1
+				],
+				[
+					5,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					1
+				],
+				[
+					7,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					3
+				],
+				[
+					7,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					3
+				],
+				[
+					6,
+					10
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157820117
+}

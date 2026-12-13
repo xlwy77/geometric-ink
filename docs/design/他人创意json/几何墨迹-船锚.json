@@ -1,0 +1,69 @@
+{
+	"description": "投掷出船锚，带有贯穿效果，在射程的末端落下造成范围AOE，再飞回角色手中，路程中能对敌人造成伤害",
+	"geometry_key": "g1_665c1b90844d519f3510781fb1a935bd792bab9421a5a87128488b20d431bc0a",
+	"id": "shape_7756714e6677c83e74d9b16d3b785296",
+	"name": "船锚",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "arc",
+			"points": [
+				[
+					3,
+					6
+				],
+				[
+					6,
+					9
+				],
+				[
+					9,
+					6
+				]
+			]
+		},
+		{
+			"kind": "circle",
+			"points": [
+				[
+					6,
+					3
+				],
+				[
+					7,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					4
+				],
+				[
+					6,
+					9
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					7,
+					5
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157828125
+}

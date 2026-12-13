@@ -1,0 +1,65 @@
+{
+	"description": "在造成两端扇形挥舞攻击后，再造成一段圆形范围AOE伤害",
+	"geometry_key": "g1_282bfd425d08d94dac1cf299943285b4a130f651804d24e7444a8505cfce2496",
+	"id": "shape_a3c23ac8c864f6cebe6ca13dc1aedf69",
+	"name": "手杖",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					2
+				],
+				[
+					6,
+					1
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					1
+				],
+				[
+					7,
+					2
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					2
+				],
+				[
+					6,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					3
+				],
+				[
+					6,
+					6
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157817328
+}

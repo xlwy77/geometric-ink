@@ -14,6 +14,9 @@ const EDGE := Color("#c9bfa7")
 const BASE := Color("#fffdf5")
 
 var cards: Array[Control] = []
+var fusion_input: Callable
+var _fixed := NONE
+var _joining := NONE
 var _board: WorkshopGrid
 var _overlay: Control
 var _lines: Array[Array] = []
@@ -92,21 +95,39 @@ func update_slots(draft: WorkshopDraft, attacks: Array[WorkshopAttack]) -> void:
 		var card := cards[i]
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _lines[i].is_empty() else Control.CURSOR_DRAG
 		card.accessibility_name = slot_name(i) + " " + _titles[i]
-		card.tooltip_text = "点击后在画板上另画一件" if _lines[i].is_empty() else "点击选中，拖到画板可指定位置，拖到其他栏位可交换"
+		_update_tip(i)
 		card.queue_redraw()
+
+
+func show_pair(first: int, second: int) -> void:
+	_fixed = first
+	_joining = second
+	for i in cards.size():
+		_update_tip(i)
+		cards[i].queue_redraw()
+
+
+func _update_tip(i: int) -> void:
+	if _fixed >= 0:
+		cards[i].tooltip_text = "固定件" if i == _fixed else ("空位" if _lines[i].is_empty() else "点选作为第二件，或拖到画板上试拼")
+	else:
+		cards[i].tooltip_text = "点击后在画板上另画一件" if _lines[i].is_empty() else "点击选中，拖到画板可指定位置，拖到其他栏位可交换"
 
 
 func _draw_card(index: int) -> void:
 	var card := cards[index]
-	var editing := index == _editing
+	var editing := index == _editing if _fixed < 0 else index == _fixed or index == _joining
 	var accent: Color = WorkshopGrid.SLOT_COLORS[index]
 	var rect := Rect2(Vector2.ZERO, card.size)
 	var hover := not _dragging and card.get_viewport().gui_get_hovered_control() == card
 	var fill := BASE.lerp(accent, 0.09 if editing else 0.04 if hover else 0.0)
 	card.draw_style_box(InkType.box(fill, accent if editing or hover else EDGE, 2 if editing else 1), rect)
 	card.draw_string(InkType.font(), Vector2(9, 19), slot_name(index), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, accent)
-	if editing or (_draft != null and _draft.on_board(index)):
-		card.draw_string(InkType.font(), Vector2(0, 19), "编辑中" if editing else "在板上",
+	if editing or (_fixed < 0 and _draft != null and _draft.on_board(index)):
+		var state := "编辑中" if editing else "在板上"
+		if _fixed >= 0:
+			state = "固定" if index == _fixed else "拼入"
+		card.draw_string(InkType.font(), Vector2(0, 19), state,
 				HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 8, 12, accent)
 	var area := Rect2(9, 25, card.size.x - 18, card.size.y - 54)
 	if _lines[index].is_empty():
@@ -156,6 +177,9 @@ func _placement_delta(point: Vector2) -> Vector2i:
 func _pointer_event(event: InputEvent, index: int) -> bool:
 	if not event is InputEventMouse:
 		return false
+	if fusion_input.is_valid():
+		fusion_input.call(event, index)
+		return true
 	var origin: Control = _board if index == BOARD else cards[index]
 	var point: Vector2 = origin.get_global_transform() * event.position
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:

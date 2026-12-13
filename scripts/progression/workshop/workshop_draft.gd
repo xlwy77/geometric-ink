@@ -3,19 +3,18 @@ extends RefCounted
 
 const WEAPON_COUNT: int = 2
 const SLOT_COUNT: int = 6
+const Join = preload("res://scripts/progression/workshop/workshop_join.gd")
 
 
 class Drawing:
 	var lines: Array[BoardStroke]
 	var placed := false
-	# Original prices and IDs travel with the drawing when it changes slots.
+	# Immutable paid strokes, including erased ones, in the drawing's current coordinates.
 	var originals: Array[BoardStroke]
-	var original_delta := Vector2i.ZERO
 
 	func copy() -> Drawing:
 		var snapshot := Drawing.new()
-		snapshot.originals = originals
-		snapshot.original_delta = original_delta
+		snapshot.originals = originals.duplicate()
 		snapshot.placed = placed
 		snapshot.lines = BoardStroke.copies(lines)
 		return snapshot
@@ -121,12 +120,41 @@ func place_slot(index: int, delta: Vector2i) -> void:
 		return
 	_remember()
 	var drawing := _slots[index]
-	drawing.original_delta += shift
+	drawing.originals = Join.transform(drawing.originals, shift, 0)
 	for line in drawing.lines:
 		line.a += shift
 		line.b += shift
 	drawing.placed = true
 	_editing_slot = index
+
+
+static func fusion_target(first: int, second: int) -> int:
+	return second if first >= WEAPON_COUNT and second < WEAPON_COUNT else first
+
+
+func fusion_error(first: int, second: int, offset: Vector2i, turns: int = 0) -> String:
+	if first == second or first < 0 or first >= SLOT_COUNT or second < 0 or second >= SLOT_COUNT:
+		return "请选择两个不同的栏位。"
+	if _slots[first].lines.is_empty() or _slots[second].lines.is_empty():
+		return "请选择两件已有图形。"
+	return Join.error(_slots[first].lines, Join.transform(_slots[second].lines, offset, turns), _rules)
+
+
+func fuse_slots(first: int, second: int, offset: Vector2i, turns: int = 0) -> String:
+	var error := fusion_error(first, second, offset, turns)
+	if not error.is_empty():
+		return error
+	_remember()
+	var joined := _slots[first]
+	var moved := _slots[second]
+	joined.lines.append_array(Join.transform(moved.lines, offset, turns))
+	joined.lines.sort_custom(BoardStroke.by_age)
+	joined.originals.append_array(Join.transform(moved.originals, offset, turns))
+	joined.placed = true
+	_editing_slot = fusion_target(first, second)
+	_slots[_editing_slot] = joined
+	_slots[second if _editing_slot == first else first] = Drawing.new()
+	return ""
 
 
 func store_in(index: int, source: int = -1) -> void:
@@ -198,12 +226,9 @@ func append_line(a: Vector2i, b: Vector2i) -> String:
 	var drawing := _slots[_editing_slot]
 	drawing.placed = true
 	for old: BoardStroke in drawing.originals:
-		if old.a + drawing.original_delta == line.a and old.b + drawing.original_delta == line.b:
+		if old.a == line.a and old.b == line.b:
 			# Restoring an erased historical line keeps its paid cost and ID.
-			var restored := old.copy()
-			restored.a = line.a
-			restored.b = line.b
-			drawing.lines.append(restored)
+			drawing.lines.append(old.copy())
 			drawing.lines.sort_custom(BoardStroke.by_age)
 			return ""
 	drawing.lines.append(line)
@@ -240,11 +265,18 @@ func line_error(line: BoardStroke) -> String:
 func erase(stroke_id: int) -> bool:
 	if _editing_slot < 0:
 		return false
-	var lines := _slots[_editing_slot].lines
+	var drawing := _slots[_editing_slot]
+	var lines := drawing.lines
 	for i: int in lines.size():
 		if lines[i].id == stroke_id:
 			_remember()
 			lines.remove_at(i)
+			# Joining can bring erased histories to the same coordinates. Restore
+			# the most recently erased ID first, not another piece's old payment.
+			for j in drawing.originals.size():
+				if drawing.originals[j].id == stroke_id:
+					drawing.originals.push_front(drawing.originals.pop_at(j))
+					break
 			return true
 	return false
 

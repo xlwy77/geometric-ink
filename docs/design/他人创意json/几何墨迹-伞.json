@@ -1,0 +1,78 @@
+{
+	"description": "扇形挥舞，击退敌人",
+	"geometry_key": "g1_7113eb0515f9df2fbb0490e6f7e32932382eaf9d4aa24abdc425e5b3d34e0790",
+	"id": "shape_6eb07b1df20b92726752f9cb87055a40",
+	"name": "伞",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					7,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					8
+				],
+				[
+					7,
+					5
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					6,
+					8
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					4
+				],
+				[
+					6,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					3
+				],
+				[
+					6,
+					5
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157814606
+}

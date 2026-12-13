@@ -1,0 +1,39 @@
+{
+	"description": "投掷，在落点造成范围伤害",
+	"geometry_key": "g1_c340b6427cafb94b597f93fa04101e690cc25805c9b4a6908ea01a914e52b115",
+	"id": "shape_030cd94a8d2272638b022b0e2b7cce91",
+	"name": "炸弹",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "circle",
+			"points": [
+				[
+					6,
+					6
+				],
+				[
+					6,
+					4
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					3
+				],
+				[
+					6,
+					4
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157831358
+}

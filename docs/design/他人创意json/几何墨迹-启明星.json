@@ -1,0 +1,117 @@
+{
+	"description": "发射缓慢向前移动，在周围产生一个圆形范围的持续伤害",
+	"geometry_key": "g1_79ea14f8eec74ae2367249c4a10b9487ea13be45ba3e1d891269244cd53d179b",
+	"id": "shape_09774fd1608c39216f6749c74863b21e",
+	"name": "启明星",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					6,
+					1
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					5
+				],
+				[
+					6,
+					1
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					5
+				],
+				[
+					11,
+					6
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					11,
+					6
+				],
+				[
+					7,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					7
+				],
+				[
+					6,
+					11
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					11
+				],
+				[
+					5,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					5
+				],
+				[
+					1,
+					6
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					1,
+					6
+				],
+				[
+					5,
+					7
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157808445
+}

@@ -1,0 +1,65 @@
+{
+	"description": "突刺",
+	"geometry_key": "g1_da27a6235f1de45b29279c2b09c90157ea490163c3bdb13b59e755798025a5d5",
+	"id": "shape_5259b9247ac0b79b10cc7acce42d57ca",
+	"name": "干草叉",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					2
+				],
+				[
+					5,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					5,
+					3
+				],
+				[
+					7,
+					3
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					3
+				],
+				[
+					7,
+					2
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					1
+				],
+				[
+					6,
+					8
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157805009
+}

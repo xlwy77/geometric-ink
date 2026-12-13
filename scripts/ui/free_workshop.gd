@@ -1,6 +1,9 @@
 class_name FreeWorkshop
 extends Control
 
+const Fusion = preload("res://scripts/ui/workshop_fusion.gd")
+const EDIT_GUIDE := "点空栏另画一件   ·   拖卡片上板   ·   点标签编辑，拖标签移动   ·   格点连线，右键擦除"
+
 signal departure_requested(draft: WorkshopDraft)
 signal cancel_requested
 
@@ -16,6 +19,12 @@ var select_button: Button
 var thicken_button: Button
 var erase_button: Button
 var stow_button: Button
+var fusion_button: Button
+var fuse_confirm_button: Button
+var fuse_cancel_button: Button
+var _fusion := Fusion.new()
+var _editing_tools: HBoxContainer
+var _details_panel: VBoxContainer
 var _header: Label
 var _instructions: Label
 var _grid_caption: Label
@@ -103,6 +112,7 @@ func _ready() -> void:
 	# Reserve two lines so a long price preview cannot shift the grid during a stroke.
 	_candidate.custom_minimum_size.y = 42.0
 	var tools: HBoxContainer = HBoxContainer.new()
+	_editing_tools = tools
 	left.add_child(tools)
 	select_button = _button(tools, "选笔", Callable())
 	select_button.toggle_mode = true
@@ -113,10 +123,15 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(spacer)
+	fusion_button = _button(tools, "融合", _start_fusion)
+	fusion_button.add_theme_stylebox_override(&"normal", InkType.box(Color("#d4e5d6"), InkArt.TEAL, 2))
 	stow_button = _button(tools, "收起当前图形", _stow_current)
 	stow_button.tooltip_text = "只收回当前图形，其他图形保留在画板上"
+	left.add_child(_fusion.toolbar)
+	_fusion.toolbar.hide()
 
 	var right: VBoxContainer = VBoxContainer.new()
+	_details_panel = right
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override(&"separation", 7)
 	columns.add_child(right)
@@ -133,6 +148,9 @@ func _ready() -> void:
 	right.add_child(HSeparator.new())
 	_hint = _label(right, 15)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columns.add_child(_fusion)
+	_fusion.preview_changed.connect(_show_fusion)
+	_fusion.cancelled.connect(_cancel_fusion)
 
 	stack.add_child(HSeparator.new())
 	_status = _label(stack, 14)
@@ -146,6 +164,12 @@ func _ready() -> void:
 	depart_button.add_theme_stylebox_override(&"normal", InkType.box(Color("#d4e5d6"), InkArt.TEAL, 2))
 	cancel_button = _button(footer, "取消", func() -> void: cancel_requested.emit())
 	cancel_button.hide()
+	fuse_confirm_button = _button(footer, "确认融合", _confirm_fusion)
+	fuse_confirm_button.custom_minimum_size = depart_button.custom_minimum_size
+	fuse_confirm_button.add_theme_stylebox_override(&"normal", InkType.box(Color("#d4e5d6"), InkArt.TEAL, 2))
+	fuse_cancel_button = _button(footer, "取消预览", _cancel_fusion)
+	fuse_confirm_button.hide()
+	fuse_cancel_button.hide()
 	var overlay := Control.new()
 	add_child(overlay)
 	_slots.setup(grid, overlay)
@@ -179,7 +203,7 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 	_comparison_fold = sandbox and comparison_fold
 	depart_button.text = "应用" if sandbox else "出发"
 	cancel_button.visible = sandbox
-	_instructions.text = "点空栏另画一件   ·   拖卡片上板   ·   点标签编辑，拖标签移动   ·   格点连线，右键擦除"
+	_instructions.text = EDIT_GUIDE
 	_rules = ledger.rules()
 	_draft = ledger.begin()
 	_original_attacks.clear()
@@ -199,6 +223,8 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 
 
 func close() -> void:
+	if _fusion.visible:
+		_end_fusion()
 	_slots.cancel_drag()
 	hide()
 	_draft = null
@@ -254,6 +280,75 @@ func _undo() -> void:
 		_select(0)
 
 
+func _start_fusion() -> void:
+	if _draft == null or fusion_button.disabled or _fusion.visible:
+		return
+	_slots.cancel_drag()
+	grid.cancel_pencil()
+	_fusion.begin(_draft, _config, grid, _slots, _comparison_fold)
+
+
+func _show_fusion() -> void:
+	_editing_tools.hide()
+	_details_panel.hide()
+	depart_button.hide()
+	cancel_button.hide()
+	_fusion.toolbar.show()
+	fuse_confirm_button.show()
+	fuse_cancel_button.show()
+	fuse_confirm_button.disabled = _fusion.result == null
+	_instructions.text = "融合预览   ·   拖动拼入件   ·   R 旋转   ·   点其他卡片换件   ·   Esc 退出"
+	var first := _fusion.first
+	var second := _fusion.second
+	_grid_caption.text = "固定  /  " + WorkshopSlots.slot_name(first)
+	_candidate.add_theme_color_override(&"font_color", InkArt.TEAL if _fusion.issue.is_empty() else InkArt.RED)
+	_candidate.text = "请选择另一件武器或素材，收在栏内的图形也可以参与。"
+	_status.text = "预览不改变画板。确认融合只修改草稿，%s前可按 Ctrl+Z 撤销。" % ("应用" if _sandbox else "出发")
+	_status.add_theme_color_override(&"font_color", InkArt.MUTED)
+	if second < 0:
+		return
+	_grid_caption.text += "     ＋     拼入  /  %s     ·     %d°" % [WorkshopSlots.slot_name(second), _fusion.turns * 90]
+	_candidate.text = _fusion.issue
+	if _fusion.result != null:
+		var target := WorkshopDraft.fusion_target(first, second)
+		var freed := second if target == first else first
+		_candidate.text = "融合为「%s」  ·  放入%s，腾出%s  ·  %s  ·  不另收墨" % [
+				_fusion.result.title, WorkshopSlots.slot_name(target), WorkshopSlots.slot_name(freed),
+				"出战" if target < WorkshopDraft.WEAPON_COUNT else "仅备用"]
+
+
+func _end_fusion() -> void:
+	_fusion.finish()
+	_fusion.toolbar.hide()
+	_editing_tools.show()
+	_details_panel.show()
+	depart_button.show()
+	cancel_button.visible = _sandbox
+	fuse_confirm_button.hide()
+	fuse_cancel_button.hide()
+	_instructions.text = EDIT_GUIDE
+	_candidate.text = "连线时预览这笔的费用与效果。"
+	_candidate.add_theme_color_override(&"font_color", InkArt.TEAL)
+
+
+func _cancel_fusion() -> void:
+	_end_fusion()
+	_refresh()
+
+
+func _confirm_fusion() -> void:
+	if not _fusion.visible or _fusion.result == null:
+		return
+	var title := _fusion.result.title
+	var error := _draft.fuse_slots(_fusion.first, _fusion.second, _fusion.offset, _fusion.turns)
+	_end_fusion()
+	_finish_transfer()
+	if error.is_empty():
+		_candidate.text = "已融合为「%s」，可继续编辑。按 Ctrl+Z 恢复两件。" % title
+	else:
+		show_issue(error)
+
+
 func _transfer(source: int, destination: int) -> void:
 	if _draft == null:
 		return
@@ -294,6 +389,15 @@ func _set_select_mode(value: bool) -> void:
 func _shortcut_input(event: InputEvent) -> void:
 	if not visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if _fusion.visible:
+		if event.keycode == KEY_ESCAPE or (event.ctrl_pressed and event.keycode == KEY_Z):
+			_cancel_fusion()
+		elif event.keycode == KEY_R and not _fusion.rotate_button.disabled:
+			_fusion.rotate_piece()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if event.ctrl_pressed and event.keycode == KEY_Z:
 		_undo()
 		get_viewport().set_input_as_handled()
@@ -303,7 +407,7 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _request_departure() -> void:
-	if _draft != null and not depart_button.disabled:
+	if _draft != null and not _fusion.visible and not depart_button.disabled:
 		departure_requested.emit(_draft)
 
 
@@ -402,6 +506,8 @@ func _refresh() -> void:
 		_resolved = _attacks[_draft.editing_slot] if _draft.editing_slot >= 0 and identified != null else null
 		_resolved_serial = _draft.edit_serial
 		_slots.update_slots(_draft, _attacks)
+	fusion_button.disabled = WorkshopDraft.SLOT_COUNT - _attacks.count(null) < 2
+	fusion_button.tooltip_text = "先点空栏画出第二件图形" if fusion_button.disabled else "固定当前图形，试拼另一件。确认前可比较多种拼法"
 	var reserve := _draft.editing_slot >= WorkshopDraft.WEAPON_COUNT
 	_preview.show_attack(_resolved, _equipped, _rules.world_px_per_grid, reserve)
 	_title.text = "待绘制" if _resolved == null else _resolved.title
@@ -440,7 +546,7 @@ func _refresh() -> void:
 			changes.append("单尾不加战力")
 		if not changes.is_empty():
 			_details.text += "\n" + "  /  ".join(changes)
-	var status := "拖动整件和换栏免费。图形相接或重叠时仍各自独立，%s前可撤销。" % action
+	var status := "拖动和换栏免费。相接不会自动合并，点「融合」可预览不同拼法。%s前可撤销。" % action
 	if selected != null:
 		if selected.id > 0:
 			status = "选中历史笔：实付 %s 黑墨，删除可返 %s。" % [BoardRules.format_ink(selected.paid_black_ink),

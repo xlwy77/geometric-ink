@@ -1,6 +1,71 @@
 {
 	"schema_version": 1.0,
 	"shapes": {
+		"shape_2501d2940253e65163a9734abc545b4e": {
+			"description": "用较快的速度对敌人进行突刺",
+			"geometry_key": "g1_4eea1092a2f4eb2fc456a6b877a8c20269c0ff90c8d0f8f59908341fc8a993d8",
+			"id": "shape_2501d2940253e65163a9734abc545b4e",
+			"name": "矛",
+			"revision": 2.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							1.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							1.0
+						],
+						[
+							7.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							3.0
+						],
+						[
+							7.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							3.0
+						],
+						[
+							6.0,
+							10.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 2.0,
+			"updated_at": 1797159520754.0
+		},
 		"shape_2c30364d5885a77b13e911fb6cf45921": {
 			"binding": {
 				"form": "WIDE_TRIANGLE",
@@ -59,6 +124,266 @@
 			],
 			"tier": 2.0,
 			"updated_at": 1796887973142.0
+		},
+		"shape_3e33f6248451ae1bcf72e09c902787ef": {
+			"description": "扇形挥舞，击退敌人",
+			"geometry_key": "g1_7113eb0515f9df2fbb0490e6f7e32932382eaf9d4aa24abdc425e5b3d34e0790",
+			"id": "shape_3e33f6248451ae1bcf72e09c902787ef",
+			"name": "伞",
+			"revision": 2.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							5.0
+						],
+						[
+							7.0,
+							5.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							8.0
+						],
+						[
+							7.0,
+							5.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							5.0
+						],
+						[
+							6.0,
+							8.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							4.0
+						],
+						[
+							6.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							3.0
+						],
+						[
+							6.0,
+							5.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 2.0,
+			"updated_at": 1797159552467.0
+		},
+		"shape_40fac54e5ab1daf86fda398d944531d6": {
+			"description": "发射缓慢向前移动，在周围产生一个圆形范围的持续伤害",
+			"geometry_key": "g1_79ea14f8eec74ae2367249c4a10b9487ea13be45ba3e1d891269244cd53d179b",
+			"id": "shape_40fac54e5ab1daf86fda398d944531d6",
+			"name": "启明星",
+			"revision": 2.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							5.0
+						],
+						[
+							6.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							5.0
+						],
+						[
+							6.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							5.0
+						],
+						[
+							11.0,
+							6.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							11.0,
+							6.0
+						],
+						[
+							7.0,
+							7.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							7.0
+						],
+						[
+							6.0,
+							11.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							11.0
+						],
+						[
+							5.0,
+							7.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							5.0
+						],
+						[
+							1.0,
+							6.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							6.0
+						],
+						[
+							5.0,
+							7.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 2.0,
+			"updated_at": 1797159546629.0
+		},
+		"shape_68ac068c32ab56a5db264cd6fe7efad0": {
+			"description": "扇形攻击",
+			"geometry_key": "g1_d4a9011541ca840ece3e98b575f989137c93c8f841240f542e9185f060572975",
+			"id": "shape_68ac068c32ab56a5db264cd6fe7efad0",
+			"name": "大刀",
+			"revision": 2.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							1.0
+						],
+						[
+							7.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							4.0
+						],
+						[
+							6.0,
+							6.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							6.0
+						],
+						[
+							6.0,
+							8.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							1.0
+						],
+						[
+							6.0,
+							6.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 2.0,
+			"updated_at": 1797159549711.0
 		},
 		"shape_aace4fccdf2fed2e2e0a260a43c810bb": {
 			"binding": {
@@ -131,6 +456,97 @@
 			],
 			"tier": 2.0,
 			"updated_at": 1796887973136.0
+		},
+		"shape_b25c38ba0c2edfc94b8e58d157451eba": {
+			"description": "射击出闪电状弹幕，然后从被击中的敌人身上发射出三道闪电状弹幕",
+			"geometry_key": "g1_82e51544ed1de638b7f78408369691370bb5978c1a072b2c82e2b48ee78c903e",
+			"id": "shape_b25c38ba0c2edfc94b8e58d157451eba",
+			"name": "雷电",
+			"revision": 2.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							4.0
+						],
+						[
+							6.0,
+							7.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							4.0
+						],
+						[
+							7.0,
+							6.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							6.0
+						],
+						[
+							8.0,
+							6.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							7.0
+						],
+						[
+							7.0,
+							7.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							7.0
+						],
+						[
+							7.0,
+							9.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							8.0,
+							6.0
+						],
+						[
+							7.0,
+							9.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 2.0,
+			"updated_at": 1797159543098.0
 		},
 		"shape_d3f9a39ab93dc854f50afdb4ba1ded04": {
 			"binding": {
@@ -271,19 +687,19 @@
 			"geometry_key": "g1_b1ecda8050fea76f04629ac448f863a8f636fc02f5fbf4fc7c292043a7fb88c1",
 			"id": "shape_f0081af2904f755245aa21c99849bd80",
 			"name": "锤子",
-			"revision": 3,
-			"schema_version": 1,
+			"revision": 3.0,
+			"schema_version": 1.0,
 			"strokes": [
 				{
 					"kind": "line",
 					"points": [
 						[
-							4,
-							3
+							4.0,
+							3.0
 						],
 						[
-							6,
-							3
+							6.0,
+							3.0
 						]
 					]
 				},
@@ -291,12 +707,12 @@
 					"kind": "line",
 					"points": [
 						[
-							4,
-							3
+							4.0,
+							3.0
 						],
 						[
-							4,
-							4
+							4.0,
+							4.0
 						]
 					]
 				},
@@ -304,12 +720,12 @@
 					"kind": "line",
 					"points": [
 						[
-							4,
-							4
+							4.0,
+							4.0
 						],
 						[
-							6,
-							4
+							6.0,
+							4.0
 						]
 					]
 				},
@@ -317,12 +733,12 @@
 					"kind": "line",
 					"points": [
 						[
-							6,
-							3
+							6.0,
+							3.0
 						],
 						[
-							6,
-							4
+							6.0,
+							4.0
 						]
 					]
 				},
@@ -330,19 +746,162 @@
 					"kind": "line",
 					"points": [
 						[
-							5,
-							4
+							5.0,
+							4.0
 						],
 						[
-							5,
-							6
+							5.0,
+							6.0
 						]
 					]
 				}
 			],
 			"tags": [],
-			"tier": 2,
-			"updated_at": 1796917647121
+			"tier": 2.0,
+			"updated_at": 1796917647121.0
+		},
+		"shape_f22b0e561d45623ee5643032cdd10077": {
+			"description": "五个方向发射弹幕",
+			"geometry_key": "g1_096b0127a6414a707ce1ad5c0af6477b259fda291776c109182fd0d1f462c5e1",
+			"id": "shape_f22b0e561d45623ee5643032cdd10077",
+			"name": "杨桃",
+			"revision": 2.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							5.0
+						],
+						[
+							6.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							2.0
+						],
+						[
+							7.0,
+							5.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7.0,
+							5.0
+						],
+						[
+							10.0,
+							5.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							10.0,
+							5.0
+						],
+						[
+							8.0,
+							7.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							8.0,
+							7.0
+						],
+						[
+							9.0,
+							10.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							8.0
+						],
+						[
+							9.0,
+							10.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5.0,
+							5.0
+						],
+						[
+							2.0,
+							5.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							5.0
+						],
+						[
+							4.0,
+							7.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							7.0
+						],
+						[
+							3.0,
+							10.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6.0,
+							8.0
+						],
+						[
+							3.0,
+							10.0
+						]
+					]
+				}
+			],
+			"tags": [],
+			"tier": 2.0,
+			"updated_at": 1797159530315.0
 		}
 	}
 }

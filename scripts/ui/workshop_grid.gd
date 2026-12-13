@@ -19,6 +19,8 @@ var _layers: Dictionary[int, Array] = {}
 var _badges: Dictionary[int, Rect2] = {}
 var _editing := -1
 var _moving := -1
+var _fixed := -1
+var _joining := -1
 var _active: Array[int] = []
 var _junctions: Array[Vector2i] = []
 var _selected_id: int = 0
@@ -36,6 +38,8 @@ func _ready() -> void:
 
 func update_board(dimensions: Vector2i, draft: WorkshopDraft, identified: GridPatternRecognizer.MatchResult, selected: int) -> void:
 	_dimensions = dimensions
+	_fixed = -1
+	_joining = -1
 	_editing = draft.editing_slot
 	_strokes = draft.strokes()
 	_layers.clear()
@@ -45,6 +49,31 @@ func update_board(dimensions: Vector2i, draft: WorkshopDraft, identified: GridPa
 	_active = identified.usable_strokes if identified != null else []
 	_junctions = identified.junctions if identified != null else []
 	_selected_id = selected
+	_layout_badges()
+
+
+## Preview is a separate view of the inputs. The draft owns the unmodified layout.
+func preview_pair(draft: WorkshopDraft, first: int, second: int, shifted: Array[BoardStroke], valid: bool) -> void:
+	_fixed = first
+	_joining = second
+	_editing = -1
+	_strokes.clear()
+	_junctions = []
+	_layers.clear()
+	for i in WorkshopDraft.SLOT_COUNT:
+		if draft.on_board(i) and i != first and i != second:
+			_layers[i] = draft.slot_strokes(i)
+	_layers[first] = draft.slot_strokes(first)
+	if second >= 0:
+		_layers[second] = shifted
+	if valid:
+		for a: BoardStroke in _layers[first]:
+			for b in shifted:
+				if not BoardStroke.touches(a, b):
+					continue
+				for point: Vector2i in [a.a, a.b, b.a, b.b]:
+					if point not in _junctions and BoardStroke.on_segment(point, a.a, a.b) and BoardStroke.on_segment(point, b.a, b.b):
+						_junctions.append(point)
 	_layout_badges()
 
 
@@ -118,7 +147,7 @@ func drawing_at(point: Vector2) -> int:
 		for line: BoardStroke in _layers[index]:
 			var closest := Geometry2D.get_closest_point_to_segment(point, cell_center(line.a), cell_center(line.b))
 			var distance := point.distance_to(closest)
-			if distance < best or (is_equal_approx(distance, best) and index == _editing):
+			if distance < best or (is_equal_approx(distance, best) and (index == _editing or index == _joining)):
 				found = index
 				best = distance
 	return found
@@ -210,6 +239,8 @@ func _draw() -> void:
 			continue
 		var ink: Color = SLOT_COLORS[index]
 		ink.a = 0.24 if index == _moving else 0.82
+		if _fixed >= 0:
+			ink.a = 1.0 if index == _fixed or index == _joining else 0.19
 		for line: BoardStroke in _layers[index]:
 			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), ink, stroke_width(line))
 	for line: BoardStroke in _strokes:
@@ -225,10 +256,12 @@ func _draw() -> void:
 			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), Color(InkArt.TEAL, 0.3), width + 6.0)
 		InkArt.stroke(self, cell_center(line.a), cell_center(line.b), color, width)
 	for point: Vector2i in _junctions:
+		if _fixed >= 0:
+			draw_circle(cell_center(point), 10.0, InkArt.TEAL, false, 2.0, true)
 		draw_circle(cell_center(point), 5.3, InkArt.PAPER, true, -1.0, true)
 		draw_circle(cell_center(point), 3.4, InkArt.TEAL, true, -1.0, true)
 	_draw_badges()
-	if select_mode:
+	if select_mode or _fixed >= 0:
 		return
 	var anchor: Vector2i = _pressed if _pressed != NO_POINT else _armed
 	if anchor != NO_POINT:
@@ -246,6 +279,8 @@ func _layout_badges() -> void:
 	if size.x < BADGE_SIZE.x + 14:
 		return
 	for index in _layers:
+		if _joining >= 0 and index != _fixed and index != _joining:
+			continue
 		var bounds := Rect2(cell_center(_layers[index][0].a), Vector2.ZERO)
 		for line: BoardStroke in _layers[index]:
 			bounds = bounds.expand(cell_center(line.a)).expand(cell_center(line.b))
@@ -278,7 +313,7 @@ func _draw_badges() -> void:
 	for index in _badges:
 		var rect := _badges[index]
 		var accent: Color = SLOT_COLORS[index]
-		var active := index == _editing
+		var active := index == _editing or index == _joining
 		draw_style_box(InkType.box(accent if active else Color("#fffcf2"), accent, 1, 4), rect)
 		var title := WorkshopSlots.slot_name(index)
 		draw_string(InkType.font(), rect.position + Vector2(0, 14), title, HORIZONTAL_ALIGNMENT_CENTER,

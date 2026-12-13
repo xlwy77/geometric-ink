@@ -1,0 +1,91 @@
+{
+	"description": "射击出闪电状弹幕，然后从被击中的敌人身上发射出三道闪电状弹幕",
+	"geometry_key": "g1_82e51544ed1de638b7f78408369691370bb5978c1a072b2c82e2b48ee78c903e",
+	"id": "shape_91b9d015a0fef7f46ac2d153d1a71cbc",
+	"name": "雷电",
+	"revision": 1,
+	"schema_version": 1,
+	"strokes": [
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					4
+				],
+				[
+					6,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					4
+				],
+				[
+					7,
+					6
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					6
+				],
+				[
+					8,
+					6
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					6,
+					7
+				],
+				[
+					7,
+					7
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					7,
+					7
+				],
+				[
+					7,
+					9
+				]
+			]
+		},
+		{
+			"kind": "line",
+			"points": [
+				[
+					8,
+					6
+				],
+				[
+					7,
+					9
+				]
+			]
+		}
+	],
+	"tags": [],
+	"tier": 1,
+	"updated_at": 1797157796313
+}
