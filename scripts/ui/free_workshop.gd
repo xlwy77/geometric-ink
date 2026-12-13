@@ -5,12 +5,17 @@ signal departure_requested(draft: WorkshopDraft)
 signal cancel_requested
 
 var grid: WorkshopGrid
+var slot_cards: Array[Control] = []
+var _slots: WorkshopSlots
+var _attacks: Array[WorkshopAttack] = []
+var _original_attacks: Array[WorkshopAttack] = []
 var depart_button: Button
 var cancel_button: Button
 var undo_button: Button
 var select_button: Button
 var thicken_button: Button
 var erase_button: Button
+var stow_button: Button
 var _header: Label
 var _instructions: Label
 var _grid_caption: Label
@@ -49,34 +54,42 @@ func _ready() -> void:
 	var sheet: Panel = Panel.new()
 	add_child(sheet)
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	sheet.offset_left = -522.0
-	sheet.offset_right = 522.0
-	sheet.offset_top = -309.0
-	sheet.offset_bottom = 309.0
+	sheet.offset_left = -628.0
+	sheet.offset_right = 628.0
+	sheet.offset_top = -350.0
+	sheet.offset_bottom = 350.0
 
 	var stack: VBoxContainer = VBoxContainer.new()
-	stack.add_theme_constant_override(&"separation", 10)
+	stack.add_theme_constant_override(&"separation", 7)
 	sheet.add_child(stack)
 	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.offset_left = 30.0
-	stack.offset_right = -30.0
-	stack.offset_top = 18.0
-	stack.offset_bottom = -18.0
-	_header = _label(stack, 30)
-	_instructions = _label(stack, 15)
+	stack.offset_left = 16.0
+	stack.offset_right = -16.0
+	stack.offset_top = 12.0
+	stack.offset_bottom = -12.0
+	var heading := HBoxContainer.new()
+	stack.add_child(heading)
+	_header = _label(heading, 27)
+	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_instructions = _label(heading, 15)
+	_instructions.add_theme_color_override(&"font_color", InkArt.MUTED)
 	stack.add_child(HSeparator.new())
 
 	var columns: HBoxContainer = HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override(&"separation", 24)
+	columns.add_theme_constant_override(&"separation", 12)
 	stack.add_child(columns)
+	_slots = WorkshopSlots.new()
+	_slots.custom_minimum_size.x = 236.0
+	columns.add_child(_slots)
+	columns.add_child(VSeparator.new())
 	var left: VBoxContainer = VBoxContainer.new()
-	left.custom_minimum_size.x = 468.0
-	left.add_theme_constant_override(&"separation", 7)
+	left.custom_minimum_size.x = 580.0
+	left.add_theme_constant_override(&"separation", 5)
 	columns.add_child(left)
 	_grid_caption = _label(left, 15)
 	grid = WorkshopGrid.new()
-	grid.custom_minimum_size.y = 307.0
+	grid.custom_minimum_size.y = 410.0
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(grid)
 	grid.stroke_drawn.connect(_edit_line)
@@ -87,7 +100,8 @@ func _ready() -> void:
 	_candidate = _label(left, 14)
 	_candidate.add_theme_color_override(&"font_color", InkArt.TEAL)
 	_candidate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_candidate.custom_minimum_size.y = 35.0
+	# Reserve two lines so a long price preview cannot shift the grid during a stroke.
+	_candidate.custom_minimum_size.y = 42.0
 	var tools: HBoxContainer = HBoxContainer.new()
 	left.add_child(tools)
 	select_button = _button(tools, "选笔", Callable())
@@ -96,6 +110,11 @@ func _ready() -> void:
 	thicken_button = _button(tools, "加粗", _thicken)
 	erase_button = _button(tools, "擦除", _erase_selected)
 	undo_button = _button(tools, "撤销  Ctrl+Z", _undo)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(spacer)
+	stow_button = _button(tools, "收起当前图形", _stow_current)
+	stow_button.tooltip_text = "只收回当前图形，其他图形保留在画板上"
 
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -127,6 +146,13 @@ func _ready() -> void:
 	depart_button.add_theme_stylebox_override(&"normal", InkType.box(Color("#d4e5d6"), InkArt.TEAL, 2))
 	cancel_button = _button(footer, "取消", func() -> void: cancel_requested.emit())
 	cancel_button.hide()
+	var overlay := Control.new()
+	add_child(overlay)
+	_slots.setup(grid, overlay)
+	slot_cards = _slots.cards
+	_slots.transfer_requested.connect(_transfer)
+	_slots.placement_requested.connect(_place)
+	_slots.storage_requested.connect(_stow)
 
 
 func open(ledger: WorkshopLedger, config: WorkshopSliceConfig, next_wave: int, equipped: WorkshopAttack) -> void:
@@ -153,10 +179,13 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 	_comparison_fold = sandbox and comparison_fold
 	depart_button.text = "应用" if sandbox else "出发"
 	cancel_button.visible = sandbox
-	_instructions.text = ("沙盒自由作画" if sandbox else "波间自由作画") + "  /  拖动或依次点两个格点连线；右击线段可擦除。"
+	_instructions.text = "点空栏另画一件   ·   拖卡片上板   ·   点标签编辑，拖标签移动   ·   格点连线，右键擦除"
 	_rules = ledger.rules()
-	_equipped = equipped
 	_draft = ledger.begin()
+	_original_attacks.clear()
+	var main_slot := 1 if ledger.slot_strokes(0).is_empty() else 0
+	for i in WorkshopDraft.SLOT_COUNT:
+		_original_attacks.append(equipped if i == main_slot else _resolve(ledger.slot_strokes(i)))
 	_resolved = null
 	_resolved_serial = -1
 	_plan = null
@@ -170,6 +199,7 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 
 
 func close() -> void:
+	_slots.cancel_drag()
 	hide()
 	_draft = null
 	_resolved = null
@@ -218,9 +248,40 @@ func _thicken() -> void:
 func _undo() -> void:
 	if _draft == null:
 		return
+	_slots.cancel_drag()
 	grid.cancel_pencil()
 	if _draft.undo():
 		_select(0)
+
+
+func _transfer(source: int, destination: int) -> void:
+	if _draft == null:
+		return
+	if destination == WorkshopSlots.BOARD:
+		_draft.edit_slot(source)
+	else:
+		_draft.swap_slots(source, destination)
+	_finish_transfer()
+
+
+func _place(index: int, delta: Vector2i) -> void:
+	_draft.place_slot(index, delta)
+	_finish_transfer()
+
+
+func _stow_current() -> void:
+	if _draft != null and _draft.editing_slot >= 0:
+		_stow(_draft.editing_slot, _draft.editing_slot)
+
+
+func _stow(index: int, destination: int) -> void:
+	_draft.store_in(destination, index)
+	_finish_transfer()
+
+
+func _finish_transfer() -> void:
+	select_button.set_pressed_no_signal(false)
+	_set_select_mode(false)
 
 
 func _set_select_mode(value: bool) -> void:
@@ -246,10 +307,19 @@ func _request_departure() -> void:
 		departure_requested.emit(_draft)
 
 
-func attack_for(draft: WorkshopDraft) -> WorkshopAttack:
-	if draft != null and draft == _draft and draft.edit_serial == _resolved_serial:
-		return _resolved
-	return null
+func _resolve(lines: Array[BoardStroke]) -> WorkshopAttack:
+	if lines.is_empty():
+		return null
+	return WorkshopAttack.resolve(_config, GridPatternRecognizer.recognize(lines, _rules), lines, _comparison_fold)
+
+
+func equipped_attacks(draft: WorkshopDraft) -> Array[WorkshopAttack]:
+	var result: Array[WorkshopAttack] = []
+	for i in WorkshopDraft.WEAPON_COUNT:
+		var attack := _attacks[i] if draft == _draft and draft.edit_serial == _resolved_serial else _resolve(_ledger.slot_strokes(i))
+		if attack != null:
+			result.append(attack)
+	return result
 
 
 func _preview_candidate(a: Vector2i, b: Vector2i) -> void:
@@ -299,9 +369,16 @@ func _refresh() -> void:
 			selected = line
 			break
 	var identified: GridPatternRecognizer.MatchResult = plan.match_result
-	grid.update_board(_rules.grid_size, strokes, identified, _selected_id)
-	_grid_caption.text = "%d × %d 格点  /  %d/%d 笔  /  战场每格 %s px" % [
-		_rules.grid_size.x, _rules.grid_size.y, strokes.size(), _rules.stroke_limit, str(_rules.world_px_per_grid).trim_suffix(".0")]
+	grid.update_board(_rules.grid_size, _draft, identified, _selected_id)
+	var placed := 0
+	for index in WorkshopDraft.SLOT_COUNT:
+		if _draft.on_board(index):
+			placed += 1
+	var current := WorkshopSlots.slot_name(_draft.editing_slot) if _draft.editing_slot >= 0 else "未选中"
+	_grid_caption.text = "%d × %d 格点   /   在板 %d 件   /   %s · %d/%d 笔   /   战场每格 %s px" % [
+		_rules.grid_size.x, _rules.grid_size.y, placed, current, strokes.size(), _rules.stroke_limit,
+		str(_rules.world_px_per_grid).trim_suffix(".0")]
+	stow_button.disabled = strokes.is_empty()
 	undo_button.disabled = not _draft.can_undo()
 	thicken_button.text = "加粗 · %s" % BoardRules.format_ink(_rules.thicken_price_centi)
 	thicken_button.disabled = selected == null or selected.thickness >= _rules.thick_limit
@@ -313,20 +390,41 @@ func _refresh() -> void:
 		BoardRules.format_ink(plan.refunded), BoardRules.format_ink(plan.spent), action, BoardRules.format_ink(plan.balance_after)]
 	_wallet.add_theme_color_override(&"font_color", InkArt.RED if plan.balance_after < 0 and not _unlimited else InkArt.INK)
 	if _resolved_serial != _draft.edit_serial or identified == null:
-		_resolved = _equipped if _draft.edit_serial == 0 and identified != null else WorkshopAttack.resolve(_config, identified, strokes, _comparison_fold)
+		_attacks.clear()
+		for i in WorkshopDraft.SLOT_COUNT:
+			if _draft.edit_serial == 0:
+				_attacks.append(_original_attacks[i])
+			elif i == _draft.editing_slot:
+				_attacks.append(WorkshopAttack.resolve(_config, identified, strokes, _comparison_fold))
+			else:
+				_attacks.append(_resolve(_draft.slot_strokes(i)))
+		_equipped = _original_attacks[_draft.editing_slot] if _draft.editing_slot >= 0 else null
+		_resolved = _attacks[_draft.editing_slot] if _draft.editing_slot >= 0 and identified != null else null
 		_resolved_serial = _draft.edit_serial
-	_preview.show_attack(_resolved, _equipped, _rules.world_px_per_grid)
-	_title.text = "空框" if _resolved == null else _resolved.title
+		_slots.update_slots(_draft, _attacks)
+	var reserve := _draft.editing_slot >= WorkshopDraft.WEAPON_COUNT
+	_preview.show_attack(_resolved, _equipped, _rules.world_px_per_grid, reserve)
+	_title.text = "待绘制" if _resolved == null else _resolved.title
 	_title.add_theme_color_override(&"font_color", InkArt.MUTED if _resolved == null else _resolved.color)
-	_summary.text = "空框不能出战。用两点画一笔，或撤销擦除。" if _resolved == null else _resolved.summary
+	_summary.text = "拖动两个格点画出第一笔，或把已有图形拖回画板。" if _resolved == null else _resolved.summary
+	if _draft.editing_slot < 0:
+		_title.text = "选择图形" if placed > 0 else "空白画板"
+		var available := _attacks.find(null)
+		_summary.text = ("点击栏位或板上标签继续编辑。直接作画将使用%s。" % WorkshopSlots.slot_name(available)
+				if available >= 0 else "六个栏位都已放满。点击栏位或拖回画板继续编辑。")
+	elif reserve:
+		_summary.text = "备用素材不参战。拖到武器栏后可出战。"
 	_details.text = ""
 	if _resolved != null:
-		var title_change: String = "保持 %s" % _resolved.title if _equipped.form == _resolved.form else "%s → %s" % [_equipped.title, _resolved.title]
+		var title_change := "新增 " + _resolved.title
 		var distance := _resolved.range_label()
-		if _equipped.form == _resolved.form and distance != _equipped.range_label():
-			distance = _equipped.range_label() + " → " + distance
-		_details.text = "%s\n%s  /  间隔 %.2f → %.2f 秒" % [
-			title_change, distance, _equipped.cooldown, _resolved.cooldown]
+		var interval := "%.2f 秒" % _resolved.cooldown
+		if _equipped != null:
+			title_change = "保持 %s" % _resolved.title if _equipped.form == _resolved.form else "%s → %s" % [_equipped.title, _resolved.title]
+			if _equipped.form == _resolved.form and distance != _equipped.range_label():
+				distance = _equipped.range_label() + " → " + distance
+			interval = "%.2f → " % _equipped.cooldown + interval
+		_details.text = "%s\n%s  /  间隔 %s" % [title_change, distance, interval]
 		var changes: PackedStringArray = []
 		if _resolved.form == GridPatternRecognizer.Form.HAMMER:
 			changes.append("柄长 %.2f 格 · 锤头面积 %.2f 平方格" % [identified.hammer_handle_length, identified.hammer_head_area])
@@ -335,13 +433,14 @@ func _refresh() -> void:
 		changes.append("单击 %.0f" % _resolved.damage)
 		if identified.shape == GridPatternRecognizer.Shape.TRIANGLE:
 			changes.append("最小内角 %.1f°" % identified.min_angle_deg)
-		if identified.thickness != _equipped.thickness:
-			changes.append("有效加粗 %d → %d" % [_equipped.thickness, identified.thickness])
+		var before := _equipped.thickness if _equipped != null else 0
+		if identified.thickness != before:
+			changes.append("有效加粗 %d → %d" % [before, identified.thickness])
 		if identified.tail_id != 0:
 			changes.append("单尾不加战力")
 		if not changes.is_empty():
 			_details.text += "\n" + "  /  ".join(changes)
-	var status: String = "未%s前可免费撤销。" % action
+	var status := "拖动整件和换栏免费。图形相接或重叠时仍各自独立，%s前可撤销。" % action
 	if selected != null:
 		if selected.id > 0:
 			status = "选中历史笔：实付 %s 黑墨，删除可返 %s。" % [BoardRules.format_ink(selected.paid_black_ink),

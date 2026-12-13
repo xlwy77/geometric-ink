@@ -40,7 +40,9 @@ func _run() -> void:
 	var slice: WorkshopSliceConfig = production.workshop_slice()
 	_check(production.weapon(&"shape.triangle").id == &"triangle" and production.weapon(&"shape.square").id == &"square",
 		"formal shape IDs resolve the original weapon snapshots")
-	_check(slice != null and slice.waves.size() == 4 and slice.board.grid_size == Vector2i(5, 5), "separate M2 slice is loaded at startup")
+	_check(slice != null and slice.waves.size() == 4 and slice.board.grid_size == Vector2i(9, 7)
+		and slice.starter_from == Vector2i(1, 2) and slice.starter_to == Vector2i(3, 2),
+		"the slice starts on a nine-by-seven grid with the original two-unit staff")
 	_check(is_equal_approx(slice.board.world_px_per_grid, 30.0) and is_equal_approx(BoardRules.new().world_px_per_grid, 30.0),
 		"one grid unit covers 30 world pixels in the production config and in newly constructed rules")
 	_check(slice.board.patterns[3].variant_id == &"variant.triangle_tip" and slice.board.patterns.any(
@@ -54,7 +56,7 @@ func _run() -> void:
 	slice.board.patterns[3].priority = -1
 	_check(is_equal_approx(slice.board.copy().world_px_per_grid, 42.5)
 		and is_equal_approx(production.workshop_slice().board.world_px_per_grid, 30.0), "board copies preserve and isolate the world scale")
-	_check(production.workshop_slice().board.grid_size == Vector2i(5, 5)
+	_check(production.workshop_slice().board.grid_size == Vector2i(9, 7)
 		and production.workshop_slice().board.patterns[3].priority == 100, "slice board and its nested rules are independent snapshots")
 
 	var weapons: Array = DataLoader.read_json("res://data/" + WEAPONS, [])

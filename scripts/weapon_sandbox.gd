@@ -92,22 +92,16 @@ func _apply(draft: WorkshopDraft) -> void:
 	if not result.committed:
 		editor.show_issue(result.error)
 		return
-	var resolved: WorkshopAttack = editor.attack_for(draft)
-	if resolved == null:
-		resolved = WorkshopAttack.resolve(config, result.match_result, ledger.strokes(), _comparison_fold)
-	_equip_attack(resolved)
+	_clear_children(player_effects)
+	player.rack.set_loadout(player, editor.equipped_attacks(draft), player_effects)
+	tools.preset_picker.set_item_text(Preset.RANGE_EDGE,
+			"主手射程内外" if player.rack.off_hand != null else "射程内外")
 	if not unlimited:
 		_finite_ink = ledger.balance
 		tools.sync_budget(_finite_ink, unlimited)
 	_set_notice("已原地换装 · 返 %s，花 %s。清场可重新计数。" % [
 		BoardRules.format_ink(result.refunded), BoardRules.format_ink(result.spent)])
 	_leave_editor()
-
-
-func _equip_attack(resolved: WorkshopAttack) -> void:
-	# Clear both world effects and held-weapon attack state; never clear EnemyShots.
-	_clear_children(player_effects)
-	combat_weapon.equip_attack(resolved, player_effects)
 
 
 func _cancel() -> void:
@@ -128,8 +122,22 @@ func _set_comparison_fold(enabled: bool) -> void:
 	if editing or enabled == _comparison_fold:
 		tools.sync_fold_comparison(_comparison_fold)
 		return
-	if combat_weapon.equipped_form == GridPatternRecognizer.Form.BEND:
-		_equip_attack(WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes(), enabled))
+	var equipped := player.rack.equipped_weapons()
+	var hand := 0
+	var changed := 0
+	for slot in WorkshopDraft.WEAPON_COUNT:
+		var lines := ledger.slot_strokes(slot)
+		if lines.is_empty():
+			continue
+		var weapon := equipped[hand]
+		hand += 1
+		if weapon.equipped_form == GridPatternRecognizer.Form.BEND:
+			var match_result := GridPatternRecognizer.recognize(lines, ledger.rules())
+			weapon.equip_attack(WorkshopAttack.resolve(config, match_result, lines, enabled), player_effects)
+			changed += 1
+	# A mixed loadout may still have projectiles from the unaffected hand.
+	if changed > 0 and changed == equipped.size():
+		_clear_children(player_effects)
 	_comparison_fold = enabled
 	tools.sync_fold_comparison(enabled)
 	_set_notice("仅沙盒折角：两拍横扫对照。" if enabled else "仅沙盒折角：默认回旋镖。")
@@ -213,7 +221,8 @@ func _spawn_group(kind: TargetKind, points: Array[Vector2], reference: Vector2) 
 			_spawn_enemy(TARGET_ENEMIES[kind], placed)
 		else:
 			_spawn_dummy(kind, placed, reference)
-	_set_notice("已生成 %d 个目标。预设以纸面十字为起点，点放以当前位置为参照。" % points.size())
+	var guide := "双持时，预设距离按主手。" if player.rack.off_hand != null else "预设以纸面十字为起点。"
+	_set_notice("已生成 %d 个目标。%s 点放以当前位置为参照。" % [points.size(), guide])
 	queue_redraw()
 
 
@@ -267,7 +276,8 @@ func clear_field() -> void:
 	_clear_children(targets)
 	_clear_children(player_effects)
 	_clear_children(enemy_shots)
-	combat_weapon.reset_attack()
+	for weapon in player.rack.equipped_weapons():
+		weapon.reset_attack()
 	_next_serial = 1
 	_set_notice("已清场，保留武器和黑墨。")
 	queue_redraw()
@@ -303,9 +313,8 @@ func _set_notice(message: String) -> void:
 
 
 func _refresh_status() -> void:
-	var profile: WorkshopAttack = combat_weapon.attack
-	tools.show_summary("%s · %s · 耐久 %.0f/%.0f · %s  |  %s" % [
-		profile.title, profile.range_label(), player.health.current, player.health.maximum,
+	tools.show_summary("%s · 耐久 %.0f/%.0f · %s  |  %s" % [
+		player.rack.loadout_summary(true), player.health.current, player.health.maximum,
 		"无限试画" if unlimited else "黑墨 %s" % BoardRules.format_ink(ledger.balance), _notice])
 
 

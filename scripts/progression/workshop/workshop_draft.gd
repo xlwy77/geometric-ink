@@ -1,6 +1,34 @@
 class_name WorkshopDraft
 extends RefCounted
 
+const WEAPON_COUNT: int = 2
+const SLOT_COUNT: int = 6
+
+
+class Drawing:
+	var lines: Array[BoardStroke]
+	var placed := false
+	# Original prices and IDs travel with the drawing when it changes slots.
+	var originals: Array[BoardStroke]
+	var original_delta := Vector2i.ZERO
+
+	func copy() -> Drawing:
+		var snapshot := Drawing.new()
+		snapshot.originals = originals
+		snapshot.original_delta = original_delta
+		snapshot.placed = placed
+		snapshot.lines = BoardStroke.copies(lines)
+		return snapshot
+
+
+class EditState:
+	var slots: Array[Drawing] = []
+	var editing_slot: int
+
+
+var editing_slot: int:
+	get:
+		return _editing_slot
 var base_revision: int:
 	get:
 		return _base_revision
@@ -11,17 +39,37 @@ var edit_serial: int:
 var _base_revision: int
 var _edit_serial: int
 var _rules: BoardRules
-var _original: Array[BoardStroke]
-var _lines: Array[BoardStroke]
-var _undo: Array[Array] = []
+var _slots: Array[Drawing] = []
+var _editing_slot: int = -1
+var _undo: Array[EditState] = []
 var _next_temp_id: int = -1
+var _preview_source: WorkshopDraft
+var _preview_serial: int
 
 
-func _init(rules: BoardRules, lines: Array[BoardStroke], revision: int) -> void:
+func _init(rules: BoardRules, lines: Array[BoardStroke], revision: int, slots: Array[Array] = [],
+		placed: Array[bool] = []) -> void:
 	_rules = rules.copy()
-	_original = BoardStroke.copies(lines)
-	_lines = BoardStroke.copies(lines)
 	_base_revision = revision
+	for i in SLOT_COUNT:
+		var drawing := Drawing.new()
+		if not slots.is_empty():
+			drawing.originals = BoardStroke.copies(slots[i])
+		elif i == 0:
+			drawing.originals = BoardStroke.copies(lines)
+		drawing.lines = BoardStroke.copies(drawing.originals)
+		drawing.placed = not placed.is_empty() and placed[i]
+		for line in drawing.lines:
+			_next_temp_id = mini(_next_temp_id, line.id - 1)
+		_slots.append(drawing)
+		if _editing_slot < 0 and on_board(i):
+			_editing_slot = i
+	if _editing_slot < 0:
+		for i in WEAPON_COUNT:
+			if not _slots[i].lines.is_empty():
+				_slots[i].placed = true
+				_editing_slot = i
+				break
 
 
 func rules() -> BoardRules:
@@ -29,14 +77,101 @@ func rules() -> BoardRules:
 
 
 func strokes() -> Array[BoardStroke]:
-	return BoardStroke.copies(_lines)
+	return slot_strokes(_editing_slot)
+
+
+func slot_strokes(index: int) -> Array[BoardStroke]:
+	if index < 0 or index >= SLOT_COUNT:
+		return []
+	return BoardStroke.copies(_slots[index].lines)
+
+
+func on_board(index: int) -> bool:
+	return index >= 0 and index < SLOT_COUNT and _slots[index].placed and not _slots[index].lines.is_empty()
+
+
+func edit_slot(index: int) -> void:
+	if index < 0 or index >= SLOT_COUNT:
+		return
+	if not _slots[index].placed and not _slots[index].lines.is_empty():
+		_remember()
+		_slots[index].placed = true
+	elif _editing_slot != index:
+		_edit_serial += 1
+	_editing_slot = index
+
+
+func clamp_delta(index: int, delta: Vector2i) -> Vector2i:
+	if index < 0 or index >= SLOT_COUNT or _slots[index].lines.is_empty():
+		return Vector2i.ZERO
+	var top_left := _rules.grid_size - Vector2i.ONE
+	var bottom_right := Vector2i.ZERO
+	for line in _slots[index].lines:
+		top_left = top_left.min(line.a).min(line.b)
+		bottom_right = bottom_right.max(line.a).max(line.b)
+	return delta.clamp(-top_left, _rules.grid_size - Vector2i.ONE - bottom_right)
+
+
+func place_slot(index: int, delta: Vector2i) -> void:
+	if index < 0 or index >= SLOT_COUNT or _slots[index].lines.is_empty():
+		return
+	var shift := clamp_delta(index, delta)
+	if shift == Vector2i.ZERO:
+		edit_slot(index)
+		return
+	_remember()
+	var drawing := _slots[index]
+	drawing.original_delta += shift
+	for line in drawing.lines:
+		line.a += shift
+		line.b += shift
+	drawing.placed = true
+	_editing_slot = index
+
+
+func store_in(index: int, source: int = -1) -> void:
+	if source == -1:
+		source = _editing_slot
+	if index < 0 or index >= SLOT_COUNT or not on_board(source):
+		return
+	_remember()
+	_slots[source].placed = false
+	_swap_drawings(source, index)
+	if _editing_slot == source:
+		_editing_slot = -1
+	elif _editing_slot == index:
+		_editing_slot = source
+
+
+func swap_slots(a: int, b: int) -> void:
+	if a < 0 or a >= SLOT_COUNT or b < 0 or b >= SLOT_COUNT or a == b:
+		return
+	_remember()
+	_swap_drawings(a, b)
+	if _editing_slot == a:
+		_editing_slot = b
+	elif _editing_slot == b:
+		_editing_slot = a
+
+
+func _swap_drawings(a: int, b: int) -> void:
+	var held := _slots[a]
+	_slots[a] = _slots[b]
+	_slots[b] = held
 
 
 func fork_for_preview() -> WorkshopDraft:
-	var result: WorkshopDraft = WorkshopDraft.new(_rules, _original, _base_revision)
-	result._lines = strokes()
+	var result := WorkshopDraft.new(_rules, [], _base_revision)
+	result._slots = _copy_slots()
+	result._editing_slot = _editing_slot
 	result._next_temp_id = _next_temp_id
+	result._preview_source = self
+	result._preview_serial = _edit_serial
 	return result
+
+
+func is_preview_of(active: WorkshopDraft) -> bool:
+	return active != null and _preview_source == active and _preview_serial == active.edit_serial
 
 
 func can_undo() -> bool:
@@ -46,7 +181,9 @@ func can_undo() -> bool:
 func undo() -> bool:
 	if not can_undo():
 		return false
-	_lines.assign(_undo.pop_back())
+	var previous: EditState = _undo.pop_back()
+	_slots = previous.slots
+	_editing_slot = previous.editing_slot
 	_edit_serial += 1
 	return true
 
@@ -57,54 +194,84 @@ func append_line(a: Vector2i, b: Vector2i) -> String:
 	if not error.is_empty():
 		return error
 	_remember()
-	for old: BoardStroke in _original:
-		if old.a == line.a and old.b == line.b:
+	_editing_slot = _target_for_line()
+	var drawing := _slots[_editing_slot]
+	drawing.placed = true
+	for old: BoardStroke in drawing.originals:
+		if old.a + drawing.original_delta == line.a and old.b + drawing.original_delta == line.b:
 			# Restoring an erased historical line keeps its paid cost and ID.
-			for i: int in _lines.size():
-				if _lines[i].id < 0 or _lines[i].id > old.id:
-					_lines.insert(i, old.copy())
-					return ""
-			_lines.append(old.copy())
+			var restored := old.copy()
+			restored.a = line.a
+			restored.b = line.b
+			drawing.lines.append(restored)
+			drawing.lines.sort_custom(BoardStroke.by_age)
 			return ""
-	_lines.append(line)
+	drawing.lines.append(line)
 	_next_temp_id -= 1
 	return ""
 
 
+func _target_for_line() -> int:
+	if _editing_slot >= 0:
+		return _editing_slot
+	for i in SLOT_COUNT:
+		if _slots[i].lines.is_empty():
+			return i
+	return -1
+
+
 func line_error(line: BoardStroke) -> String:
+	var target := _target_for_line()
+	if target < 0:
+		return "六个槽位都已占用，请先编辑或腾出一个槽位。"
 	if not _rules.contains(line.a) or not _rules.contains(line.b):
 		return "端点必须落在画框内。"
 	if line.a == line.b:
 		return "请选择两个不同的格点。"
-	if _lines.size() >= _rules.stroke_limit:
+	var lines := _slots[target].lines
+	if lines.size() >= _rules.stroke_limit:
 		return "已到结构笔画上限。"
-	for old: BoardStroke in _lines:
+	for old: BoardStroke in lines:
 		if BoardStroke.overlap(line, old):
 			return "这笔与已有线段完全或部分重叠。"
 	return ""
 
 
 func erase(stroke_id: int) -> bool:
-	for i: int in _lines.size():
-		if _lines[i].id == stroke_id:
+	if _editing_slot < 0:
+		return false
+	var lines := _slots[_editing_slot].lines
+	for i: int in lines.size():
+		if lines[i].id == stroke_id:
 			_remember()
-			_lines.remove_at(i)
+			lines.remove_at(i)
 			return true
 	return false
 
 
 func thicken(stroke_id: int) -> String:
-	for line: BoardStroke in _lines:
-		if line.id != stroke_id:
-			continue
-		if line.thickness >= _rules.thick_limit:
-			return "这笔已经加粗至上限。"
-		_remember()
-		line.thickness += 1
-		return ""
+	if _editing_slot >= 0:
+		for line: BoardStroke in _slots[_editing_slot].lines:
+			if line.id != stroke_id:
+				continue
+			if line.thickness >= _rules.thick_limit:
+				return "这笔已经加粗至上限。"
+			_remember()
+			line.thickness += 1
+			return ""
 	return "请先点选要加粗的笔画。"
 
 
+func _copy_slots() -> Array[Drawing]:
+	var result: Array[Drawing] = []
+	for drawing in _slots:
+		result.append(drawing.copy())
+	return result
+
+
 func _remember() -> void:
-	_undo.append(BoardStroke.copies(_lines))
+	var state := EditState.new()
+	state.slots = _copy_slots()
+	state.editing_slot = _editing_slot
+	_undo.append(state)
 	_edit_serial += 1

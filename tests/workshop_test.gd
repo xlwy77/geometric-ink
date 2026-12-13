@@ -18,6 +18,7 @@ func _run() -> void:
 	_check(fixtures.size() >= 14 and errors.is_empty(), "fixed geometry fixtures load")
 	for fixture: Dictionary in fixtures:
 		_verify_fixture(fixture, rules)
+	_verify_board_edges(rules)
 	_verify_hammer(rules)
 	_verify_component_selection(rules)
 	_verify_length_prices(rules)
@@ -31,8 +32,28 @@ func _rules() -> BoardRules:
 	return ContentCatalog.current().workshop_slice().board
 
 
+func _verify_board_edges(rules: BoardRules) -> void:
+	var config := ContentCatalog.current().workshop_slice()
+	var ledger := WorkshopLedger.new(rules, config.starter_from, config.starter_to)
+	ledger.credit(4000)
+	var draft := ledger.begin()
+	draft.edit_slot(1)
+	for outside: Vector2i in [Vector2i(9, 6), Vector2i(8, 7), Vector2i(-1, 0), Vector2i(0, -1)]:
+		_check(not draft.append_line(Vector2i.ZERO, outside).is_empty(), "reject points just outside the board: %s" % outside)
+	_check(draft.append_line(Vector2i.ZERO, Vector2i(8, 6)).is_empty()
+			and ledger.quote(draft).spent == 4000 and ledger.commit(draft).committed,
+			"the full diagonal reaches the last column and row and costs forty ink for ten grid units")
+	var lines := ledger.slot_strokes(1)
+	var identified := GridPatternRecognizer.recognize(lines, rules)
+	var attack := WorkshopAttack.resolve(config, identified, lines)
+	_check(attack != null and attack.form == GridPatternRecognizer.Form.LONG_STICK
+			and is_equal_approx(attack.endpoints[0].distance_to(attack.endpoints[1]), 300.0)
+			and is_equal_approx(attack.reach, WorkshopAttack.GRIP_RADIUS + 300.0 + attack.widths[0] * 0.5),
+			"the corner-to-corner staff equips at its full world size with matching sweep reach")
+
+
 func _verify_hammer(rules: BoardRules) -> void:
-	# Same relative coordinates as the tier-2 original, translated into the 5x5 battle grid.
+	# Same relative coordinates as the tier-2 original, translated to the grid origin.
 	var outline: Array = [[0,0,2,0], [0,0,0,1], [0,1,2,1], [2,0,2,1], [1,1,1,3]]
 	var hit := _recognize_edges(outline, rules)
 	_check(hit.form == GridPatternRecognizer.Form.HAMMER and hit.rule_id == &"pattern.hammer"
@@ -103,11 +124,11 @@ func _verify_fixture(fixture: Dictionary, rules: BoardRules) -> void:
 			var rotated: Array[BoardStroke] = []
 			var mirrored: Array[BoardStroke] = []
 			for line: BoardStroke in lines:
-				shifted.append(BoardStroke.new(line.id, line.a + Vector2i(3, 5), line.b + Vector2i(3, 5)))
+				shifted.append(BoardStroke.new(line.id, line.a + Vector2i(6, 5), line.b + Vector2i(6, 5)))
 				rotated.append(BoardStroke.new(line.id, Vector2i(4 - line.a.y, line.a.x), Vector2i(4 - line.b.y, line.b.x)))
 				mirrored.append(BoardStroke.new(line.id, Vector2i(4 - line.a.x, line.a.y), Vector2i(4 - line.b.x, line.b.y)))
 			var bigger: BoardRules = rules.copy()
-			bigger.grid_size = Vector2i(10, 11)
+			bigger.grid_size = Vector2i(11, 9)
 			_check(GridPatternRecognizer.recognize(shifted, bigger).form == match_result.form, "%s is unchanged on an expanded, translated grid" % id)
 			_check(GridPatternRecognizer.recognize(shifted, rules).form == GridPatternRecognizer.Form.EMPTY, "old board bounds still reject shifted geometry")
 			_check(GridPatternRecognizer.recognize(rotated, rules).form == match_result.form, "%s survives exact 90-degree rotation" % id)
@@ -226,7 +247,7 @@ func _verify_ledger(rules: BoardRules) -> void:
 	var ledger: WorkshopLedger = WorkshopLedger.new(rules, Vector2i(1, 2), Vector2i(3, 2))
 	ledger.credit(900)
 	var draft: WorkshopDraft = ledger.begin()
-	_check(not ledger.expand_grid(Vector2i(6, 6)), "expansion waits until no draft is pending")
+	_check(not ledger.expand_grid(Vector2i(11, 9)), "expansion waits until no draft is pending")
 	_check(not draft.append_line(Vector2i(2, 2), Vector2i(4, 2)).is_empty(), "partial collinear overlap costs nothing")
 	_check(not draft.append_line(Vector2i(3, 2), Vector2i(1, 2)).is_empty(), "reverse repeated line rejected")
 	_check(draft.append_line(Vector2i(3, 2), Vector2i(2, 0)).is_empty(), "append fold")
@@ -239,9 +260,9 @@ func _verify_ledger(rules: BoardRules) -> void:
 	var fold: BoardStroke = ledger.strokes()[1]
 	_check(fold.id > 1 and fold.paid_black_ink == 895 and ledger.recognize().form == GridPatternRecognizer.Form.BEND,
 		"persistent stroke has stable ID, paid cost and real fold")
-	_check(ledger.expand_grid(Vector2i(8, 7)) and ledger.strokes()[1].id == fold.id and ledger.strokes()[1].a == fold.a
+	_check(ledger.expand_grid(Vector2i(11, 9)) and ledger.strokes()[1].id == fold.id and ledger.strokes()[1].a == fold.a
 		and ledger.strokes()[1].paid_black_ink == 895 and ledger.rules().stroke_limit == 12, "growth preserves geometry, IDs, money and independent stroke ceiling")
-	_check(not ledger.expand_grid(Vector2i(7, 8)), "expansion cannot shrink either axis")
+	_check(not ledger.expand_grid(Vector2i(10, 10)), "expansion cannot shrink the width even when the height grows")
 	draft = ledger.begin()
 	draft.erase(fold.id)
 	_check(ledger.quote(draft).refunded == 537, "historical refund is exactly 5.37")

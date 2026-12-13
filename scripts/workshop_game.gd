@@ -94,8 +94,9 @@ func _finish_battle(expected_wave: int) -> void:
 	if phase != Phase.BATTLE or expected_wave != wave or finished:
 		return
 	phase = Phase.RECOVERY
-	combat_weapon.set_physics_process(false)
-	combat_weapon.reset_attack()
+	for weapon in player.rack.equipped_weapons():
+		weapon.set_physics_process(false)
+		weapon.reset_attack()
 	_remove_children(enemies)
 	_remove_children(shots)
 	_recovery_left = config.recovery_s
@@ -127,18 +128,15 @@ func _depart(draft: WorkshopDraft) -> void:
 	if not committed.committed:
 		editor.show_issue(committed.error)
 		return
-	var resolved: WorkshopAttack = editor.attack_for(draft)
-	if resolved != null:
-		combat_weapon.equip_attack(resolved, shots)
-	else:
-		combat_weapon.equip(config, committed.match_result, ledger.strokes(), shots)
+	player.rack.set_loadout(player, editor.equipped_attacks(draft), shots)
 	wave += 1
 	wave_elapsed = 0.0
 	_next_spawn = 0
 	_ending_battle = false
 	phase = Phase.BATTLE
 	player.health.heal(config.between_wave_heal)
-	combat_weapon.set_physics_process(true)
+	for weapon in player.rack.equipped_weapons():
+		weapon.set_physics_process(true)
 	editor.close()
 	get_tree().paused = false
 	_refresh_hud()
@@ -150,7 +148,8 @@ func _refresh_hud() -> void:
 	hud.workshop_time = _recovery_left if phase == Phase.RECOVERY else maxf(0.0, config.waves[wave - 1].seconds - wave_elapsed)
 	match phase:
 		Phase.BATTLE:
-			hud.workshop_status = "本波剩余  /  " + combat_weapon.attack.title
+			var prefix := "本波剩余  /  " if player.rack.off_hand == null else ""
+			hud.workshop_status = prefix + player.rack.loadout_summary()
 		Phase.RECOVERY:
 			hud.workshop_status = "安全回收：走近墨滴"
 		Phase.WORKSHOP:

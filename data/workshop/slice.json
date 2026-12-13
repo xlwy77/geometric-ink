@@ -1,7 +1,7 @@
 {
   "schema_version": 4,
   "board": {
-    "grid_size": [5, 5],
+    "grid_size": [9, 7],
     "world_px_per_grid": 30,
     "stroke_limit": 12,
     "starter": [[1, 2], [3, 2]],
@@ -56,7 +56,7 @@
       "motion": { "action": "whip", "windup_s": 0.11, "recovery_s": 0.23 }
     },
     "HAMMER": {
-      "title": "锤子", "summary": "双手握柄举锤，砸地时在锤头中心造成一次圆形冲击。柄越长，落点越远；锤头面积越大，冲击圈越宽。", "color": "#805038",
+      "title": "锤子", "summary": "举锤下砸，在锤头中心造成一次圆形冲击。柄越长，落点越远；锤头面积越大，冲击圈越宽。", "color": "#805038",
       "mode": "hammer", "damage": 34, "cooldown_s": 1.05, "knockback_px_s": 170,
       "radius_px_per_sqrt_area": 45,
       "motion": { "action": "hammer_slam", "windup_s": 0.28, "downswing_s": 0.16, "recovery_s": 0.30 }

@@ -4,6 +4,7 @@ extends Control
 var attack: WorkshopAttack
 var _previous: WorkshopAttack
 var _grid_pixels: float
+var _reserve: bool
 
 
 func _ready() -> void:
@@ -11,27 +12,31 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
-func show_attack(resolved: WorkshopAttack, previous: WorkshopAttack, grid_pixels: float) -> void:
+func show_attack(resolved: WorkshopAttack, previous: WorkshopAttack, grid_pixels: float, reserve := false) -> void:
 	attack = resolved
 	_previous = previous
 	_grid_pixels = grid_pixels
+	_reserve = reserve
 	queue_redraw()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#f3efdf"))
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#c8bfa7"), false, 1.0)
-	if _previous == null or size.x < 140.0 or size.y < 55.0:
+	if size.x < 140.0 or size.y < 55.0:
 		return
-	var bounds := _bounds(_previous)
-	if attack != null and attack != _previous:
+	if attack == null and _previous == null:
+		draw_string(InkType.font(), Vector2(0, size.y * 0.5 + 5), "画出第一笔后预览效果", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, InkArt.MUTED)
+		return
+	var bounds := _bounds(_previous if _previous != null else attack)
+	if _previous != null and attack != null and attack != _previous:
 		bounds = bounds.merge(_bounds(attack))
 	var width := size.x * 0.5
 	var factor := minf((width - 18.0) / bounds.size.x, (size.y - 36.0) / bounds.size.y)
 	var origin := Vector2(width * 0.5, (size.y + 22.0) * 0.5) - bounds.get_center() * factor
 	draw_line(Vector2(width, 0), Vector2(width, size.y), Color("#c8bfa7"))
-	_draw_panel(_previous, origin, factor, 0.0, "已装备")
-	_draw_panel(attack, origin + Vector2.RIGHT * width, factor, width, "当前草稿")
+	_draw_panel(_previous, origin, factor, 0.0, "原素材" if _reserve else "已装备")
+	_draw_panel(attack, origin + Vector2.RIGHT * width, factor, width, "素材预演" if _reserve else "当前草稿")
 
 
 func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left: float, title: String) -> void:
@@ -43,6 +48,7 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 		draw_line(tip - Vector2.DOWN * 3.0, tip + Vector2.DOWN * 3.0, InkArt.MUTED)
 	draw_string(InkType.font(), bar_start - Vector2(26.0, -4.0), "1格", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, InkArt.MUTED)
 	if resolved == null:
+		draw_string(InkType.font(), Vector2(left, size.y * 0.55), "空位", HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.5, 14, InkArt.MUTED)
 		return
 	var color := resolved.color
 	for beat: WorkshopAttack.Beat in resolved.beats:

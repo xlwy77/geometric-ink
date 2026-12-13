@@ -216,7 +216,10 @@ func _draw_workshop_body(color: Color, stride: float, bounce: float, left_foot: 
 
 	var off_hand: Vector2 = rear_shoulder + Vector2(-7.0 * side - stride * 0.45, 8.0) + counter
 	var lead_hand := _workshop_hand
-	if _workshop_gesture == WorkshopGesture.HAMMER_SLAM:
+	if rack.off_hand != null:
+		# With two weapons each hand follows its own grip, even during a slam.
+		off_hand = to_local(rack.off_hand.grip_position())
+	elif _workshop_gesture == WorkshopGesture.HAMMER_SLAM:
 		off_hand = _workshop_hand
 		lead_hand += (_workshop_shaft * 0.6).limit_length(9.0 + 2.0 * windup)
 	var grip_distance: float = lead_shoulder.distance_to(lead_hand)

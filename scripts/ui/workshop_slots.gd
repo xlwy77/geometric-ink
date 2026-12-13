@@ -1,0 +1,250 @@
+class_name WorkshopSlots
+extends VBoxContainer
+
+## Mouse capture stays with the pressed control. Only a valid release changes the draft.
+signal transfer_requested(source: int, destination: int)
+signal placement_requested(index: int, delta: Vector2i)
+signal storage_requested(index: int, destination: int)
+
+const BOARD := -1
+const NONE := -2
+const DRAG_THRESHOLD := 6.0
+const MATERIAL := Color("#8a5b30")
+const EDGE := Color("#c9bfa7")
+const BASE := Color("#fffdf5")
+
+var cards: Array[Control] = []
+var _board: WorkshopGrid
+var _overlay: Control
+var _lines: Array[Array] = []
+var _titles: Array[String] = []
+var _editing := BOARD
+var _draft: WorkshopDraft
+var _grabbed := NONE
+var _delta := Vector2i.ZERO
+var _source := NONE
+var _destination := NONE
+var _start: Vector2
+var _pointer: Vector2
+var _pencil := false
+var _dragging := false
+
+
+static func slot_name(index: int) -> String:
+	if index < 0:
+		return "空白画板"
+	if index < WorkshopDraft.WEAPON_COUNT:
+		return "武器 %d" % (index + 1)
+	return "素材 %d" % (index + 1 - WorkshopDraft.WEAPON_COUNT)
+
+
+func setup(board: WorkshopGrid, overlay: Control) -> void:
+	_board = board
+	_board.transfer_input = _pointer_event.bind(BOARD)
+	_overlay = overlay
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.draw.connect(_draw_transfer)
+	add_theme_constant_override(&"separation", 8)
+	var rows: GridContainer
+	for i in WorkshopDraft.SLOT_COUNT:
+		if i == 0 or i == WorkshopDraft.WEAPON_COUNT:
+			var heading := HBoxContainer.new()
+			add_child(heading)
+			var title := Label.new()
+			title.text = "武器栏" if i == 0 else "备用素材栏"
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			title.add_theme_font_size_override(&"font_size", 19)
+			heading.add_child(title)
+			var detail := Label.new()
+			detail.text = "同时出战" if i == 0 else "不出战"
+			detail.add_theme_font_size_override(&"font_size", 14)
+			detail.add_theme_color_override(&"font_color", InkArt.TEAL if i == 0 else MATERIAL)
+			heading.add_child(detail)
+			rows = GridContainer.new()
+			rows.columns = 2
+			rows.add_theme_constant_override(&"h_separation", 8)
+			rows.add_theme_constant_override(&"v_separation", 8)
+			rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			rows.size_flags_stretch_ratio = 1.0 if i == 0 else 2.0
+			add_child(rows)
+		var card := Control.new()
+		card.custom_minimum_size = Vector2(108, 94)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.draw.connect(_draw_card.bind(i))
+		card.gui_input.connect(_pointer_event.bind(i))
+		card.mouse_entered.connect(card.queue_redraw)
+		card.mouse_exited.connect(card.queue_redraw)
+		card.resized.connect(card.queue_redraw)
+		rows.add_child(card)
+		cards.append(card)
+		_lines.append([])
+		_titles.append("")
+
+
+func update_slots(draft: WorkshopDraft, attacks: Array[WorkshopAttack]) -> void:
+	_draft = draft
+	_editing = draft.editing_slot
+	for i in cards.size():
+		_lines[i] = draft.slot_strokes(i)
+		_titles[i] = attacks[i].title if attacks[i] != null else "空位"
+		var card := cards[i]
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _lines[i].is_empty() else Control.CURSOR_DRAG
+		card.accessibility_name = slot_name(i) + " " + _titles[i]
+		card.tooltip_text = "点击后在画板上另画一件" if _lines[i].is_empty() else "点击选中，拖到画板可指定位置，拖到其他栏位可交换"
+		card.queue_redraw()
+
+
+func _draw_card(index: int) -> void:
+	var card := cards[index]
+	var editing := index == _editing
+	var accent: Color = WorkshopGrid.SLOT_COLORS[index]
+	var rect := Rect2(Vector2.ZERO, card.size)
+	var hover := not _dragging and card.get_viewport().gui_get_hovered_control() == card
+	var fill := BASE.lerp(accent, 0.09 if editing else 0.04 if hover else 0.0)
+	card.draw_style_box(InkType.box(fill, accent if editing or hover else EDGE, 2 if editing else 1), rect)
+	card.draw_string(InkType.font(), Vector2(9, 19), slot_name(index), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, accent)
+	if editing or (_draft != null and _draft.on_board(index)):
+		card.draw_string(InkType.font(), Vector2(0, 19), "编辑中" if editing else "在板上",
+				HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 8, 12, accent)
+	var area := Rect2(9, 25, card.size.x - 18, card.size.y - 54)
+	if _lines[index].is_empty():
+		var center := area.get_center()
+		card.draw_line(center - Vector2(8, 0), center + Vector2(8, 0), EDGE, 2, true)
+		card.draw_line(center - Vector2(0, 8), center + Vector2(0, 8), EDGE, 2, true)
+	else:
+		_draw_miniature(card, _lines[index], area, InkArt.INK)
+	card.draw_string(InkType.font(), Vector2(0, card.size.y - 9), _titles[index], HORIZONTAL_ALIGNMENT_CENTER,
+			card.size.x, 14, InkArt.MUTED if _lines[index].is_empty() else InkArt.INK)
+
+
+func _draw_miniature(canvas: Control, lines: Array, rect: Rect2, ink: Color) -> void:
+	var bounds := Rect2(Vector2(lines[0].a), Vector2.ZERO)
+	for line: BoardStroke in lines:
+		bounds = bounds.expand(Vector2(line.a)).expand(Vector2(line.b))
+	# Short and extended staves should remain distinguishable in the same row.
+	var spacing := minf(rect.size.x / maxf(bounds.size.x, 4), rect.size.y / maxf(bounds.size.y, 1))
+	var offset := rect.get_center() - bounds.get_center() * spacing
+	for line: BoardStroke in lines:
+		InkArt.stroke(canvas, offset + Vector2(line.a) * spacing, offset + Vector2(line.b) * spacing,
+				ink, 2.3 + line.thickness * 0.75)
+
+
+func _target_at(point: Vector2) -> int:
+	if _board.get_global_rect().has_point(point):
+		return BOARD
+	for i in cards.size():
+		if cards[i].get_global_rect().has_point(point):
+			return i
+	return NONE
+
+
+func _placement_delta(point: Vector2) -> Vector2i:
+	var delta := Vector2i.ZERO
+	if _source == BOARD:
+		delta = _board.movement_cells(point - _start)
+	else:
+		var lines := _lines[_grabbed]
+		var bounds := Rect2(Vector2(lines[0].a), Vector2.ZERO)
+		for line: BoardStroke in lines:
+			bounds = bounds.expand(Vector2(line.a)).expand(Vector2(line.b))
+		delta = _board.nearest_cell(point - _board.global_position) - Vector2i(bounds.get_center().round())
+	return _draft.clamp_delta(_grabbed, delta)
+
+
+func _pointer_event(event: InputEvent, index: int) -> bool:
+	if not event is InputEventMouse:
+		return false
+	var origin: Control = _board if index == BOARD else cards[index]
+	var point: Vector2 = origin.get_global_transform() * event.position
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		cancel_drag()
+		_grabbed = _board.drawing_at(event.position) if index == BOARD else index
+		if _grabbed < 0:
+			return false
+		_source = index
+		_start = point
+		# Starting at a grid point must still allow extending a stroke in one gesture.
+		_pencil = index == BOARD and _board.badge_at(event.position) < 0 and (
+				_board.on_grid_point(event.position) or (_board.select_mode and _grabbed == _editing))
+		return not _pencil
+	if _source != index:
+		return false
+	if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			cancel_drag()
+			_board.cancel_pencil()
+			return true
+		return false
+	var target := _target_at(point)
+	var moved := point.distance_to(_start) >= DRAG_THRESHOLD
+	if not _dragging and moved and (not _pencil or target != BOARD):
+		if index == BOARD or not _lines[index].is_empty():
+			_dragging = true
+			_board.set_moving(_grabbed)
+			_board.cancel_pencil()
+	if _dragging:
+		_pointer = point
+		_destination = target
+		if target == BOARD:
+			_delta = _placement_delta(point)
+		_overlay.queue_redraw()
+	var consume := not _pencil or _dragging
+	if event is InputEventMouseButton and not event.pressed:
+		var drop := _dragging and target != NONE
+		var click := not _dragging and not moved and not _pencil and target == index
+		var grabbed := _grabbed
+		cancel_drag()
+		if click:
+			transfer_requested.emit(grabbed, BOARD)
+		elif drop and target == BOARD:
+			placement_requested.emit(grabbed, _delta)
+		elif drop and index == BOARD:
+			storage_requested.emit(grabbed, target)
+		elif drop and index != target:
+			transfer_requested.emit(index, target)
+	return consume
+
+
+func _input(event: InputEvent) -> void:
+	if _source != NONE and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		cancel_drag()
+		_board.cancel_pencil()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _source != NONE:
+		cancel_drag()
+		_board.cancel_pencil()
+
+
+func cancel_drag() -> void:
+	if _dragging:
+		_board.set_moving(NONE)
+	_source = NONE
+	_grabbed = NONE
+	_destination = NONE
+	_dragging = false
+	if _overlay != null:
+		_overlay.queue_redraw()
+
+
+func _draw_transfer() -> void:
+	if not _dragging:
+		return
+	var lines := _lines[_grabbed]
+	var offset := _overlay.global_position
+	if _destination != NONE and (_destination == BOARD or _destination != _source):
+		var control: Control = _board if _destination == BOARD else cards[_destination]
+		var rect := Rect2(control.global_position - offset, control.size)
+		_overlay.draw_style_box(InkType.box(Color(InkArt.TEAL, 0.09), InkArt.TEAL, 3), rect)
+		if _destination == BOARD:
+			for line: BoardStroke in lines:
+				InkArt.stroke(_overlay, rect.position + _board.cell_center(line.a + _delta),
+						rect.position + _board.cell_center(line.b + _delta), WorkshopGrid.SLOT_COLORS[_grabbed], _board.stroke_width(line))
+			return
+	var ghost := Rect2(_pointer - offset - Vector2(52, 37), Vector2(104, 74))
+	_overlay.draw_style_box(InkType.box(Color(BASE, 0.94), InkArt.TEAL, 2), ghost)
+	_draw_miniature(_overlay, lines, ghost.grow(-12), InkArt.TEAL)

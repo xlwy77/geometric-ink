@@ -28,7 +28,8 @@ var _balance: int = 0
 var _purchases: int = 0
 var _revision: int = 0
 var _next_id: int = 2
-var _strokes: Array[BoardStroke] = []
+var _slots: Array[Array] = []
+var _placed: Array[bool] = []
 var _active: WorkshopDraft
 var _sandbox: bool
 var _allow_overdraft: bool = false
@@ -37,11 +38,24 @@ var _allow_overdraft: bool = false
 func _init(rules: BoardRules, starter_from: Vector2i, starter_to: Vector2i, sandbox: bool = false) -> void:
 	_rules = rules.copy()
 	_sandbox = sandbox
-	_strokes.append(BoardStroke.new(1, starter_from, starter_to))
+	for i in WorkshopDraft.SLOT_COUNT:
+		var lines: Array[BoardStroke] = []
+		_slots.append(lines)
+		_placed.append(i == 0)
+	_slots[0].append(BoardStroke.new(1, starter_from, starter_to))
 
 
 func strokes() -> Array[BoardStroke]:
-	return BoardStroke.copies(_strokes)
+	for i in WorkshopDraft.WEAPON_COUNT:
+		if not _slots[i].is_empty():
+			return slot_strokes(i)
+	return []
+
+
+func slot_strokes(index: int) -> Array[BoardStroke]:
+	if index < 0 or index >= WorkshopDraft.SLOT_COUNT:
+		return []
+	return BoardStroke.copies(_slots[index])
 
 
 func rules() -> BoardRules:
@@ -49,7 +63,7 @@ func rules() -> BoardRules:
 
 
 func recognize() -> GridPatternRecognizer.MatchResult:
-	return GridPatternRecognizer.recognize(_strokes, _rules)
+	return GridPatternRecognizer.recognize(strokes(), _rules)
 
 
 func credit(amount: int) -> void:
@@ -70,7 +84,7 @@ func set_sandbox_budget(amount: int, unlimited: bool) -> bool:
 
 
 func begin() -> WorkshopDraft:
-	_active = WorkshopDraft.new(_rules, _strokes, _revision)
+	_active = WorkshopDraft.new(_rules, [], _revision, _slots, _placed)
 	return _active
 
 
@@ -102,18 +116,26 @@ func _quote(active: WorkshopDraft, trial: WorkshopDraft) -> Quote:
 	var result: Quote = Quote.new()
 	result.balance_after = _balance
 	result.next_purchases = _purchases
-	if active == null or active != _active or active.base_revision != _revision or trial == null or trial.base_revision != _revision:
+	if active == null or active != _active or active.base_revision != _revision or trial == null \
+			or (trial != active and not trial.is_preview_of(active)):
 		result.error = "画板已失效，请重新打开。"
 		return result
-	var lines: Array[BoardStroke] = trial.strokes()
-	result.match_result = GridPatternRecognizer.recognize(lines, _rules)
+	result.match_result = GridPatternRecognizer.recognize(trial.strokes(), _rules)
+	var lines: Array[BoardStroke] = []
+	var has_weapon := false
 	var originals: Dictionary[int, BoardStroke] = {}
 	var still_present: Dictionary[int, bool] = {}
-	for line: BoardStroke in _strokes:
-		originals[line.id] = line
+	for i in WorkshopDraft.SLOT_COUNT:
+		var slot := trial.slot_strokes(i)
+		lines.append_array(slot)
+		if i < WorkshopDraft.WEAPON_COUNT and not has_weapon and not slot.is_empty():
+			var weapon := result.match_result if i == trial.editing_slot else GridPatternRecognizer.recognize(slot, _rules)
+			has_weapon = weapon.form != GridPatternRecognizer.Form.EMPTY
+		for original: BoardStroke in _slots[i]:
+			originals[original.id] = original
 	for line: BoardStroke in lines:
 		still_present[line.id] = true
-	for old: BoardStroke in _strokes:
+	for old: BoardStroke in originals.values():
 		if not still_present.has(old.id):
 			result.refunded += _rules.refund(old.paid_black_ink)
 			if old.thickness > 0:
@@ -130,8 +152,8 @@ func _quote(active: WorkshopDraft, trial: WorkshopDraft) -> Quote:
 		result.spent += added_levels * _rules.thicken_price_centi
 		result.next_purchases += added_levels
 	result.balance_after += result.refunded - result.spent
-	if result.match_result.form == GridPatternRecognizer.Form.EMPTY:
-		result.error = "至少保留一笔可用的图形。"
+	if not has_weapon:
+		result.error = "出战槽中至少保留一笔可用的图形。"
 	elif result.balance_after < 0 and not _allow_overdraft:
 		result.error = "黑墨不足，还差 %s。" % BoardRules.format_ink(-result.balance_after)
 	return result
@@ -141,13 +163,22 @@ func commit(draft: WorkshopDraft) -> Quote:
 	var plan: Quote = quote(draft)
 	if not plan.error.is_empty():
 		return plan
-	var next_lines: Array[BoardStroke] = draft.strokes()
-	for line: BoardStroke in next_lines:
-		if line.id < 0:
-			line.paid_black_ink = plan.new_costs[line.id]
-			line.id = _next_id
-			_next_id += 1
-	_strokes = next_lines
+	# Award permanent IDs in drawing order, even if the drawings have swapped slots.
+	var temporary_ids := plan.new_costs.keys()
+	temporary_ids.sort()
+	temporary_ids.reverse()
+	var committed_ids: Dictionary[int, int] = {}
+	for temporary_id: int in temporary_ids:
+		committed_ids[temporary_id] = _next_id
+		_next_id += 1
+	for i in WorkshopDraft.SLOT_COUNT:
+		var lines := draft.slot_strokes(i)
+		for line in lines:
+			if line.id < 0:
+				line.paid_black_ink = plan.new_costs[line.id]
+				line.id = committed_ids[line.id]
+		_slots[i] = lines
+		_placed[i] = draft.on_board(i)
 	_balance = plan.balance_after
 	_purchases = plan.next_purchases
 	_revision += 1

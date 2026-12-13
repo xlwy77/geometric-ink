@@ -4,6 +4,8 @@ extends Node2D
 const PROJECTILE: PackedScene = preload("res://scenes/combat/projectile.tscn")
 const TRAIL_S: float = 0.22
 const CATCH_S: float = 0.13
+const SECONDARY_OFFSET := Vector2(-3.0, -7.0)
+const SECONDARY_READY_S := 0.14
 
 class Trail extends RefCounted:
 	var center: Vector2
@@ -41,6 +43,8 @@ var _flight_marks: Array[FlightMark] = []
 var _catch_left: float
 var _hand: Transform2D
 var _last_center: Vector2
+var _secondary := false
+var _delay_first_attack := false
 
 
 func _ready() -> void:
@@ -68,8 +72,21 @@ func equip_attack(resolved: WorkshopAttack, shots: Node2D) -> void:
 	reset_attack()
 
 
+func set_secondary(value: bool) -> void:
+	_secondary = value
+	_delay_first_attack = value
+	# A second grip shifts the weapon node itself. Targeting, swept ink,
+	# muzzle, hammer impact and returning ink all use this same origin.
+	position = SECONDARY_OFFSET if value else Vector2.ZERO
+
+
+func grip_position() -> Vector2:
+	return to_global(_hand.origin)
+
+
 func reset_attack() -> void:
 	_cooldown = 0.0
+	_delay_first_attack = _secondary
 	_age = -1.0
 	_next_beat = 0
 	_trails.clear()
@@ -115,7 +132,12 @@ func _physics_process(delta: float) -> void:
 			_age = -1.0
 	if _age < 0.0 and _cooldown <= 0.0 and _flight == null and _catch_left <= 0.0:
 		var target: Node2D = _nearest(attack.acquisition_reach())
-		if target != null:
+		if target == null:
+			_delay_first_attack = _secondary
+		elif _delay_first_attack:
+			_delay_first_attack = false
+			_cooldown = minf(SECONDARY_READY_S, attack.cooldown * 0.4)
+		else:
 			var direction: Vector2 = global_position.direction_to(target.global_position)
 			if not direction.is_zero_approx():
 				_axis = direction
@@ -152,11 +174,22 @@ func _set_pose(age: float) -> void:
 		var catch: bool = _catch_left > 0.0 or catch_distance < 72.0
 		var grip: Transform2D = attack.reference_pose(age)
 		var effort: float = attack.effort_at(age)
+		var catch_weight := 0.0
 		if catch:
 			var blend: float = _catch_left / CATCH_S if _catch_left > 0.0 else 1.0 - catch_distance / 72.0
-			grip = grip.interpolate_with(attack.catch_pose(), smoothstep(0.0, 1.0, blend))
+			catch_weight = smoothstep(0.0, 1.0, blend)
+			grip = grip.interpolate_with(attack.catch_pose(), catch_weight)
 			effort = blend if _catch_left > 0.0 else -blend
-		var aim := Transform2D(_axis.angle(), Vector2.ZERO)
+		var rest_angle := 0.0
+		if _secondary:
+			# Separate even identical idle silhouettes. Fade the angle away
+			# before the first contact and restore it only during recovery.
+			var rest := 1.0
+			if age >= 0.0 and age < attack.action_duration():
+				rest = 1.0 - smoothstep(0.0, attack.beats[0].at, age)
+				rest += smoothstep(attack.beats[-1].at + attack.sweep_time, attack.action_duration(), age)
+			rest_angle = 0.72 * rest * (1.0 - catch_weight)
+		var aim := Transform2D(_axis.angle() + rest_angle, Vector2.ZERO)
 		if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and _axis.x < 0.0:
 			aim *= Transform2D.FLIP_Y
 		_hand = aim * grip

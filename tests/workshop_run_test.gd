@@ -325,8 +325,8 @@ func _capture_expressive(label: String) -> void:
 
 func _verify_recovery(game: WorkshopGame) -> void:
 	var center: Vector2 = game.player.global_position
-	_check(game.ledger.expand_grid(Vector2i(8, 7)), "grow a running slice between editing sessions")
-	_test_drop(game, center + Vector2(46, 0), 2)
+	_check(game.ledger.expand_grid(Vector2i(11, 9)), "grow a running slice between editing sessions")
+	_test_drop(game, center + Vector2(46, 0), 20)
 	_test_drop(game, center + Vector2(245, 0), 7)
 	var kills: int = game.kills
 	_test_enemy(game, center + Vector2(165, 0))
@@ -336,17 +336,18 @@ func _verify_recovery(game: WorkshopGame) -> void:
 		"recovery clears living enemies without kill rewards")
 	var battle_end: float = game.elapsed
 	await _ticks(195)
-	_check(game.phase == WorkshopGame.Phase.WORKSHOP and game.drops.get_child_count() == 0 and game.ledger.balance == 1100
-		and game.hud.ink == 1100 and game.hud.ink_target == 400,
+	_check(game.phase == WorkshopGame.Phase.WORKSHOP and game.drops.get_child_count() == 0 and game.ledger.balance == 2900
+		and game.hud.ink == 2900 and game.hud.ink_target == 400,
 		"only the nearby drop is collected during safe recovery; untouched ink is not credited")
 	_check(is_equal_approx(game.elapsed, battle_end), "safe recovery is excluded from effective combat time")
-	_check(game.editor._grid_caption.text.begins_with("8 × 7"), "live board adopts both expanded axes")
-	_drag(game.editor.grid, Vector2i(3, 2), Vector2i(5, 2))
-	_check(game.editor._title.text == "接长长棍" and not game.editor.depart_button.disabled, "expanded UI can snap beyond the original 5×5 bounds")
+	_check(game.editor._grid_caption.text.begins_with("11 × 9"), "live board adopts both expanded axes")
+	_drag(game.editor.grid, Vector2i(3, 2), Vector2i(10, 2))
+	_check(game.editor._title.text == "接长长棍" and not game.editor.depart_button.disabled, "expanded UI can snap to the new right edge outside the original nine columns")
 	_click(game.editor.depart_button)
 	await _ticks(2)
 	_check(game.combat_weapon.equipped_form == GridPatternRecognizer.Form.LONG_STICK
-		and game.ledger.strokes()[0].id == 1 and game.ledger.strokes()[0].b == Vector2i(3, 2),
+		and game.ledger.strokes()[0].id == 1 and game.ledger.strokes()[0].b == Vector2i(3, 2)
+		and game.ledger.strokes()[1].b == Vector2i(10, 2) and is_equal_approx(game.combat_weapon.attack.span, 9.0),
 		"the post-expansion commit equips the longer attack and preserves the starter")
 
 

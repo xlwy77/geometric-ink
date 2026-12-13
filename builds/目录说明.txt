@@ -1,8 +1,11 @@
 《几何墨迹》本机构建目录
 
+GeometryInk-M3-SharedBoard.exe 是当前开发版。进入「试笔沙盒」按 Tab，或在正式四波的波间打开 9×7 共享画板。把多张卡片依次拖上板，点标签选中，拖标签移动。两件武器和四件备用素材可以同时摆放。
+GeometryInk-M3-Loadout.exe 是上一版六栏试玩，画板一次只显示一件。
+
 3.4/          本次 GitHub 发布的两个附件。独立形态库为 GeometryInk-ShapeLibrary.exe，游戏试玩包为 GeometryInk-3.4-Windows-x64.zip。
 
-想玩 3.4，解压试玩包后双击其中的 EXE，可在主菜单进入正式四波或试笔沙盒。顶层的 GeometryInk-M3-Hammer.exe 与 GeometryInk-ShapeLibrary.exe 是本机日常构建输出，分享 3.4 时请选 3.4/ 中的文件。
+想玩 3.4，解压试玩包后双击其中的 EXE，可在主菜单进入正式四波或试笔沙盒。顶层的 GeometryInk-M3-Hammer.exe 是之前的锤子试玩版，GeometryInk-ShapeLibrary.exe 是形态库的日常构建输出。分享 3.4 时请选 3.4/ 中的文件。
 
 想邀请朋友设计形态，只需发送 GeometryInk-ShapeLibrary.exe（Windows x64）。图墙自带九份「内置参考」，可查看描述、复制改画或直接修改后「另存为新稿」。个人作品保存在朋友自己的电脑上。选中作品后点「导出 JSON」，每件作品回传一个文件。
 收到后，用项目根目录的「打开武器形态库.cmd」启动工程版，点「导入 JSON」检查原稿，再点「保存入库」新增一件作品。
