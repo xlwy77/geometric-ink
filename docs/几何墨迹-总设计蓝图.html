@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="blueprint-sha256" content="7dbe9e261801016b1c22d6681c9e3bda131f0d74596d6d7c98e7cd749563441d">
+<meta name="blueprint-sha256" content="809e76d321c5a63200eb09523ebeeeea53225f400421daa8ddc931e1244e721f">
 <title>《几何墨迹》总设计蓝图 v2.1</title>
 <style>
 :root{color-scheme:light;--ink:#212c2a;--sub:#4c5c58;--teal:#16554e;--link:#115a55;--line:#c8cec5;--paper:#fcfbf3;--orange:#c95637;--rule-bg:#f0f3e8}
@@ -87,8 +87,8 @@ body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
 <div class="finder" hidden><label><input id="query" type="search" aria-label="搜索蓝图全文" placeholder="搜索标题或正文"></label></div>
 <div id="result-status" role="status"></div><nav id="results" aria-label="搜索结果" hidden></nav>
 <nav id="chapter-nav" aria-label="目录"><a href="#当前进度与验证"><span>01</span>当前进度与验证</a><a href="#开发顺序"><span>02</span>开发顺序</a><a href="#m3-首项武器形态库"><span>03</span>M3 首项｜武器形态库</a><a href="#游戏基调与武器构思"><span>04</span>游戏基调与武器构思</a><a href="#模块-1十五波长局m4-目标"><span>05</span>模块 1｜十五波长局（M4 目标）</a><a href="#模块-2自由画板战斗手感与四阶成长"><span>06</span>模块 2｜自由画板、战斗手感与四阶成长</a><a href="#模块-3局外发现与重玩"><span>07</span>模块 3｜局外发现与重玩</a><a href="#模块-4json-配置契约与实例模型"><span>08</span>模块 4｜JSON 配置契约与实例模型</a><a href="#模块-5目标目录状态流与独立试笔沙盒"><span>09</span>模块 5｜目标目录、状态流与独立试笔沙盒</a><a href="#模块-6分阶段验收"><span>10</span>模块 6｜分阶段验收</a><a href="#待定事项与交接"><span>11</span>待定事项与交接</a></nav></details></aside>
-<main class="main" id="opening"><div class="intro"><p>当前源码版本为 <strong>M3 3.6 武器与素材自由融合，新增拼法预览和简笔设计</strong>，对应 <a href="https://github.com/xlwy77/geometric-ink/tree/3.6">Git 标签 3.6</a>。双武器、四个备用素材栏和共享画板见 <a href="https://github.com/xlwy77/geometric-ink/tree/3.5">3.5</a>。<a href="https://github.com/xlwy77/geometric-ink/releases/tag/3.4">3.4 发布页</a> 保留 Windows x64 独立形态库和当时的游戏试玩包。锤子与攻击范围调整见 <code>3.3</code>，代码重构与四阶分类见 <code>3.2</code>，形态库首版见 <code>3.1</code>，前一设计定稿见 <code>3.0</code>。</p>
-<p><strong>更新于 2026 年 12 月 13 日。3.6 已支持两件图形自由融合。</strong> 正式四波和试笔沙盒共用 9×7 画板。摆在一起仍是两件，玩家可选拼法、预览攻击，再决定是否合并成一件。M3 第四步的栏位、摆放与自由拼接已先行实现，第二步的形态收录与第三步的武器接入继续进行。高级配方尚未接入。</p>
+<main class="main" id="opening"><div class="intro"><p>当前源码版本为 <strong>M3 3.6.1 武器形态库收录12件简笔定稿，更新交互图册</strong>，对应 <a href="https://github.com/xlwy77/geometric-ink/tree/3.6.1">Git 标签 3.6.1</a>。武器与素材自由融合、拼法预览和首轮简笔提案见 <a href="https://github.com/xlwy77/geometric-ink/tree/3.6">3.6</a>。双武器、四个备用素材栏和共享画板见 <a href="https://github.com/xlwy77/geometric-ink/tree/3.5">3.5</a>。<a href="https://github.com/xlwy77/geometric-ink/releases/tag/3.4">3.4 发布页</a> 保留 Windows x64 独立形态库和当时的游戏试玩包。锤子与攻击范围调整见 <code>3.3</code>，代码重构与四阶分类见 <code>3.2</code>，形态库首版见 <code>3.1</code>，前一设计定稿见 <code>3.0</code>。</p>
+<p><strong>更新于 2026 年 12 月 14 日。3.6 后已将 12 件简笔定稿写入工程形态库。</strong> 正式四波和试笔沙盒共用 9×7 画板。摆在一起仍是两件，玩家可选拼法、预览攻击，再决定是否合并成一件。M3 第四步的栏位、摆放与自由拼接已先行实现，第二步的形态收录与第三步的武器接入继续进行。高级配方尚未接入。</p>
 <p><strong>3.6 验收与构建。</strong> Godot 4.7.2 通过 17 套、761 项断言和启动隔离检查。Windows EXE 在工程外独立启动，使用内嵌资源复跑 6 套、213 项检查。已查看 1280×720 和 1920×1080 的融合界面。本地 M3 可执行文件按对应版本命名，<a href="../builds/目录说明.txt" title="仓库文件 · ../builds/目录说明.txt">构建目录说明</a>区分正式版本、六栏预览版及独立工具。</p>
 </div><section class="chapter" aria-labelledby="当前进度与验证"><h2 id="当前进度与验证">当前进度与验证</h2>
 <div class="table-scroll"><table>
@@ -127,8 +127,8 @@ body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
 </tr>
 <tr>
 <td>M3 开发用形态库</td>
-<td>14 种新形态已有简笔提案</td>
-<td><a href="../scenes/weapon_shape_library.tscn" title="仓库文件 · ../scenes/weapon_shape_library.tscn">独立 Godot 工具</a>支持直线、圆、三点弧、分离部件、多行描述、复制和右键确认删除。图墙按名称、标签或描述查找，可按设计四阶筛选。工程库现有 23 份原稿、22 种轮廓，一阶 6 份、二阶 11 份、三阶 6 份。另有 14 份可选择导入的简稿。已验证百件录入、跨进程保存与编辑冲突处理。</td>
+<td>12 件简笔定稿已入库</td>
+<td><a href="../scenes/weapon_shape_library.tscn" title="仓库文件 · ../scenes/weapon_shape_library.tscn">独立 Godot 工具</a>支持直线、圆、三点弧、分离部件、多行描述、复制和右键确认删除。图墙按名称、标签或描述查找，可按设计四阶筛选。工程库现有 21 份原稿、20 种轮廓，一阶 6 份、二阶 10 份、三阶 5 份。搜索「简笔定稿」可查看本批作品。已验证百件录入、跨进程保存与编辑冲突处理。</td>
 </tr>
 <tr>
 <td>M3 独立形态库</td>
@@ -158,9 +158,10 @@ body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
 <p>发送<a href="https://github.com/xlwy77/geometric-ink/releases/download/3.4/GeometryInk-ShapeLibrary.exe">独立形态库 EXE</a> 即可。独立版图墙默认显示全部作品，可切换「个人作品」和「内置参考」。带「参考」标记的九张卡片保留工程原稿的名称、笔画、分册、标签和描述。长棍与接长长棍算同一轮廓，因此全新用户首次看到九份原稿、八种形态。</p>
 <p><strong>保护原稿。</strong> 朋友可点「复制改画」，也可直接改动参考稿后点「另存为新稿」。这两种操作保存时均创建独立个人作品，原参考卡无法覆盖或删除。个人分册存放在 <code>user://weapon_shapes</code>，可从「打开原稿文件夹」备份。构建时按 <code>REFERENCE_IDS</code> 读取指定的九件作品，生成包内的 <code>res://reference_shapes.json</code>。参考稿只供界面读取，更新 EXE 不会向个人分册写入副本。日后新增的其他工程原稿不会自动分发。构建与收稿步骤见 <a href="../README.md" title="仓库文件 · ../README.md">README</a>。</p>
 <p>「导出 JSON」只分享当前画板上的一件作品。文件包含名称、分册、标签、描述与已完成的笔画，包含尚未入库的修改，省去正式规则关联。工程版「导入 JSON」先校验内容，遇到尚未保存的草图会询问如何处理。导入结果可预览和修改，首次「保存入库」才生成新 ID 并写入 <code>design/weapon_shapes/</code> 的对应分册。原有同名、同形或同 ID 的作品均保留。</p>
-<p><strong>首批回传稿（12 月 13 日）。</strong> 首次导入<a href="design/他人创意json/" title="仓库文件 · design/他人创意json/">朋友导出的 15 个 JSON</a> 时新增 14 种轮廓，工程图墙共 24 份原稿，17 项正式关联检查通过。回传的 <code>几何墨迹-宝剑.json</code> 与 <code>几何墨迹-雷电.json</code> 内部都是「雷电」，仅导出 ID 与时间不同。此次核对时工程库已只留一件雷电，14 件新稿已按设计分入前三阶。独立版仍内置原来的九份参考稿。如需独立的宝剑形态，仍需向原作者核对。</p>
-<p><strong>简笔画法提案（12 月 13 日）。</strong> <a href="design/十四种简笔画法.md" title="仓库文件 · design/十四种简笔画法.md">逐件设计与判定边界</a> · <a href="design/十四种简笔画法.html" title="仓库文件 · design/十四种简笔画法.html">离线图册</a> · <a href="design/M3-简笔提案-14.zip" title="仓库文件 · design/M3-简笔提案-14.zip">可选简稿包</a>。先看结构，再容许角度、长短和比例有变化。建议杨桃接受五笔隔点连星和原稿十笔外轮廓，和规划中的五角星共用形态。鱼靠一次交叉区分四边身和三角尾，眼睛看凸四边是否包住圆瞳。图册里这三件及启明星可以拖点试判。判定只在图册里演示，未改变游戏、工程分册或几何同形键。</p>
-<p><strong>简稿验证。</strong> Godot 4.7.2 检查 42 例的 9×7 路径边界、笔数和直线重叠，并核对纯直线例子的现行计价和识别。14 份提案已用项目导出接口生成，在工程库临时副本中试导入、保存和重开。待真人试画，再决定三角接柄优先级、开放雷电是否抢占鞭、圆规和多部件识别的先后顺序。</p>
+<p><strong>首批回传稿（12 月 13 日）。</strong> 首次导入<a href="design/他人创意json/" title="仓库文件 · design/他人创意json/">朋友导出的 15 个 JSON</a> 时新增 14 种轮廓，工程图墙共 24 份原稿，17 项正式关联检查通过。回传的 <code>几何墨迹-宝剑.json</code> 与 <code>几何墨迹-雷电.json</code> 内部都是「雷电」，仅导出 ID 与时间不同。当时整理后只留一件雷电，14 件新稿按设计分入前三阶。独立版仍内置原来的九份参考稿。如需独立的宝剑形态，仍需向原作者核对。</p>
+<p><strong>简笔定稿（12 月 14 日）。</strong> 按<a href="history/M3阶段测试文档/14种简笔画改动后建议.md" title="仓库文件 · history/M3阶段测试文档/14种简笔画改动后建议.md">第三阶段反馈</a>从 14 件中撤下矛和火，保留<a href="design/M3-简笔修订前原稿-14.zip" title="仓库文件 · design/M3-简笔修订前原稿-14.zip">修订前原稿</a>。其余 12 件沿用 ID 和阶别，更新笔画、标签和描述。<a href="design/十四种简笔画法.md" title="仓库文件 · design/十四种简笔画法.md">逐件设计与判定边界</a> · <a href="design/十四种简笔画法.html" title="仓库文件 · design/十四种简笔画法.html">离线图册</a> · <a href="design/M3-简笔定稿-12.zip" title="仓库文件 · design/M3-简笔定稿-12.zip">分享用 JSON</a>。旧的 14 件提案包仅供追溯。</p>
+<p>杨桃沿用五笔穿线和十笔勾边，五角同时各发一弹，每弹可穿透一次。设计上保存后按等面积正星展示，出战和融合时沿用，编辑时显示原图。鱼头和鱼尾各自同列，嘴尖严格在头部上下界之间，攻击待定。眼睛左右对称，圆瞳居轴。弓箭的箭杆必须垂直穿过弦中点。雷电恢复原六笔闭环，可搜「闪电」。启明星无新意见，沿用上版。以上均为形态库设计，游戏和独立版内置参考未改。</p>
+<p><strong>定稿验证。</strong> Godot 4.7.2 完成 12 件单稿的导出、导入、保存和重开，核对工程库、图册和分享包，原有九件参考稿未变。图册脚本检查了 36 组图例的逐笔绘制、五种可拖动形态的正反例及对齐限制。杨桃可对照等面积正星。工程通过 17 套、761 项断言和启动隔离检查。真人试画与实战判定仍待验证。</p>
 <p><strong>3.4 发布验收（12 月 12 日）。</strong> 本机从仅含独立形态库 EXE 的工程外目录图形启动，六次包内验证通过 929 项检查。已逐件核对九份参考稿，验证来源筛选、防误删、改画另存、复制、刷新重开及跨用户 JSON 回传。已有个人稿即使与参考原稿同名或共用原始 ID，仍可分别打开，原有分册内容保持不变。工程回归通过 11 套、542 项断言及启动隔离检查，工程原稿四册校验值均未变。3.4 游戏 ZIP 已在工程外解压启动，主菜单、正式四波和试笔沙盒均可进入，游戏包未包含形态库和参考原稿。自动测试用 Godot 文件选择框确认路径或直接传入所选路径，Windows 原生窗口点选保存和朋友电脑上的实际运行仍待复核。</p>
 <h3 id="从第一件画到第一百件">从第一件画到第一百件</h3>
 <ol>
@@ -444,7 +445,7 @@ body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
 </tr>
 </tbody>
 </table>
-</div><p><strong>下一次接手从这里开始。</strong> 运行 <code>builds/GeometryInk-M3.6-Fusion.exe</code>，进入试笔沙盒按 Tab。用两根长棍比较接长、折角和 T 形，再试长棍接矩形的不同位置。关注推荐顺序、手动对齐与撤销手感。接下来可用离线图册试玩杨桃、鱼和矛的简笔画法，再由设计者选择下一件实战候选。当前无收录阻塞。继续整理分册、验证双持与锤子尺寸。六种已规划的直线武器、正式规则编辑器、实战图纸、扩容和双框墨屋仍待开发。</p>
+</div><p><strong>下一次接手从这里开始。</strong> 运行 <code>builds/GeometryInk-M3.6-Fusion.exe</code>，进入试笔沙盒按 Tab。用两根长棍比较接长、折角和 T 形，再试长棍接矩形的不同位置。关注推荐顺序、手动对齐与撤销手感。用离线图册试画杨桃、鱼、眼睛和弓箭，再由设计者选择下一件实战候选。鱼的攻击方式待定，不阻塞形态收录。继续整理分册、验证双持与锤子尺寸。六种已规划的直线武器、正式规则编辑器、实战图纸、扩容和双框墨屋仍待开发。</p>
 <p><strong>自由融合验收（12 月 13 日）。</strong> <a href="../scripts/progression/workshop/workshop_join.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_join.gd">几何与推荐</a>、<a href="../scripts/ui/workshop_fusion.gd" title="仓库文件 · ../scripts/ui/workshop_fusion.gd">融合预览</a>和<a href="../scripts/progression/workshop/workshop_draft.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_draft.gd">草稿提交</a>复用现有账本。首轮<a href="../tests/workshop_fusion_ui_test.gd" title="仓库文件 · ../tests/workshop_fusion_ui_test.gd">鼠标回归</a>通过 29 项，覆盖武器与素材的三种配对、原位冲突、手动拖动和推荐、取消、撤销、应用和跨波重开。<a href="../tests/workshop_fusion_test.gd" title="仓库文件 · ../tests/workshop_fusion_test.gd">模型回归</a>通过 35 项，覆盖历史笔画和旋转后恢复。已在 1280×720 实机检查融合前后界面。</p>
 <p><strong>共享画板验收（12 月 13 日）。</strong> <a href="../scripts/ui/workshop_grid.gd" title="仓库文件 · ../scripts/ui/workshop_grid.gd">共享画板</a>、<a href="../scripts/ui/workshop_slots.gd" title="仓库文件 · ../scripts/ui/workshop_slots.gd">栏位与拖放</a>、<a href="../scripts/progression/workshop/workshop_draft.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_draft.gd">六栏草稿</a>、<a href="../scripts/progression/workshop/workshop_ledger.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_ledger.gd">统一账本</a>及<a href="../scripts/weapons/weapon_rack.gd" title="仓库文件 · ../scripts/weapons/weapon_rack.gd">武器架</a>已用于正式四波和沙盒。Godot 4.7.2 全部 14 套、671 项断言及启动隔离检查通过。新 EXE 已在工程外独立启动，读取包内资源复跑<a href="../tests/workshop_drag_test.gd" title="仓库文件 · ../tests/workshop_drag_test.gd">鼠标拖放</a>、<a href="../tests/dual_loadout_test.gd" title="仓库文件 · ../tests/dual_loadout_test.gd">双武器</a>和<a href="../tests/workshop_loadout_test.gd" title="仓库文件 · ../tests/workshop_loadout_test.gd">六栏结算</a>共 123 项。覆盖六件重叠点选、单件移动与收起、边界吸附、换栏、撤销、取消、跨波恢复、平移零费用与双持分别命中。已查看 1920×1080 与 1280×720 的实机画面。全高清下中央画板区域约 870×642 像素，格距约 91 像素。<a href="specs/m3-workshop-loadout.png" title="仓库文件 · specs/m3-workshop-loadout.png">上一版六栏截图</a>保留供对照。当前无开发阻塞。</p>
 <p><strong>武器尺寸验收（12 月 11 日）。</strong> Godot 4.7.2 完整通过 11 套、511 项自动检查及启动隔离检查。沙盒从初始两格棍补四笔成锤，原棍与新柄同为 60 像素，新增的一格头厚使握点到锤头远边达到 90 像素。木桩中心稍远于棍尖、近侧能碰到笔迹时仍可命中。另已核对锤击圈的内外边界、旋转与换序、加长手柄、放大锤头、回旋镖飞行中的真实笔迹，以及全局格距翻倍时的表现。实际渲染的画板在两栏使用同一标尺。正式四波回归跑满 72 秒。</p>
