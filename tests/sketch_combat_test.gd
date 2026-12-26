@@ -94,6 +94,7 @@ func _run() -> void:
 			Form.MORNING_STAR: _check(dealt > game.combat_weapon.attack.damage, name + " repeated damage")
 			Form.BOW: _check(dealt >= 2 * game.combat_weapon.attack.damage, name + " rapid fire")
 			Form.CANE: _check(dealt >= 2 * game.combat_weapon.attack.damage, name + " second pulse")
+	await _branch(game)
 	await _combat_changes(game)
 	await _vertical_fish()
 	await _formal()
@@ -121,6 +122,19 @@ func _ticks(count: int) -> void:
 func _dummy(game: WeaponSandbox, x: float, y := 0.0) -> SandboxDummy:
 	game._spawn_dummy(WeaponSandbox.TargetKind.DUMMY, game.START + Vector2(x, y), game.START)
 	return game.targets.get_child(-1) as SandboxDummy
+
+
+func _branch(game: WeaponSandbox) -> void:
+	var attack := _equip_example(game, Form.BRANCH)
+	var targets: Array[SandboxDummy] = []
+	var origin := attack.beats[0].origin
+	for i in 3:
+		var axis := Vector2.from_angle(TAU * i / 3.0)
+		var position := origin + axis * (64.0 if i == 0 else 135.0)
+		targets.append(_dummy(game, position.x, position.y))
+	await _ticks(27)
+	_check(attack.rays.size() == 3 and targets.all(func(d: SandboxDummy): return d.health.current == 1000 - attack.damage),
+		"Y strikes three separate bearings in a single volley")
 
 
 func _combat_changes(game: WeaponSandbox) -> void:
@@ -194,7 +208,7 @@ func _combat_changes(game: WeaponSandbox) -> void:
 		var lines := rule.example(game.config.board.grid_size)
 		var attack := WorkshopAttack.resolve(game.config, GridPatternRecognizer.recognize(lines, game.config.board), lines)
 		var compact := attack.mode in [WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE,
-			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB]
+			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB, WorkshopSliceConfig.Mode.POLYGON]
 		var fit := true
 		for i in 41:
 			var pose := attack.reference_pose(attack.action_duration() * i / 40.0)

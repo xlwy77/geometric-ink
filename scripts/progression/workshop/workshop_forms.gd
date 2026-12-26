@@ -2,8 +2,8 @@ class_name WorkshopForms
 extends RefCounted
 
 # Append new entries to keep the existing form numbers stable.
-enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR }
-enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR }
+enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, SQUARE, RECTANGLE, HEXAGON, OCTAGON }
+enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, HEXAGON, OCTAGON }
 
 ## Metadata connecting a recognized shape to its combat profile in workshop/slice.json.
 ## A profile without a named topology is a fallback. The extended stick inherits the stick's combat values.
@@ -28,6 +28,11 @@ const PROFILES: Dictionary[String, Dictionary] = {
 	"BOMB": {"shape_id": &"shape.bomb", "topology": Shape.BOMB, "mode": "lob", "action": "throw"},
 	"BOW": {"shape_id": &"shape.bow", "topology": Shape.BOW, "mode": "projectiles", "action": "tip_cast"},
 	"ANCHOR": {"shape_id": &"shape.anchor", "topology": Shape.ANCHOR, "mode": "boomerang", "action": "throw"},
+	"BRANCH": {"shape_id": &"shape.branch", "topology": Shape.BRANCH, "mode": "projectiles", "action": "tip_cast"},
+	"SQUARE": {"shape_id": &"shape.square", "topology": Shape.SQUARE, "mode": "polygon", "action": "tip_cast"},
+	"RECTANGLE": {"shape_id": &"shape.rectangle", "topology": Shape.RECTANGLE, "mode": "polygon", "action": "tip_cast"},
+	"HEXAGON": {"shape_id": &"shape.hexagon", "topology": Shape.HEXAGON, "mode": "polygon", "action": "tip_cast"},
+	"OCTAGON": {"shape_id": &"shape.octagon", "topology": Shape.OCTAGON, "mode": "polygon", "action": "tip_cast"},
 }
 
 const LEGACY_SHAPE_IDS: Dictionary[StringName, StringName] = {

@@ -2,6 +2,8 @@ class_name WorkshopAttack
 extends RefCounted
 ## Resolved, equip-time snapshot. All geometry uses a +X reference aim axis.
 
+signal effective_use(source: WorkshopAttack)
+
 const GRIP_RADIUS: float = 32.0
 const MAX_HELD_SPAN := 36.0
 const CHOP_LIFT := 0.67
@@ -16,6 +18,7 @@ class Beat extends RefCounted:
 	var origin: Vector2
 
 var form: GridPatternRecognizer.Form
+var blueprint_id: StringName
 var title: String
 var summary: String
 var color: Color
@@ -61,6 +64,10 @@ var _flight_pivot: Vector2
 var _turn_spin: float
 
 
+func report_use() -> void:
+	effective_use.emit(self)
+
+
 static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecognizer.MatchResult,
 		strokes: Array[BoardStroke], comparison_fold: bool = false) -> WorkshopAttack:
 	if identified == null:
@@ -73,6 +80,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 		if identified.form == GridPatternRecognizer.Form.LONG_STICK else label
 	var result: WorkshopAttack = WorkshopAttack.new()
 	result.form = identified.form
+	result.blueprint_id = identified.blueprint_id
 	result.title = label.title
 	result.summary = label.summary
 	result.color = label.color
@@ -89,7 +97,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	# Keep authored world geometry intact. Only a held cast or throw is compact.
 	if result.mode in [WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE,
 			WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB,
-			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE]:
+			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.POLYGON]:
 		result._fit_held_ink(config.board.world_px_per_grid)
 	var effect_scale := config.board.world_px_per_grid / BoardRules.DEFAULT_WORLD_PX_PER_GRID
 	if result.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
@@ -104,6 +112,9 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 			result._measure_sweep()
 		else:
 			result.reach = profile.reach * result.span / profile.base_span * effect_scale
+	if result.mode == WorkshopSliceConfig.Mode.POLYGON:
+		result.guard_time = profile.guard_time
+		result.effect_radius = result.reach
 	match result.form:
 		GridPatternRecognizer.Form.FORK:
 			result.thrust_distance = profile.extension_grids * config.board.world_px_per_grid
@@ -155,7 +166,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 			result._add_beat(profile.windup + profile.delay_s, offset, half)
 		WorkshopSliceConfig.Mode.PROJECTILES:
 			var muzzle := result._contact_pose().origin
-			if result.form == GridPatternRecognizer.Form.STAR:
+			if result.form in [GridPatternRecognizer.Form.STAR, GridPatternRecognizer.Form.BRANCH]:
 				result._add_beat(profile.windup, 0.0, 0.0, muzzle)
 				for i in profile.shot_count:
 					result.rays.append(Vector2.from_angle(deg_to_rad(profile.spread_deg) * i / profile.shot_count))
@@ -354,6 +365,10 @@ func acquisition_reach() -> float:
 
 func range_label() -> String:
 	match mode:
+		WorkshopSliceConfig.Mode.POLYGON:
+			if form == GridPatternRecognizer.Form.RECTANGLE:
+				return "挡面宽 %.0f px · %.2f 秒" % [effect_radius * 2.0, guard_time]
+			return "外接半径 %.0f px · %.2f 秒" % [effect_radius, guard_time]
 		WorkshopSliceConfig.Mode.PULSE:
 			return "光波 %.0f px" % reach
 		WorkshopSliceConfig.Mode.CANE:

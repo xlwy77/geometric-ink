@@ -1,6 +1,8 @@
 class_name WorkshopAttackPreview
 extends Control
 
+const PolygonField = preload("res://scripts/combat/polygon_field.gd")
+
 var attack: WorkshopAttack
 var _previous: WorkshopAttack
 var _grid_pixels: float
@@ -59,6 +61,16 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 		var from := origin + beat.origin * factor
 		var radius := beat.radius * factor
 		match resolved.mode:
+			WorkshopSliceConfig.Mode.POLYGON:
+				var boundary := PackedVector2Array()
+				for point in PolygonField.outline(resolved.form, resolved.effect_radius):
+					boundary.append(origin + point * factor)
+				if boundary.size() > 2:
+					if resolved.form == GridPatternRecognizer.Form.OCTAGON:
+						draw_colored_polygon(boundary, Color(color, 0.15))
+					boundary.append(boundary[0])
+				draw_polyline(boundary, color, maxf(1.5, PolygonField.EDGE_RADIUS * 2.0 * factor), true)
+				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
 			WorkshopSliceConfig.Mode.THRUST, WorkshopSliceConfig.Mode.SWEEP:
 				for k in 17:
 					var progress := k / 16.0
@@ -132,6 +144,9 @@ func _bounds(resolved: WorkshopAttack) -> Rect2:
 			for point in resolved.endpoints:
 				bounds = bounds.expand(raised * point)
 		match resolved.mode:
+			WorkshopSliceConfig.Mode.POLYGON:
+				for point in PolygonField.outline(resolved.form, resolved.effect_radius):
+					bounds = bounds.expand(point)
 			WorkshopSliceConfig.Mode.BOOMERANG:
 				for i in 33:
 					var center := resolved.flight_point(i / 32.0)

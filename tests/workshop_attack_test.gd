@@ -84,7 +84,7 @@ func _run() -> void:
 	_check(_tip_is_at_origin(wide) and _tip_is_at_origin(tip),
 		"the projectile origins lie on the drawn triangle tips at the precise release pose")
 	var hammer: WorkshopAttack = _attack(config,
-		_lines([Vector2i(1, 1), Vector2i(3, 1), Vector2i(3, 3), Vector2i(1, 3), Vector2i(1, 1)]))
+		_lines([Vector2i(1, 1), Vector2i(3, 1), Vector2i(3, 3), Vector2i(0, 3), Vector2i(1, 1)]))
 	_check(is_equal_approx(hammer.beats[0].half_angle, PI) and hammer.beats[0].origin.x > 0.0 and _tip_is_at_origin(hammer),
 		"the hammer lands at the displayed forward origin and uses a round area")
 	for attack: WorkshopAttack in [short, long, returning, tip, wide, hammer]:

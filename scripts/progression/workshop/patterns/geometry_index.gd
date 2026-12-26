@@ -8,6 +8,7 @@ const Fish = preload("fish.gd")
 const Outlines = preload("outlines.gd")
 const Handles = preload("handles.gd")
 const Parts = preload("parts.gd")
+const Polygons = preload("polygons.gd")
 const Eye = preload("eye.gd")
 
 var ids: Array[StringName] = []
@@ -44,6 +45,12 @@ func _init() -> void:
 	network(5, 0, 0, &"geometry.cane", Handles.cane)
 	network(4, 1, 0, &"geometry.blade", Handles.blade)
 	network(6, 1, 0, &"geometry.umbrella", Handles.umbrella)
+
+	network(4, 0, 0, &"geometry.branch", Polygons.branch)
+	network(4, 1, 0, &"geometry.square", Polygons.quadrilateral.bind(true))
+	network(4, 1, 0, &"geometry.rectangle", Polygons.quadrilateral.bind(false))
+	network(6, 1, 0, &"geometry.hexagon", Polygons.convex.bind(6))
+	network(8, 1, 0, &"geometry.octagon", Polygons.convex.bind(8))
 
 	# Parts key = merged straight lines, circles, three-point arcs.
 	parts(4, 0, 0, &"geometry.fork", Parts.fork)

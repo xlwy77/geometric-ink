@@ -1,6 +1,7 @@
 class_name WorkshopWeapon
 extends Node2D
 
+const PolygonField = preload("res://scripts/combat/polygon_field.gd")
 const Field = preload("res://scripts/combat/sketch_field.gd")
 const PROJECTILE: PackedScene = preload("res://scenes/combat/projectile.tscn")
 const TRAIL_S: float = 0.22
@@ -47,6 +48,7 @@ var _age: float = -1.0
 var _next_beat: int
 var _axis: Vector2 = Vector2.RIGHT
 var _hammer_left := false
+var _defensive := false
 var _trails: Array[Trail] = []
 var _flight: Flight
 var _flight_marks: Array[FlightMark] = []
@@ -78,6 +80,7 @@ func equip_attack(resolved: WorkshopAttack, shots: Node2D) -> void:
 	attack = resolved
 	_shots = shots
 	equipped_form = attack.form if attack != null else GridPatternRecognizer.Form.EMPTY
+	_hitbox.on_effect = attack.report_use if attack != null else Callable()
 	if attack != null:
 		_hitbox.damage = attack.damage
 		_hitbox.knockback = attack.knockback
@@ -98,6 +101,7 @@ func grip_position() -> Vector2:
 
 
 func reset_attack() -> void:
+	_defensive = false
 	_close_guard()
 	_windup_target = null
 	_cooldown = 0.0
@@ -167,8 +171,9 @@ func _physics_process(delta: float) -> void:
 		if _age >= attack.action_duration():
 			_age = -1.0
 	if _age < 0.0 and _cooldown <= 0.0 and _flight == null and _catch_left <= 0.0:
-		var target: Node2D = _nearest(attack.acquisition_reach())
-		if target == null:
+		var guarding := attack.mode == WorkshopSliceConfig.Mode.POLYGON and attack.form != GridPatternRecognizer.Form.OCTAGON
+		var target: Node2D = _nearest(520.0 if guarding else attack.acquisition_reach())
+		if target == null and not guarding:
 			_delay_first_attack = _secondary
 		elif _delay_first_attack:
 			_delay_first_attack = false
@@ -176,8 +181,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			if attack.form in [GridPatternRecognizer.Form.CANE, GridPatternRecognizer.Form.STAR]:
 				_windup_target = target
-			_target_distance = global_position.distance_to(target.global_position)
-			var direction: Vector2 = global_position.direction_to(target.global_position)
+			var toward := target.global_position - global_position if target != null else Vector2.ZERO
+			_target_distance = toward.length()
+			var direction := toward.normalized()
 			if not direction.is_zero_approx():
 				_axis = direction
 			_hammer_left = _axis.x < 0.0
@@ -305,6 +311,12 @@ func _nearest(reach: float, preferred_offset := Vector2.ZERO) -> Node2D:
 func _strike(beat: WorkshopAttack.Beat) -> void:
 	_windup_target = null
 	var center: Vector2 = global_position + beat.origin.rotated(_axis.angle())
+	if attack.mode == WorkshopSliceConfig.Mode.POLYGON:
+		var field := PolygonField.new()
+		field.setup(attack, center, _axis, _defensive, self)
+		_shots.add_child(field)
+		_defensive = not _defensive
+		return
 	if attack.mode == WorkshopSliceConfig.Mode.PROJECTILES:
 		_fire(center)
 		return
@@ -352,6 +364,7 @@ func _strike(beat: WorkshopAttack.Beat) -> void:
 func _open_guard() -> void:
 	_close_guard()
 	_guard = Area2D.new()
+	_guard.set_meta(&"on_block", attack.report_use)
 	_guard.collision_layer = InkRules.SHIELD
 	_guard.collision_mask = 0
 	_guard.monitoring = false
@@ -498,6 +511,7 @@ func _fire(center: Vector2) -> void:
 		shot.confirmed_hit_spark = true
 		shot.setup(direction, attack.speed, attack.reach, damage, attack.knockback, attack.penetration, false, attack.color)
 		_shots.add_child(shot)
+		shot.hitbox.on_effect = attack.report_use
 		if shot.motif == InkProjectile.Motif.FISH:
 			shot.prey = shot.nearest_prey(first_prey)
 			if shot.prey == null:

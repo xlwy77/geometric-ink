@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.10
+# 几何墨迹 · M3 3.11
 
-**M3 3.10 新增开发用规则编辑器与全表正反例校验**
+**M3 3.11 新增分叉、环盾、挡板、战鼓与八边阵**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.10.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.11.exe`，可按文末命令导出。
+
+3.11 增加 Y 型分叉、正方环盾、长方挡板、六边战鼓和八边阵。打开「试笔沙盒」按 Tab，从「画法参考」选择并载入。正式四波在波间按格点手绘。详见[走位和数值](docs/design/玩家武器攻击方式.md)。
 
 开发者可在 Godot 中打开 [规则编辑器](scenes/pattern_editor.tscn)，按 F6 运行。选择规则或新建，复制形态库原稿后编辑正例和反例，选择已注册的几何判定和战斗档，再查看匹配、优先级和错误。确认发布会同时更新[正式范本](data/weapons/patterns/slice.json)和[测试反例](tests/fixtures/workshop/pattern_negatives.json)，保留创作原稿。此工具不打入游戏。
 
@@ -75,8 +77,8 @@ Windows 双击仓库根目录的[打开武器形态库.cmd](打开武器形态�
 
 | 分册 | 文件 | 当前范例 |
 | --- | --- | --- |
-| 一阶 · 开放线段 | `tier_1_open_lines.json` | 长棍、接长长棍、折角、多节鞭、干草叉、手杖 |
-| 二阶 · 闭合几何 | `tier_2_closed_geometry.json` | 尖束三角、广角三角、广角三角 · 单尾、不规则重锤、锤子、杨桃、启明星、伞、大刀、雷电 |
+| 一阶 · 开放线段 | `tier_1_open_lines.json` | Y 型分叉、 长棍、接长长棍、折角、多节鞭、干草叉、手杖 |
+| 二阶 · 闭合几何 | `tier_2_closed_geometry.json` | 尖束三角、广角三角、广角三角 · 单尾、不规则重锤、锤子、杨桃、启明星、伞、大刀、雷电、正方环盾、长方挡板、六边战鼓、八边阵 |
 | 三阶 · 组合或含弧形态 | `tier_3_composite_curves.json` | 鱼、眼睛、炸弹、弓箭、船锚 |
 | 四阶 · 特殊彩蛋 | `tier_4_secrets.json` | 留给带有特定寓意或触发设计的图样 |
 
@@ -382,5 +384,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.10.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.11.exe
 ```

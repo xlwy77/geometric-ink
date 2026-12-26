@@ -1,18 +1,18 @@
 [
   {
-    "schema_version": 2, "id": "pattern.line", "shape_id": "shape.line", "priority": 100,
+    "schema_version": 2, "id": "pattern.line", "shape_id": "shape.line", "blueprint_id": "blueprint.line", "priority": 100,
     "geometry_rule_id": "geometry.line_standard",
     "template": { "grid_size": 5, "points": [[1,2],[3,2]],
       "edges": [{ "kind": "segment", "from": 0, "to": 1 }] }
   },
   {
-    "schema_version": 2, "id": "pattern.line_extended", "shape_id": "shape.line", "variant_id": "variant.line_extended", "priority": 100,
+    "schema_version": 2, "id": "pattern.line_extended", "shape_id": "shape.line", "blueprint_id": "blueprint.line", "variant_id": "variant.line_extended", "priority": 100,
     "geometry_rule_id": "geometry.line_extended",
     "template": { "grid_size": 5, "points": [[0,2],[4,2]],
       "edges": [{ "kind": "segment", "from": 0, "to": 1 }] }
   },
   {
-    "schema_version": 2, "id": "pattern.bend", "shape_id": "shape.bend", "priority": 100,
+    "schema_version": 2, "id": "pattern.bend", "shape_id": "shape.bend", "blueprint_id": "blueprint.bend", "priority": 100,
     "geometry_rule_id": "geometry.bend",
     "template": { "grid_size": 5, "points": [[1,2],[3,2],[2,0]],
       "edges": [{ "kind": "segment", "from": 0, "to": 1 }, { "kind": "segment", "from": 1, "to": 2 }] }
@@ -38,63 +38,68 @@
         { "kind": "segment", "from": 4, "to": 5 }] }
   },
   {
-    "schema_version": 2, "id": "pattern.star", "shape_id": "shape.star", "priority": 100,
+    "schema_version": 2, "id": "pattern.star", "shape_id": "shape.star", "blueprint_id": "blueprint.star", "priority": 100,
     "geometry_rule_id": "geometry.star", "template": { "grid_size": 7, "points": [[1, 0], [2, 2], [0, 1], [2, 1], [0, 2]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 3, "to": 4}, {"kind": "segment", "from": 4, "to": 0}] }
   },
   {
-    "schema_version": 2, "id": "pattern.fish", "shape_id": "shape.fish", "priority": 100,
+    "schema_version": 2, "id": "pattern.fish", "shape_id": "shape.fish", "blueprint_id": "blueprint.fish", "priority": 100,
     "geometry_rule_id": "geometry.fish", "template": { "grid_size": 7, "points": [[0, 1], [1, 0], [3, 2], [3, 0], [1, 2]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 3, "to": 4}, {"kind": "segment", "from": 4, "to": 0}] }
   },
   {
-    "schema_version": 2, "id": "pattern.eye", "shape_id": "shape.eye", "priority": 100,
+    "schema_version": 2, "id": "pattern.eye", "shape_id": "shape.eye", "blueprint_id": "blueprint.eye", "priority": 100,
     "geometry_rule_id": "geometry.eye", "template": { "grid_size": 7, "points": [[0, 2], [2, 0], [4, 2], [2, 4], [2, 2], [3, 2]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 3, "to": 0}, {"kind": "circle", "from": 4, "to": 5}] }
   },
   {
-    "schema_version": 2, "id": "pattern.morning_star", "shape_id": "shape.morning_star", "priority": 100,
+    "schema_version": 2, "id": "pattern.morning_star", "shape_id": "shape.morning_star", "blueprint_id": "blueprint.morning_star", "priority": 100,
     "geometry_rule_id": "geometry.morning_star", "template": { "grid_size": 7, "points": [[0, 0], [2, 1], [4, 0], [3, 2], [4, 4], [2, 3], [0, 4], [1, 2]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 3, "to": 4}, {"kind": "segment", "from": 4, "to": 5}, {"kind": "segment", "from": 5, "to": 6}, {"kind": "segment", "from": 6, "to": 7}, {"kind": "segment", "from": 7, "to": 0}] }
   },
   {
-    "schema_version": 2, "id": "pattern.umbrella", "shape_id": "shape.umbrella", "priority": 100,
+    "schema_version": 2, "id": "pattern.umbrella", "shape_id": "shape.umbrella", "blueprint_id": "blueprint.umbrella", "priority": 100,
     "geometry_rule_id": "geometry.umbrella", "template": { "grid_size": 7, "points": [[1, 0], [0, 1], [2, 1], [1, 1], [1, 3], [2, 2]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 0}, {"kind": "segment", "from": 3, "to": 4}, {"kind": "segment", "from": 4, "to": 5}] }
   },
   {
-    "schema_version": 2, "id": "pattern.blade", "shape_id": "shape.blade", "priority": 100,
+    "schema_version": 2, "id": "pattern.blade", "shape_id": "shape.blade", "blueprint_id": "blueprint.blade", "priority": 100,
     "geometry_rule_id": "geometry.blade", "template": { "grid_size": 7, "points": [[0, 0], [0, 4], [1, 1], [0, 3]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 0, "to": 2}, {"kind": "segment", "from": 2, "to": 3}] }
   },
   {
-    "schema_version": 2, "id": "pattern.fork", "shape_id": "shape.fork", "priority": 100,
+    "schema_version": 2, "id": "pattern.fork", "shape_id": "shape.fork", "blueprint_id": "blueprint.fork", "priority": 100,
     "geometry_rule_id": "geometry.fork", "template": { "grid_size": 7, "points": [[0, 1], [0, 0], [2, 1], [2, 0], [1, 0], [1, 1], [1, 3]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 0, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 4, "to": 5}, {"kind": "segment", "from": 5, "to": 6}] }
   },
   {
-    "schema_version": 2, "id": "pattern.cane", "shape_id": "shape.cane", "priority": 100,
+    "schema_version": 2, "id": "pattern.cane", "shape_id": "shape.cane", "blueprint_id": "blueprint.cane", "priority": 100,
     "geometry_rule_id": "geometry.cane", "template": { "grid_size": 7, "points": [[0, 1], [1, 0], [2, 1], [1, 2], [1, 4]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 3, "to": 4}] }
   },
   {
-    "schema_version": 2, "id": "pattern.lightning", "shape_id": "shape.lightning", "priority": 100,
+    "schema_version": 2, "id": "pattern.lightning", "shape_id": "shape.lightning", "blueprint_id": "blueprint.lightning", "priority": 100,
     "geometry_rule_id": "geometry.lightning", "template": { "grid_size": 7, "points": [[1, 0], [0, 3], [1, 3], [1, 5], [2, 2], [1, 2]],
       "edges": [{"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 2, "to": 3}, {"kind": "segment", "from": 3, "to": 4}, {"kind": "segment", "from": 4, "to": 5}, {"kind": "segment", "from": 5, "to": 0}] }
   },
   {
-    "schema_version": 2, "id": "pattern.bomb", "shape_id": "shape.bomb", "priority": 100,
+    "schema_version": 2, "id": "pattern.bomb", "shape_id": "shape.bomb", "blueprint_id": "blueprint.bomb", "priority": 100,
     "geometry_rule_id": "geometry.bomb", "template": { "grid_size": 7, "points": [[1, 2], [1, 1], [1, 0]],
       "edges": [{"kind": "circle", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}] }
   },
   {
-    "schema_version": 2, "id": "pattern.bow", "shape_id": "shape.bow", "priority": 100,
+    "schema_version": 2, "id": "pattern.bow", "shape_id": "shape.bow", "blueprint_id": "blueprint.bow", "priority": 100,
     "geometry_rule_id": "geometry.bow", "template": { "grid_size": 7, "points": [[0, 2], [2, 2], [1, 1], [1, 3], [1, 0]],
       "edges": [{"kind": "arc", "from": 0, "to": 1, "via": 2}, {"kind": "segment", "from": 0, "to": 1}, {"kind": "segment", "from": 3, "to": 4}] }
   },
   {
-    "schema_version": 2, "id": "pattern.anchor", "shape_id": "shape.anchor", "priority": 100,
+    "schema_version": 2, "id": "pattern.anchor", "shape_id": "shape.anchor", "blueprint_id": "blueprint.anchor", "priority": 100,
     "geometry_rule_id": "geometry.anchor", "template": { "grid_size": 7, "points": [[1, 1], [1, 2], [1, 5], [0, 3], [2, 3], [0, 4], [2, 4]],
       "edges": [{"kind": "circle", "from": 0, "to": 1}, {"kind": "segment", "from": 1, "to": 2}, {"kind": "segment", "from": 3, "to": 4}, {"kind": "arc", "from": 5, "to": 6, "via": 2}] }
-  }
+  },
+  {"schema_version":2,"id":"pattern.branch","shape_id":"shape.branch","blueprint_id":"blueprint.branch","priority":100,"geometry_rule_id":"geometry.branch","template":{"grid_size":7,"points":[[1,1],[2,2],[3,1],[2,4]],"edges":[{"kind":"segment","from":0,"to":1},{"kind":"segment","from":1,"to":2},{"kind":"segment","from":1,"to":3}]}},
+  {"schema_version":2,"id":"pattern.square","shape_id":"shape.square","blueprint_id":"blueprint.square","priority":100,"geometry_rule_id":"geometry.square","template":{"grid_size":7,"points":[[1,1],[3,1],[3,3],[1,3]],"edges":[{"kind":"segment","from":0,"to":1},{"kind":"segment","from":1,"to":2},{"kind":"segment","from":2,"to":3},{"kind":"segment","from":3,"to":0}]}},
+  {"schema_version":2,"id":"pattern.rectangle","shape_id":"shape.rectangle","blueprint_id":"blueprint.rectangle","priority":100,"geometry_rule_id":"geometry.rectangle","template":{"grid_size":7,"points":[[1,1],[4,1],[4,3],[1,3]],"edges":[{"kind":"segment","from":0,"to":1},{"kind":"segment","from":1,"to":2},{"kind":"segment","from":2,"to":3},{"kind":"segment","from":3,"to":0}]}},
+  {"schema_version":2,"id":"pattern.hexagon","shape_id":"shape.hexagon","blueprint_id":"blueprint.hexagon","priority":100,"geometry_rule_id":"geometry.hexagon","template":{"grid_size":7,"points":[[0,2],[1,1],[3,1],[4,2],[3,3],[1,3]],"edges":[{"kind":"segment","from":0,"to":1},{"kind":"segment","from":1,"to":2},{"kind":"segment","from":2,"to":3},{"kind":"segment","from":3,"to":4},{"kind":"segment","from":4,"to":5},{"kind":"segment","from":5,"to":0}]}},
+  {"schema_version":2,"id":"pattern.octagon","shape_id":"shape.octagon","blueprint_id":"blueprint.octagon","priority":100,"geometry_rule_id":"geometry.octagon","template":{"grid_size":7,"points":[[1,0],[2,0],[3,1],[3,2],[2,3],[1,3],[0,2],[0,1]],"edges":[{"kind":"segment","from":0,"to":1},{"kind":"segment","from":1,"to":2},{"kind":"segment","from":2,"to":3},{"kind":"segment","from":3,"to":4},{"kind":"segment","from":4,"to":5},{"kind":"segment","from":5,"to":6},{"kind":"segment","from":6,"to":7},{"kind":"segment","from":7,"to":0}]}}
 ]

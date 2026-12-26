@@ -80,8 +80,9 @@ func _verify_hammer(rules: BoardRules) -> void:
 	_check(_recognize_edges(square + [[2,1,4,1]], rules).form == GridPatternRecognizer.Form.HAMMER,
 		"a square allows a handle on either pair of equal-length sides")
 	var head: Array = [[0,0,4,0], [4,0,4,2], [4,2,0,2], [0,2,0,0]]
+	_check(_recognize_edges(head, rules).form == GridPatternRecognizer.Form.RECTANGLE, "only a plain rectangle is a directional guard")
 	var rejected := {
-		"plain rectangle": [], "short handle": [[2,2,2,3]], "off-center": [[1,2,1,4]],
+		"short handle": [[2,2,2,3]], "off-center": [[1,2,1,4]],
 		"corner joint": [[0,2,0,4]], "through head": [[2,0,2,2]],
 		"extra branch": [[2,2,2,4],[1,2,1,4]], "bent handle": [[2,2,2,3],[2,3,3,4]],
 	}

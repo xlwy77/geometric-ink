@@ -60,6 +60,130 @@
 			"tier": 2.0,
 			"updated_at": 1796887973142.0
 		},
+		"shape_37c06683d2caafc18b2accb64cf4793c": {
+			"binding": {
+				"form": "OCTAGON",
+				"pattern_id": "pattern.octagon"
+			},
+			"description": "八条直边围成凸环，每处转角都向外。可以把方框的四个角各削一刀。\n\n脚下留阵四次震击，减速并绕过壁垒正面减伤。沿阵边走，诱使追兵停留。\n\n实战规则 pattern.octagon",
+			"geometry_key": "g1_cc83de8aed5fc3be6932d05c18f3232a9f9db8c3faa7bc3b1ff6d1c48a301db2",
+			"id": "shape_37c06683d2caafc18b2accb64cf4793c",
+			"name": "八边阵",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							0.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							2.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							0.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							2.0
+						],
+						[
+							0.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							1.0,
+							0.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.11",
+				"几何武器"
+			],
+			"tier": 2,
+			"updated_at": 1798301373261
+		},
 		"shape_3e33f6248451ae1bcf72e09c902787ef": {
 			"binding": {
 				"form": "UMBRELLA",
@@ -266,6 +390,78 @@
 			],
 			"tier": 2.0,
 			"updated_at": 1797229119579.0
+		},
+		"shape_581b7ee3b67dcbfdd775472e66457f24": {
+			"binding": {
+				"form": "SQUARE",
+				"pattern_id": "pattern.square"
+			},
+			"description": "四边等长且每个角都是直角，菱形摆放的正方也能触发。边上允许分段，接一根两格以上的柄可改成带柄锤。\n\n方环间歇护身，边缘推开敌人并挡子弹。趁盾亮时穿过弹线，圈内仍有危险。\n\n实战规则 pattern.square",
+			"geometry_key": "g1_e92b748356bb894421fc71c5ff47be6ce3e63d329f76a9b7fff16bff33915052",
+			"id": "shape_581b7ee3b67dcbfdd775472e66457f24",
+			"name": "正方环盾",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.11",
+				"几何武器"
+			],
+			"tier": 2.0,
+			"updated_at": 1798301373228.0
 		},
 		"shape_68ac068c32ab56a5db264cd6fe7efad0": {
 			"binding": {
@@ -791,6 +987,176 @@
 			],
 			"tier": 2,
 			"updated_at": 1797229119596
+		},
+		"shape_f32209bd82b437b6cc6888e6e84454a9": {
+			"binding": {
+				"form": "RECTANGLE",
+				"pattern_id": "pattern.rectangle"
+			},
+			"description": "画一个长宽不相等的直角框。横竖、倾斜均可，正方形产生环盾。\n\n面向最近的敌人立一道挡板。沿横向扫过追兵，挡弹并把他们推离正面。\n\n实战规则 pattern.rectangle",
+			"geometry_key": "g1_bdd379c9bf6c5260cf9af2a6ed43518ab53af021d6b89a1a974c0bd9604cf4e0",
+			"id": "shape_f32209bd82b437b6cc6888e6e84454a9",
+			"name": "长方挡板",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							4.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							1.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.11",
+				"几何武器"
+			],
+			"tier": 2.0,
+			"updated_at": 1798301373238.0
+		},
+		"shape_fc081c0dcdf71fdc97a35506de952687": {
+			"binding": {
+				"form": "HEXAGON",
+				"pattern_id": "pattern.hexagon"
+			},
+			"description": "画一个没有凹角和交叉的六边形，各边无需等长。直边上补点不会多算角。\n\n六边波向外扩散，下一拍只挡弹。进攻时把追兵带进圈，守拍靠近射手。\n\n实战规则 pattern.hexagon",
+			"geometry_key": "g1_2bb302684189653113136bc9c2962aad4137d561a050f38f3bfcb2dc86baef9e",
+			"id": "shape_fc081c0dcdf71fdc97a35506de952687",
+			"name": "六边战鼓",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							2.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							4.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							2.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							0.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.11",
+				"几何武器"
+			],
+			"tier": 2.0,
+			"updated_at": 1798301373250.0
 		}
 	}
 }

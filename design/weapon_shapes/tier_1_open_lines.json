@@ -312,6 +312,65 @@
 			],
 			"tier": 1.0,
 			"updated_at": 1796887973140.0
+		},
+		"shape_d8e6e8b3096b8876bf64aa272d0ccf01": {
+			"binding": {
+				"form": "BRANCH",
+				"pattern_id": "pattern.branch"
+			},
+			"description": "从同一点向三侧各引出一笔。三枝不能共线，最窄夹角约 35 度以上。可长短不一、斜画、共线拆笔，T 形与箭头不算。\n\n三向各发一枚贯穿两敌的飞针。穿行敌群，让两侧的追兵接住后两针。\n\n实战规则 pattern.branch",
+			"geometry_key": "g1_046404005a137f15428b23e8d17c67513e503a749432b2b1cb1ff456083ff07e",
+			"id": "shape_d8e6e8b3096b8876bf64aa272d0ccf01",
+			"name": "Y 型分叉",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							2.0,
+							4.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.11",
+				"几何武器"
+			],
+			"tier": 1,
+			"updated_at": 1798301373221
 		}
 	}
 }

@@ -5,6 +5,7 @@ var damage: float = 1.0
 var knockback: float = 0.0
 var slow_duration: float = 0.0
 var bypass_guard: bool = false
+var on_effect: Callable
 var hits: Dictionary[int, bool] = {}
 var _circle: CircleShape2D = CircleShape2D.new()
 var _capsule: CapsuleShape2D = CapsuleShape2D.new()
@@ -23,6 +24,8 @@ func strike(target: HurtboxComponent, source: Vector2, remember: bool = true) ->
 		return false
 	if remember:
 		hits[token] = true
+	if on_effect.is_valid():
+		on_effect.call()
 	return true
 
 

@@ -26,6 +26,7 @@ func setup(resolved: WorkshopAttack, start: Vector2, axis: Vector2, distance: fl
 	hitbox.monitorable = false
 	hitbox.collision_mask = InkRules.ENEMY_HURT
 	hitbox.damage = attack.damage
+	hitbox.on_effect = attack.report_use
 	hitbox.knockback = attack.knockback
 	add_child(hitbox)
 

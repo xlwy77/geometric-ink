@@ -16,5 +16,10 @@
   "pattern.lightning": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[1,0],[0,3]]},{"kind":"line","points":[[0,3],[1,3]]},{"kind":"line","points":[[1,3],[1,5]]},{"kind":"line","points":[[1,5],[2,2]]},{"kind":"line","points":[[2,2],[1,2]]}]},
   "pattern.bomb": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[1,2],[1,1]]},{"kind":"line","points":[[1,1],[1,2]]}]},
   "pattern.bow": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"arc","points":[[0,2],[1,1],[2,2]]},{"kind":"line","points":[[0,2],[2,2]]}]},
-  "pattern.anchor": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[1,1],[1,2]]},{"kind":"line","points":[[1,2],[1,5]]},{"kind":"arc","points":[[0,4],[1,5],[2,4]]}]}
+  "pattern.anchor": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[1,1],[1,2]]},{"kind":"line","points":[[1,2],[1,5]]},{"kind":"arc","points":[[0,4],[1,5],[2,4]]}]},
+  "pattern.branch": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[0,2],[2,2]]},{"kind":"line","points":[[2,2],[4,2]]},{"kind":"line","points":[[2,2],[2,4]]}]},
+  "pattern.square": {"expect":"RECTANGLE","strokes":[{"kind":"line","points":[[1,1],[4,1]]},{"kind":"line","points":[[4,1],[4,3]]},{"kind":"line","points":[[4,3],[1,3]]},{"kind":"line","points":[[1,3],[1,1]]}]},
+  "pattern.rectangle": {"expect":"SQUARE","strokes":[{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[3,1],[3,3]]},{"kind":"line","points":[[3,3],[1,3]]},{"kind":"line","points":[[1,3],[1,1]]}]},
+  "pattern.hexagon": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"line","points":[[2,0],[4,1]]},{"kind":"line","points":[[4,1],[4,3]]},{"kind":"line","points":[[4,3],[2,4]]},{"kind":"line","points":[[2,4],[0,2]]},{"kind":"line","points":[[0,2],[2,0]]}]},
+  "pattern.octagon": {"expect":"HEXAGON","strokes":[{"kind":"line","points":[[0,2],[1,1]]},{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[3,1],[4,2]]},{"kind":"line","points":[[4,2],[3,3]]},{"kind":"line","points":[[3,3],[1,3]]},{"kind":"line","points":[[1,3],[0,2]]}]}
 }

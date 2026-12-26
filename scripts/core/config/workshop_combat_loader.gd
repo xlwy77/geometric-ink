@@ -2,6 +2,7 @@ class_name WorkshopCombatLoader
 extends RefCounted
 
 const MODES: Dictionary[String, WorkshopSliceConfig.Mode] = {
+	"polygon": WorkshopSliceConfig.Mode.POLYGON,
 	"canopy": WorkshopSliceConfig.Mode.CANOPY,
 	"cleave": WorkshopSliceConfig.Mode.CLEAVE,
 	"pulse": WorkshopSliceConfig.Mode.PULSE,
@@ -47,6 +48,7 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 	match mode_id:
 		"sweep": fields += ["arc_deg", "sweep_s"]
 		"pulse": fields.append("arc_deg")
+		"polygon": fields.append("guard_s")
 		"canopy": fields += ["arc_deg", "guard_s"]
 		"cane": fields += ["slow_s", "pulse_gap_s"]
 		"thrust": fields += ["sweep_s", "extension_grids"]
@@ -84,6 +86,8 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		"thrust":
 			result.extension_grids = check.child("extension_grids").number(row.get("extension_grids"), 0.01)
 			result.sweep_time = check.child("sweep_s").number(row.get("sweep_s"), 1.0 / 60.0)
+		"polygon":
+			result.guard_time = check.child("guard_s").number(row.get("guard_s"), 0.01)
 		"pulse", "canopy":
 			if mode_id == "canopy":
 				result.guard_time = check.child("guard_s").number(row.get("guard_s"), 0.01)
@@ -102,18 +106,20 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 			else:
 				result.penetration = check.child("penetration").integer(row.get("penetration"), 1)
 			result.shot_count = check.child("shot_count").integer(row.get("shot_count"), 1, 9)
-			var radial := form_name == "STAR"
-			if radial:
+			var radial := form_name in ["STAR", "BRANCH"]
+			if form_name == "STAR":
 				result.side_damage = check.child("side_damage").number(row.get("side_damage"), 0.000001, result.damage)
 			result.spread_deg = check.child("spread_deg").number(row.get("spread_deg"), 0.0, 360.0 if radial else 180.0)
-			if radial and (result.shot_count != 5 or result.spread_deg != 360.0 or result.penetration != 2):
+			if form_name == "BRANCH" and (result.shot_count != 3 or result.spread_deg != 360.0):
+				check.error("shot_count", "branch needs three evenly spaced rays")
+			if form_name == "STAR" and (result.shot_count != 5 or result.spread_deg != 360.0 or result.penetration != 2):
 				check.error("shot_count", "star needs five radial shots with one penetration each")
 			if (result.shot_count == 1) != is_zero_approx(result.spread_deg):
 				check.error("spread_deg", "one projectile needs zero spread and multiple projectiles need positive spread")
 		"hammer":
 			if not handled_hammer:
 				result.impact_offset = check.child("impact_offset_px").number(row.get("impact_offset_px"), 0.000001, 64.0)
-	var delay := result.guard_time if mode_id == "canopy" else result.delay_s
+	var delay := result.guard_time if mode_id in ["canopy", "polygon"] else result.delay_s
 	if result.windup + result.downswing + delay + result.sweep_time + result.recovery > result.min_cooldown:
 		check.error("motion", "windup, active sweep, comparison beat and recovery must fit in the shortest interval")
 	return result

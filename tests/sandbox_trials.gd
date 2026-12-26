@@ -126,13 +126,13 @@ func _lines(form: int, rules: BoardRules) -> Array[BoardStroke]:
 	for rule in rules.patterns:
 		if rule.form == form:
 			return rule.example(rules.grid_size)
-	# Fallback forms have no named rule. Use the M2 rule card examples.
+	# Keep the closed example skewed so it cannot activate a square shield.
 	if form == Form.FALLBACK_WHIP:
 		return [BoardStroke.new(1, Vector2i(0, 2), Vector2i(4, 2)),
 			BoardStroke.new(2, Vector2i(2, 2), Vector2i(2, 0))]
 	if form == Form.FALLBACK_HAMMER:
 		return [BoardStroke.new(1, Vector2i(1, 1), Vector2i(3, 1)),
 			BoardStroke.new(2, Vector2i(3, 1), Vector2i(3, 3)),
-			BoardStroke.new(3, Vector2i(3, 3), Vector2i(1, 3)),
-			BoardStroke.new(4, Vector2i(1, 3), Vector2i(1, 1))]
+			BoardStroke.new(3, Vector2i(3, 3), Vector2i(0, 3)),
+			BoardStroke.new(4, Vector2i(0, 3), Vector2i(1, 1))]
 	return []

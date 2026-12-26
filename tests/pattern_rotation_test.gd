@@ -27,7 +27,7 @@ func _run() -> void:
 		BoardStroke.new(1, Vector2i(2, 3), Vector2i(6, 3)),
 		BoardStroke.new(2, Vector2i(4, 1), Vector2i(4, 3))])
 	_rotations(config, Form.FALLBACK_HAMMER, _loop([
-		Vector2i(3, 2), Vector2i(5, 2), Vector2i(5, 4), Vector2i(3, 4)]))
+		Vector2i(3, 2), Vector2i(5, 2), Vector2i(5, 4), Vector2i(2, 4)]))
 	_fish(config)
 	_eyes(config)
 	print("INK PATTERN ROTATION %s (%d assertions)" % ["PASS" if failures == 0 else "FAILED", checks])

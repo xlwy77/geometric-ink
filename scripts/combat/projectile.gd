@@ -71,6 +71,9 @@ func _physics_process(delta: float) -> void:
 		if collider == null:
 			break
 		if hostile and (collider.collision_layer & InkRules.SHIELD) != 0:
+			var on_block: Callable = collider.get_meta(&"on_block", Callable())
+			if on_block.is_valid():
+				on_block.call()
 			InkSpark.spawn(get_parent(), result["position"], InkArt.PAPER, 13.0)
 			queue_free()
 			return
@@ -118,6 +121,7 @@ func _split_bolt(point: Vector2, source: HurtboxComponent) -> void:
 		child.confirmed_hit_spark = true
 		child.setup(axis.rotated(0.54 * i), speed, 135.0, _damage * 0.65, _force, 1, false, tint)
 		get_parent().add_child(child)
+		child.hitbox.on_effect = hitbox.on_effect
 		child.hitbox.hits[source.get_instance_id()] = true
 
 
