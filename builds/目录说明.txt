@@ -1,6 +1,7 @@
 《几何墨迹》本机构建目录
 
-GeometryInk-M3.9.exe 当前试玩版。锤头落点预告、手杖起手追踪与主星弹。
+GeometryInk-M3.10.exe 当前试玩版。新增规则编辑器，编辑器仅在开发工程内运行。
+GeometryInk-M3.9.exe 锤头落点预告、手杖起手追踪与主星弹。
 GeometryInk-M3.8.exe 连续出怪、实战统计、四向形态识别。进入试笔沙盒按 Tab 换装，点「连续出怪」。
 GeometryInk-M3.7-preview-Rotation.exe 四向识别预览版。保留连续出怪。支持横竖画鱼和眼睛，统一旋转后的折角和雷电出手位置。试笔沙盒按 Tab，在空栏手绘测试。
 GeometryInk-M3.7-preview-Stream.exe 连续出怪初版。试笔沙盒点「连续出怪」，每 15 秒加压，最高第 8 档。暂停出怪后场内继续战斗。Tab 暂停换装，清场重开统计，复位玩家恢复耐久和站位。

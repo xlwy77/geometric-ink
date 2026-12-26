@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.9
+# 几何墨迹 · M3 3.10
 
-**M3 3.9 优化移动锤击、手杖落印与杨桃主星弹**
+**M3 3.10 新增开发用规则编辑器与全表正反例校验**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.9.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.10.exe`，可按文末命令导出。
+
+开发者可在 Godot 中打开 [规则编辑器](scenes/pattern_editor.tscn)，按 F6 运行。选择规则或新建，复制形态库原稿后编辑正例和反例，选择已注册的几何判定和战斗档，再查看匹配、优先级和错误。确认发布会同时更新[正式范本](data/weapons/patterns/slice.json)和[测试反例](tests/fixtures/workshop/pattern_negatives.json)，保留创作原稿。此工具不打入游戏。
 
 锤子举起时看淡圈微调走位，下砸时朝向锁定。手杖落印前跟随目标，落印后把第二批敌人带进同一圈。杨桃正面的亮心星弹伤害 21，四路侧弹仍为 17。
 
@@ -380,5 +382,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.9.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.10.exe
 ```
