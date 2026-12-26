@@ -1,6 +1,7 @@
 class_name WorkshopAttackPreview
 extends Control
 
+const InkTrace = preload("res://scripts/combat/ink_trace.gd")
 const PolygonField = preload("res://scripts/combat/polygon_field.gd")
 
 var attack: WorkshopAttack
@@ -61,6 +62,11 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 		var from := origin + beat.origin * factor
 		var radius := beat.radius * factor
 		match resolved.mode:
+			WorkshopSliceConfig.Mode.TRACE:
+				for i in 11:
+					var sample := InkTrace.sample(resolved, i * 0.1, resolved.reach, Vector2.ZERO)
+					sample.paint(self, origin, factor, color if i == 5 else Color(color, 0.17))
+				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
 			WorkshopSliceConfig.Mode.POLYGON:
 				var boundary := PackedVector2Array()
 				for point in PolygonField.outline(resolved.form, resolved.effect_radius):
@@ -144,6 +150,13 @@ func _bounds(resolved: WorkshopAttack) -> Rect2:
 			for point in resolved.endpoints:
 				bounds = bounds.expand(raised * point)
 		match resolved.mode:
+			WorkshopSliceConfig.Mode.TRACE:
+				for i in 11:
+					var sample := InkTrace.sample(resolved, i * 0.1, resolved.reach, Vector2.ZERO)
+					for j in sample.segments.size():
+						var rim := Vector2.ONE * sample.radii[j >> 1]
+						var point := sample.segments[j]
+						bounds = bounds.expand(point - rim).expand(point + rim)
 			WorkshopSliceConfig.Mode.POLYGON:
 				for point in PolygonField.outline(resolved.form, resolved.effect_radius):
 					bounds = bounds.expand(point)

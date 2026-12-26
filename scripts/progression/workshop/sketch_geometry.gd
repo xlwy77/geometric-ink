@@ -13,6 +13,7 @@ var crossings := 0
 var line_length := 0.0
 var min_angle_deg := 0.0
 var whole := true
+var layout := "" # Lazy cache of the ordered rows and columns of straight parts.
 
 
 func read_parts(strokes: Array[BoardStroke]) -> void:

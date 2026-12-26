@@ -3,6 +3,7 @@ extends RefCounted
 
 const MODES: Dictionary[String, WorkshopSliceConfig.Mode] = {
 	"polygon": WorkshopSliceConfig.Mode.POLYGON,
+	"trace": WorkshopSliceConfig.Mode.TRACE,
 	"canopy": WorkshopSliceConfig.Mode.CANOPY,
 	"cleave": WorkshopSliceConfig.Mode.CLEAVE,
 	"pulse": WorkshopSliceConfig.Mode.PULSE,
@@ -49,6 +50,7 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		"sweep": fields += ["arc_deg", "sweep_s"]
 		"pulse": fields.append("arc_deg")
 		"polygon": fields.append("guard_s")
+		"trace": fields.append("duration_s")
 		"canopy": fields += ["arc_deg", "guard_s"]
 		"cane": fields += ["slow_s", "pulse_gap_s"]
 		"thrust": fields += ["sweep_s", "extension_grids"]
@@ -86,6 +88,8 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		"thrust":
 			result.extension_grids = check.child("extension_grids").number(row.get("extension_grids"), 0.01)
 			result.sweep_time = check.child("sweep_s").number(row.get("sweep_s"), 1.0 / 60.0)
+		"trace":
+			result.duration = check.child("duration_s").number(row.get("duration_s"), 0.05, result.cooldown)
 		"polygon":
 			result.guard_time = check.child("guard_s").number(row.get("guard_s"), 0.01)
 		"pulse", "canopy":

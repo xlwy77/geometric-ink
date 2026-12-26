@@ -2,8 +2,8 @@ class_name WorkshopForms
 extends RefCounted
 
 # Append new entries to keep the existing form numbers stable.
-enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, SQUARE, RECTANGLE, HEXAGON, OCTAGON }
-enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, HEXAGON, OCTAGON }
+enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, SQUARE, RECTANGLE, HEXAGON, OCTAGON, TUNING, SHEARS, HARPOON, FAN, STAIR, RAKE, SNARE, SPINDLE, SAW, ROTOR, SPUR }
+enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, HEXAGON, OCTAGON, TUNING, SHEARS, HARPOON, FAN, STAIR, RAKE, SNARE, SPINDLE, SAW, ROTOR, SPUR }
 
 ## Metadata connecting a recognized shape to its combat profile in workshop/slice.json.
 ## A profile without a named topology is a fallback. The extended stick inherits the stick's combat values.
@@ -33,6 +33,17 @@ const PROFILES: Dictionary[String, Dictionary] = {
 	"RECTANGLE": {"shape_id": &"shape.rectangle", "topology": Shape.RECTANGLE, "mode": "polygon", "action": "tip_cast"},
 	"HEXAGON": {"shape_id": &"shape.hexagon", "topology": Shape.HEXAGON, "mode": "polygon", "action": "tip_cast"},
 	"OCTAGON": {"shape_id": &"shape.octagon", "topology": Shape.OCTAGON, "mode": "polygon", "action": "tip_cast"},
+	"TUNING": {"shape_id": &"shape.tuning", "topology": Shape.TUNING, "mode": "trace", "action": "tip_cast"},
+	"SHEARS": {"shape_id": &"shape.shears", "topology": Shape.SHEARS, "mode": "trace", "action": "tip_cast"},
+	"HARPOON": {"shape_id": &"shape.harpoon", "topology": Shape.HARPOON, "mode": "trace", "action": "tip_cast"},
+	"FAN": {"shape_id": &"shape.fan", "topology": Shape.FAN, "mode": "trace", "action": "tip_cast"},
+	"STAIR": {"shape_id": &"shape.stair", "topology": Shape.STAIR, "mode": "trace", "action": "tip_cast"},
+	"RAKE": {"shape_id": &"shape.rake", "topology": Shape.RAKE, "mode": "trace", "action": "tip_cast"},
+	"SNARE": {"shape_id": &"shape.snare", "topology": Shape.SNARE, "mode": "trace", "action": "tip_cast"},
+	"SPINDLE": {"shape_id": &"shape.spindle", "topology": Shape.SPINDLE, "mode": "trace", "action": "tip_cast"},
+	"SAW": {"shape_id": &"shape.saw", "topology": Shape.SAW, "mode": "trace", "action": "tip_cast"},
+	"ROTOR": {"shape_id": &"shape.rotor", "topology": Shape.ROTOR, "mode": "trace", "action": "tip_cast"},
+	"SPUR": {"shape_id": &"shape.spur", "topology": Shape.SPUR, "mode": "trace", "action": "tip_cast"},
 }
 
 const LEGACY_SHAPE_IDS: Dictionary[StringName, StringName] = {

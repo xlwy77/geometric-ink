@@ -1,6 +1,7 @@
 class_name WorkshopWeapon
 extends Node2D
 
+const InkTrace = preload("res://scripts/combat/ink_trace.gd")
 const PolygonField = preload("res://scripts/combat/polygon_field.gd")
 const Field = preload("res://scripts/combat/sketch_field.gd")
 const PROJECTILE: PackedScene = preload("res://scenes/combat/projectile.tscn")
@@ -311,6 +312,11 @@ func _nearest(reach: float, preferred_offset := Vector2.ZERO) -> Node2D:
 func _strike(beat: WorkshopAttack.Beat) -> void:
 	_windup_target = null
 	var center: Vector2 = global_position + beat.origin.rotated(_axis.angle())
+	if attack.mode == WorkshopSliceConfig.Mode.TRACE:
+		var trace := InkTrace.new()
+		trace.setup(attack, self, _axis, _target_distance)
+		_shots.add_child(trace)
+		return
 	if attack.mode == WorkshopSliceConfig.Mode.POLYGON:
 		var field := PolygonField.new()
 		field.setup(attack, center, _axis, _defensive, self)

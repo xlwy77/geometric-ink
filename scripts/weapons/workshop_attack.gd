@@ -45,6 +45,7 @@ var grip_local := Vector2.ZERO
 var grip_socket := Vector2.ZERO
 var canopy := PackedVector2Array()
 var guard_time: float
+var duration: float
 var slow_time: float
 var pulse_gap: float
 var cleave_end: Vector2
@@ -97,7 +98,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	# Keep authored world geometry intact. Only a held cast or throw is compact.
 	if result.mode in [WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE,
 			WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB,
-			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.POLYGON]:
+			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.POLYGON, WorkshopSliceConfig.Mode.TRACE]:
 		result._fit_held_ink(config.board.world_px_per_grid)
 	var effect_scale := config.board.world_px_per_grid / BoardRules.DEFAULT_WORLD_PX_PER_GRID
 	if result.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
@@ -115,6 +116,8 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	if result.mode == WorkshopSliceConfig.Mode.POLYGON:
 		result.guard_time = profile.guard_time
 		result.effect_radius = result.reach
+	if result.mode == WorkshopSliceConfig.Mode.TRACE:
+		result.duration = profile.duration
 	match result.form:
 		GridPatternRecognizer.Form.FORK:
 			result.thrust_distance = profile.extension_grids * config.board.world_px_per_grid
@@ -365,6 +368,8 @@ func acquisition_reach() -> float:
 
 func range_label() -> String:
 	match mode:
+		WorkshopSliceConfig.Mode.TRACE:
+			return "施放距离 %.0f px · %.2f 秒" % [reach, duration]
 		WorkshopSliceConfig.Mode.POLYGON:
 			if form == GridPatternRecognizer.Form.RECTANGLE:
 				return "挡面宽 %.0f px · %.2f 秒" % [effect_radius * 2.0, guard_time]

@@ -8,6 +8,7 @@ const Fish = preload("fish.gd")
 const Outlines = preload("outlines.gd")
 const Handles = preload("handles.gd")
 const Parts = preload("parts.gd")
+const Ranked = preload("ranked.gd")
 const Polygons = preload("polygons.gd")
 const Eye = preload("eye.gd")
 
@@ -52,6 +53,7 @@ func _init() -> void:
 	network(6, 1, 0, &"geometry.hexagon", Polygons.convex.bind(6))
 	network(8, 1, 0, &"geometry.octagon", Polygons.convex.bind(8))
 
+	Ranked.install(self)
 	# Parts key = merged straight lines, circles, three-point arcs.
 	parts(4, 0, 0, &"geometry.fork", Parts.fork)
 	parts(4, 1, 0, &"geometry.eye", Eye.check)

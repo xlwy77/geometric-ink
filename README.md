@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.12
+# 几何墨迹 · M3 3.13
 
-**M3 3.12 实战发现武器图纸，支持跨局复现与增量补画**
+**M3 3.13 新增音叉、风车等十一种开放线稿与运笔攻击**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.12.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.13.exe`，可按文末命令导出。
+
+3.13 可以用三到八笔画音叉、裁纸剪、倒钩枪、折扇、折梯、竹梳、捕兽夹、线轴、锯齿、风车和双刺。试着围着线轴转圈，比较横移拉线和原地施放的差别。[画法、走位与实测](docs/design/玩家武器攻击方式.md)
 
 正式四波在波间打开「图纸」。长棍默认可查，其他武器出战并真正命中或挡弹后记录，失败局也保留。选择空栏生成范本，已有草稿可增量补齐，冲突时先确认再替换。按手绘同价结算，出发前可以撤销。发现保存在 `user://blueprints.json`，沙盒练习与备用栏不会解锁。长棍与接长共用一张图纸。
 
@@ -386,5 +388,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.12.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.13.exe
 ```

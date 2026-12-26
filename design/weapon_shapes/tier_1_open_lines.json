@@ -1,6 +1,248 @@
 {
 	"schema_version": 1.0,
 	"shapes": {
+		"shape_00b2c676005dd2cf7fb6fa77e2c881f5": {
+			"binding": {
+				"form": "ROTOR",
+				"pattern_id": "pattern.rotor"
+			},
+			"description": "中心接四条直角折线，末梢向同一方向弯折。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n四翼绕身转一圈，前后半圈各可命中一次。沿怪群边缘横移。\n\n实战规则 pattern.rotor",
+			"geometry_key": "g1_e94366b27a1c47cd18bb7d16e01c43371060e9e99780bd079a66b015cd5a8b09",
+			"id": "shape_00b2c676005dd2cf7fb6fa77e2c881f5",
+			"name": "风车",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							4.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							2.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							2.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							4.0
+						],
+						[
+							1.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							0.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							2.0
+						],
+						[
+							0.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321832.0
+		},
+		"shape_09c6b3a7e9d9872bc8112d3a3d447158": {
+			"binding": {
+				"form": "SPUR",
+				"pattern_id": "pattern.spur"
+			},
+			"description": "竖线上端和中段各引出一根同向横刺，像字母 F。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n向目标突放两根平行刺，第二刺横移补位。顺着侧面拉开距离。\n\n实战规则 pattern.spur",
+			"geometry_key": "g1_f084fa7eedb8c58b560bd34319f812d5ea192dd46734a7a8365e0841c053ed90",
+			"id": "shape_09c6b3a7e9d9872bc8112d3a3d447158",
+			"name": "双刺",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							0.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1,
+			"updated_at": 1798302321841
+		},
+		"shape_0d72f88a9db0349de2311895d39b570a": {
+			"binding": {
+				"form": "SPINDLE",
+				"pattern_id": "pattern.spindle"
+			},
+			"description": "两条等长平行线，正中接短轴，像一个工字。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n放出一枚线轴，丝线连接手与落点。围着线轴跑，用丝线扫过追兵。\n\n实战规则 pattern.spindle",
+			"geometry_key": "g1_ed1dbc1b25842ed53f16651a31afb34e1cb9d923e6cf2cf68087eb609226c2aa",
+			"id": "shape_0d72f88a9db0349de2311895d39b570a",
+			"name": "线轴",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321815.0
+		},
 		"shape_28308dd7ba528c4755e5fd3db9365f3f": {
 			"binding": {
 				"form": "STICK",
@@ -34,6 +276,65 @@
 			"tier": 1.0,
 			"updated_at": 1796887973149.0
 		},
+		"shape_30c4e705d90a72c7fb5aa85c26698e86": {
+			"binding": {
+				"form": "TUNING",
+				"pattern_id": "pattern.tuning"
+			},
+			"description": "三笔画方底 U，两个端点齐平，底端不要加柄。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n两道音波一边交错一边向前扩散。沿长直线后退，把追兵引过波峰。\n\n实战规则 pattern.tuning",
+			"geometry_key": "g1_f847cbb37c7661e75a6efc70a43938c3accb4e9d5f4c63b928503ac18801ed7c",
+			"id": "shape_30c4e705d90a72c7fb5aa85c26698e86",
+			"name": "音叉",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321762.0
+		},
 		"shape_403edea1708c34b63e15eb27ceb5accb": {
 			"binding": {
 				"form": "LONG_STICK",
@@ -66,6 +367,78 @@
 			],
 			"tier": 1.0,
 			"updated_at": 1796887973148.0
+		},
+		"shape_41a9e63f55feaa4f394d7c8924ce02e9": {
+			"binding": {
+				"form": "SHEARS",
+				"pattern_id": "pattern.shears"
+			},
+			"description": "两条直线交叉后，各在同侧末端折一小段作指环。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n剪刃从两侧合拢，合口时再剪一击。侧移把怪夹进中缝。\n\n实战规则 pattern.shears",
+			"geometry_key": "g1_1bfe599b6c9c32dda62ca2f6051558f560a4be52c4eff9c737ec898ca9fd7762",
+			"id": "shape_41a9e63f55feaa4f394d7c8924ce02e9",
+			"name": "裁纸剪",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							4.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							4.0
+						],
+						[
+							3.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							1.0
+						],
+						[
+							1.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							4.0
+						],
+						[
+							0.0,
+							4.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321768.0
 		},
 		"shape_4ece882aa111d9e916504a26f5274450": {
 			"binding": {
@@ -268,6 +641,78 @@
 			"tier": 1,
 			"updated_at": 1797229119561
 		},
+		"shape_a8f4bb3c30ba7277df05dc91a656cfc4": {
+			"binding": {
+				"form": "SAW",
+				"pattern_id": "pattern.saw"
+			},
+			"description": "连画四条斜线形成 W，中峰比两端高一格。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n抛出一排摆动锯齿，沿前路左右偏摆。纵向引怪，让锯齿扫过两列敌人。\n\n实战规则 pattern.saw",
+			"geometry_key": "g1_8e63a2f8b7c233f185c5f8e81e184ad2b25bc7e3140ce55fc6b12e28c22363c6",
+			"id": "shape_a8f4bb3c30ba7277df05dc91a656cfc4",
+			"name": "锯齿",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							4.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321824.0
+		},
 		"shape_adb2f22b269d162cefa103e38740206a": {
 			"binding": {
 				"form": "FALLBACK_WHIP"
@@ -312,6 +757,320 @@
 			],
 			"tier": 1.0,
 			"updated_at": 1796887973140.0
+		},
+		"shape_b5761044eda35871ead9ac120b0d7bf0": {
+			"binding": {
+				"form": "SNARE",
+				"pattern_id": "pattern.snare"
+			},
+			"description": "两条折线，中间尖端相向、互不接触，形似大于号和小于号。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n在目标脚下合夹，夹住后减速再咬一口。把后排引进同一位置。\n\n实战规则 pattern.snare",
+			"geometry_key": "g1_9eed9a9a641f8ee55003861e6cc4b193de18f0f6adadfea6641cccbad5ed45c6",
+			"id": "shape_b5761044eda35871ead9ac120b0d7bf0",
+			"name": "捕兽夹",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							1.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							0.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321806.0
+		},
+		"shape_bac9d5c30b1aa28f4180263293af385c": {
+			"binding": {
+				"form": "STAIR",
+				"pattern_id": "pattern.stair"
+			},
+			"description": "先横再竖，朝同一个方向连续上两级台阶。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n在前路依次落下三阶踏印，短暂减速。沿台阶往回跑可串起三击。\n\n实战规则 pattern.stair",
+			"geometry_key": "g1_4c6c3a529dca982a91a1a8f94e322947aaf8753f8cf8680fa6c3bf2993cc80d6",
+			"id": "shape_bac9d5c30b1aa28f4180263293af385c",
+			"name": "折梯",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321790.0
+		},
+		"shape_bef54835c1cf74e186d05793e7d67cd1": {
+			"binding": {
+				"form": "FAN",
+				"pattern_id": "pattern.fan"
+			},
+			"description": "五条扇骨共用一个柄点，中央三根顶端齐平，两侧略低。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n五根扇骨逐根扫出，覆盖正面半圈。绕到怪群一侧再展开。\n\n实战规则 pattern.fan",
+			"geometry_key": "g1_2b37a9588f535f0f996491490f066234ce82ffc14a22aa342ee80222c238afe3",
+			"id": "shape_bef54835c1cf74e186d05793e7d67cd1",
+			"name": "折扇",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							0.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							1.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							4.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321783.0
+		},
+		"shape_c8e20b1a3a88b5167cecfb9e67a82fac": {
+			"binding": {
+				"form": "RAKE",
+				"pattern_id": "pattern.rake"
+			},
+			"description": "从同一根梳背伸出四齿，最外两齿接在两端，齿尖齐平。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n四束梳齿从远处耙回，向身边拖拽。向侧面闪开，把敌人耙到身后。\n\n实战规则 pattern.rake",
+			"geometry_key": "g1_d3f0cf8fae7566c5724b763c903f886035605b57870903268b78c61cc16c70b6",
+			"id": "shape_c8e20b1a3a88b5167cecfb9e67a82fac",
+			"name": "竹梳",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							0.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							1.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321799.0
 		},
 		"shape_d8e6e8b3096b8876bf64aa272d0ccf01": {
 			"binding": {
@@ -371,6 +1130,65 @@
 			],
 			"tier": 1,
 			"updated_at": 1798301373221
+		},
+		"shape_e18ae88fb9a01f4ccc4e3ef53707eb8c": {
+			"binding": {
+				"form": "HARPOON",
+				"pattern_id": "pattern.harpoon"
+			},
+			"description": "一根直杆，在一端接两条向杆身方向张开的斜钩，像向上的箭头。 可镜像、旋转、共线拆笔或调整行列间距，保留端点的对齐关系。\n\n钩尖直出，返程再伤并把敌人向回拖。后退收钩，别让敌人贴脸。\n\n实战规则 pattern.harpoon",
+			"geometry_key": "g1_9fdff971871bfd2fa95ea4bbad5a9d084f41637c4116192fdd85a2a6154fd192",
+			"id": "shape_e18ae88fb9a01f4ccc4e3ef53707eb8c",
+			"name": "倒钩枪",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							4.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.13",
+				"运笔技"
+			],
+			"tier": 1.0,
+			"updated_at": 1798302321775.0
 		}
 	}
 }

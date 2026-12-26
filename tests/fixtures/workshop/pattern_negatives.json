@@ -21,5 +21,16 @@
   "pattern.square": {"expect":"RECTANGLE","strokes":[{"kind":"line","points":[[1,1],[4,1]]},{"kind":"line","points":[[4,1],[4,3]]},{"kind":"line","points":[[4,3],[1,3]]},{"kind":"line","points":[[1,3],[1,1]]}]},
   "pattern.rectangle": {"expect":"SQUARE","strokes":[{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[3,1],[3,3]]},{"kind":"line","points":[[3,3],[1,3]]},{"kind":"line","points":[[1,3],[1,1]]}]},
   "pattern.hexagon": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"line","points":[[2,0],[4,1]]},{"kind":"line","points":[[4,1],[4,3]]},{"kind":"line","points":[[4,3],[2,4]]},{"kind":"line","points":[[2,4],[0,2]]},{"kind":"line","points":[[0,2],[2,0]]}]},
-  "pattern.octagon": {"expect":"HEXAGON","strokes":[{"kind":"line","points":[[0,2],[1,1]]},{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[3,1],[4,2]]},{"kind":"line","points":[[4,2],[3,3]]},{"kind":"line","points":[[3,3],[1,3]]},{"kind":"line","points":[[1,3],[0,2]]}]}
+  "pattern.octagon": {"expect":"HEXAGON","strokes":[{"kind":"line","points":[[0,2],[1,1]]},{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[3,1],[4,2]]},{"kind":"line","points":[[4,2],[3,3]]},{"kind":"line","points":[[3,3],[1,3]]},{"kind":"line","points":[[1,3],[0,2]]}]},
+  "pattern.tuning": {"expect":"BEND","strokes":[{"kind":"line","points":[[1,1],[1,3]]},{"kind":"line","points":[[1,3],[3,3]]}]},
+  "pattern.shears": {"expect":"BEND","strokes":[{"kind":"line","points":[[1,1],[4,4]]},{"kind":"line","points":[[4,4],[3,4]]},{"kind":"line","points":[[4,1],[1,4]]}]},
+  "pattern.harpoon": {"expect":"BEND","strokes":[{"kind":"line","points":[[2,4],[2,0]]},{"kind":"line","points":[[1,1],[2,0]]}]},
+  "pattern.fan": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[2,3],[0,1]]},{"kind":"line","points":[[2,3],[1,0]]},{"kind":"line","points":[[2,3],[2,0]]},{"kind":"line","points":[[2,3],[3,0]]}]},
+  "pattern.stair": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[0,3],[1,3]]},{"kind":"line","points":[[1,3],[1,1]]},{"kind":"line","points":[[1,1],[3,1]]}]},
+  "pattern.rake": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[0,1],[3,1]]},{"kind":"line","points":[[0,1],[0,0]]},{"kind":"line","points":[[1,1],[1,0]]},{"kind":"line","points":[[3,1],[3,0]]}]},
+  "pattern.snare": {"expect":"BEND","strokes":[{"kind":"line","points":[[0,1],[1,2]]},{"kind":"line","points":[[1,2],[0,3]]},{"kind":"line","points":[[4,1],[3,2]]}]},
+  "pattern.spindle": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[2,1],[2,2]]}]},
+  "pattern.saw": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[0,1],[1,3]]},{"kind":"line","points":[[1,3],[2,0]]},{"kind":"line","points":[[2,0],[3,3]]}]},
+  "pattern.rotor": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[2,2],[2,0]]},{"kind":"line","points":[[2,0],[3,0]]},{"kind":"line","points":[[2,2],[4,2]]},{"kind":"line","points":[[4,2],[4,3]]},{"kind":"line","points":[[2,2],[2,4]]},{"kind":"line","points":[[2,4],[1,4]]}]},
+  "pattern.spur": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[1,3],[1,0]]},{"kind":"line","points":[[1,1],[3,1]]}]}
 }

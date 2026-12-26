@@ -208,7 +208,7 @@ func _combat_changes(game: WeaponSandbox) -> void:
 		var lines := rule.example(game.config.board.grid_size)
 		var attack := WorkshopAttack.resolve(game.config, GridPatternRecognizer.recognize(lines, game.config.board), lines)
 		var compact := attack.mode in [WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE,
-			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB, WorkshopSliceConfig.Mode.POLYGON]
+			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB, WorkshopSliceConfig.Mode.POLYGON, WorkshopSliceConfig.Mode.TRACE]
 		var fit := true
 		for i in 41:
 			var pose := attack.reference_pose(attack.action_duration() * i / 40.0)
