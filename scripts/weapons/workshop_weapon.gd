@@ -7,6 +7,7 @@ const TRAIL_S: float = 0.22
 const CATCH_S: float = 0.13
 const SECONDARY_OFFSET := Vector2(-3.0, -7.0)
 const SECONDARY_READY_S := 0.14
+const HAMMER_TURN_SPEED := PI # radians per second, only while lifting
 
 class Trail extends RefCounted:
 	var center: Vector2
@@ -37,7 +38,7 @@ class FlightMark extends RefCounted:
 var attack: WorkshopAttack
 var equipped_form: GridPatternRecognizer.Form = GridPatternRecognizer.Form.EMPTY
 var _target_distance: float
-var _seal_target: Node2D
+var _windup_target: Node2D
 var _shots: Node2D
 var _hitbox: HitboxComponent
 var wielder: InkPlayer
@@ -45,6 +46,7 @@ var _cooldown: float
 var _age: float = -1.0
 var _next_beat: int
 var _axis: Vector2 = Vector2.RIGHT
+var _hammer_left := false
 var _trails: Array[Trail] = []
 var _flight: Flight
 var _flight_marks: Array[FlightMark] = []
@@ -97,7 +99,7 @@ func grip_position() -> Vector2:
 
 func reset_attack() -> void:
 	_close_guard()
-	_seal_target = null
+	_windup_target = null
 	_cooldown = 0.0
 	_delay_first_attack = _secondary
 	_age = -1.0
@@ -128,7 +130,6 @@ func _physics_process(delta: float) -> void:
 		_guard_left -= delta
 		if _guard_left <= 0.0:
 			_close_guard()
-	_seal_target = null
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_catch_left = maxf(0.0, _catch_left - delta)
 	if _flight != null:
@@ -136,8 +137,17 @@ func _physics_process(delta: float) -> void:
 	var pose_age: float = -1.0
 	if _age >= 0.0:
 		var before: float = _age
-		if has_pending_beat() and is_instance_valid(_seal_target) and not _seal_target.is_queued_for_deletion():
-			var toward := _seal_target.global_position - global_position
+		if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and before < attack.hammer_raised_at:
+			# Prefer enemies near the projected head, never extend the handle.
+			# The downswing locks the bearing, leaving time to steer the blow.
+			var prey := _nearest(attack.acquisition_reach(), _impact_offset())
+			if prey != null:
+				var aim := prey.global_position - global_position
+				var turn := HAMMER_TURN_SPEED * minf(delta, attack.hammer_raised_at - before)
+				if not aim.is_zero_approx():
+					_axis = Vector2.from_angle(rotate_toward(_axis.angle(), aim.angle(), turn))
+		if has_pending_beat() and is_instance_valid(_windup_target) and not _windup_target.is_queued_for_deletion():
+			var toward := _windup_target.global_position - global_position
 			_target_distance = toward.length()
 			if not toward.is_zero_approx():
 				_axis = toward.normalized()
@@ -164,12 +174,13 @@ func _physics_process(delta: float) -> void:
 			_delay_first_attack = false
 			_cooldown = minf(SECONDARY_READY_S, attack.cooldown * 0.4)
 		else:
-			if attack.mode == WorkshopSliceConfig.Mode.CANE:
-				_seal_target = target
+			if attack.form in [GridPatternRecognizer.Form.CANE, GridPatternRecognizer.Form.STAR]:
+				_windup_target = target
 			_target_distance = global_position.distance_to(target.global_position)
 			var direction: Vector2 = global_position.direction_to(target.global_position)
 			if not direction.is_zero_approx():
 				_axis = direction
+			_hammer_left = _axis.x < 0.0
 			_hitbox.reset_hits()
 			_next_beat = 0
 			_age = 0.0
@@ -225,7 +236,9 @@ func _set_pose(age: float) -> void:
 				rest += smoothstep(attack.beats[-1].at + attack.sweep_time + attack.guard_time, attack.action_duration(), age)
 			rest_angle = 0.72 * rest * (1.0 - catch_weight)
 		var aim := Transform2D(_axis.angle() + rest_angle, Vector2.ZERO)
-		if attack.action in [WorkshopSliceConfig.Action.HAMMER_SLAM, WorkshopSliceConfig.Action.CHOP] and _axis.x < 0.0:
+		# Do not flip the raised head when assisted aim crosses vertical.
+		var faces_left := _hammer_left if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and age >= 0.0 else _axis.x < 0.0
+		if attack.action in [WorkshopSliceConfig.Action.HAMMER_SLAM, WorkshopSliceConfig.Action.CHOP] and faces_left:
 			aim *= Transform2D.FLIP_Y
 		_hand = aim * grip
 		_grip = _hand * attack.grip_local
@@ -260,16 +273,22 @@ func _set_pose(age: float) -> void:
 	queue_redraw()
 
 
-func _nearest(reach: float) -> Node2D:
+func _impact_offset() -> Vector2:
+	return attack.beats[0].origin.rotated(_axis.angle())
+
+
+func _nearest(reach: float, preferred_offset := Vector2.ZERO) -> Node2D:
 	var best: Node2D
 	var nearest_squared := INF
 	for node: Node in get_tree().get_nodes_in_group(&"ink_enemies"):
 		var enemy: Node2D = node as Node2D
 		if enemy == null or enemy.is_queued_for_deletion():
 			continue
-		var squared: float = global_position.distance_squared_to(enemy.global_position)
-		if squared >= nearest_squared:
+		var offset := enemy.global_position - global_position
+		var score := preferred_offset.distance_squared_to(offset)
+		if score >= nearest_squared:
 			continue
+		var squared := offset.length_squared()
 		var hurt_radius: float = enemy.call(&"hurt_radius") if enemy.has_method(&"hurt_radius") else 0.0
 		if squared > (reach + hurt_radius) * (reach + hurt_radius):
 			continue
@@ -279,11 +298,12 @@ func _nearest(reach: float) -> Node2D:
 			if sqrt(squared) + hurt_radius < minimum:
 				continue
 		best = enemy
-		nearest_squared = squared
+		nearest_squared = score
 	return best
 
 
 func _strike(beat: WorkshopAttack.Beat) -> void:
+	_windup_target = null
 	var center: Vector2 = global_position + beat.origin.rotated(_axis.angle())
 	if attack.mode == WorkshopSliceConfig.Mode.PROJECTILES:
 		_fire(center)
@@ -302,7 +322,6 @@ func _strike(beat: WorkshopAttack.Beat) -> void:
 		if attack.mode == WorkshopSliceConfig.Mode.LOB:
 			distance = clampf(_target_distance - beat.origin.x, -beat.origin.x, attack.reach)
 		if attack.mode == WorkshopSliceConfig.Mode.CANE:
-			_seal_target = null
 			center += _axis * minf(_target_distance, attack.reach)
 			distance = 0.0
 		field.setup(attack, center, _axis, distance)
@@ -463,6 +482,7 @@ func _fire(center: Vector2) -> void:
 		var direction: Vector2 = ray.rotated(_axis.angle())
 		var shot: InkProjectile = PROJECTILE.instantiate() as InkProjectile
 		shot.position = _shots.to_local(center + direction * attack.star_radius)
+		var damage := attack.damage
 		match attack.form:
 			GridPatternRecognizer.Form.BOW:
 				shot.motif = InkProjectile.Motif.ARROW
@@ -472,8 +492,11 @@ func _fire(center: Vector2) -> void:
 				shot.motif = InkProjectile.Motif.BOLT
 			GridPatternRecognizer.Form.STAR:
 				shot.motif = InkProjectile.Motif.STAR
+				shot.lead_star = ray.is_equal_approx(Vector2.RIGHT)
+				if not shot.lead_star:
+					damage = attack.side_damage
 		shot.confirmed_hit_spark = true
-		shot.setup(direction, attack.speed, attack.reach, attack.damage, attack.knockback, attack.penetration, false, attack.color)
+		shot.setup(direction, attack.speed, attack.reach, damage, attack.knockback, attack.penetration, false, attack.color)
 		_shots.add_child(shot)
 		if shot.motif == InkProjectile.Motif.FISH:
 			shot.prey = shot.nearest_prey(first_prey)
@@ -485,6 +508,11 @@ func _fire(center: Vector2) -> void:
 func _draw() -> void:
 	if attack == null:
 		return
+	if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and has_pending_beat():
+		var landing := _impact_offset()
+		var locked := _age >= attack.hammer_raised_at
+		draw_circle(landing, attack.reach, Color(attack.color, 0.10 if locked else 0.045))
+		draw_arc(landing, attack.reach, 0.0, TAU, 48, Color(attack.color, 0.65 if locked else 0.32), 1.8, true)
 	for trail: Trail in _trails:
 		var center: Vector2 = to_local(trail.center)
 		var fade: float = clampf(trail.left / TRAIL_S, 0.0, 1.0)

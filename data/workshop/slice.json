@@ -70,10 +70,10 @@
     },
     "STAR": {
       "title": "杨桃",
-      "summary": "五角同时发射，每颗杨桃弹可穿透一次。",
+      "summary": "五角齐射。正前方的亮星伤害更高，每弹最多命中两个目标。",
       "color": "#a26c15",
       "mode": "projectiles",
-      "damage": 17,
+      "damage": 21, "side_damage": 17,
       "cooldown_s": 0.85,
       "knockback_px_s": 70,
       "reach_px": 230,

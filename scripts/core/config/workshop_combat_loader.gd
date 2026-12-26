@@ -59,6 +59,8 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		"hammer":
 			if not handled_hammer:
 				fields.append("impact_offset_px")
+	if form_name == "STAR":
+		fields.append("side_damage")
 	check.keys(row, fields)
 	_label(check, row, result)
 	result.mode = MODES.get(mode_id, WorkshopSliceConfig.Mode.SWEEP)
@@ -101,6 +103,8 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 				result.penetration = check.child("penetration").integer(row.get("penetration"), 1)
 			result.shot_count = check.child("shot_count").integer(row.get("shot_count"), 1, 9)
 			var radial := form_name == "STAR"
+			if radial:
+				result.side_damage = check.child("side_damage").number(row.get("side_damage"), 0.000001, result.damage)
 			result.spread_deg = check.child("spread_deg").number(row.get("spread_deg"), 0.0, 360.0 if radial else 180.0)
 			if radial and (result.shot_count != 5 or result.spread_deg != 360.0 or result.penetration != 2):
 				check.error("shot_count", "star needs five radial shots with one penetration each")

@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.8
+# 几何墨迹 · M3 3.9
 
-**M3 3.8 试笔沙盒新增连续出怪，重构武器形态识别并修复旋转误判**
+**M3 3.9 优化移动锤击、手杖落印与杨桃主星弹**
 
-用 Godot 4.7.2 导入 [3.8 源码](https://github.com/xlwy77/geometric-ink/tree/3.8) 后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.8.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.9.exe`，可按文末命令导出。
+
+锤子举起时看淡圈微调走位，下砸时朝向锁定。手杖落印前跟随目标，落印后把第二批敌人带进同一圈。杨桃正面的亮心星弹伤害 21，四路侧弹仍为 17。
 
 **四向识别。** 鱼可以向上、下、左、右画，交点拆笔仍能识别。眼睛可横画或竖画。折角与雷电按图形自身选取握点和出手方向。[竖鱼实机画面](docs/specs/m3-7-vertical-fish.png) · [画法与反例](docs/design/十四种简笔画法.md) · [添加与修改识别规则](docs/design/武器形态识别规则.md)
 
@@ -378,5 +380,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.8.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.9.exe
 ```

@@ -631,7 +631,10 @@ func _refresh() -> void:
 			changes.append("柄长 %.2f 格 · 锤头面积 %.2f 平方格" % [identified.hammer_handle_length, identified.hammer_head_area])
 		else:
 			changes.append("跨度 %.2f 格" % _resolved.span)
-		changes.append("单击 %.0f" % _resolved.damage)
+		if _resolved.side_damage > 0.0:
+			changes.append("主星 %.0f · 侧星 %.0f" % [_resolved.damage, _resolved.side_damage])
+		else:
+			changes.append("单击 %.0f" % _resolved.damage)
 		if identified.shape == GridPatternRecognizer.Shape.TRIANGLE:
 			changes.append("最小内角 %.1f°" % identified.min_angle_deg)
 		var before := _equipped.thickness if _equipped != null else 0

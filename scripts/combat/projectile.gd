@@ -10,6 +10,7 @@ var tint: Color = InkArt.TEAL
 var confirmed_hit_spark: bool = false
 enum Motif { DEFAULT, STAR, FISH, ARROW, BOLT, SPARK }
 var motif := Motif.DEFAULT
+var lead_star := false
 var prey: Node2D
 var _age := 0.0
 var _damage: float = 0.0
@@ -127,7 +128,9 @@ func _draw() -> void:
 			draw_polyline(PackedVector2Array([Vector2(-3, -5), Vector2(5, 0), Vector2(-3, 5)]), tint, 2.4, true)
 			return
 		Motif.STAR:
-			draw_colored_polygon(GridPatternRecognizer.Sketch.star_outline(8.0).slice(0, 10), tint)
+			draw_colored_polygon(GridPatternRecognizer.Sketch.star_outline(10.0 if lead_star else 8.0).slice(0, 10), tint)
+			if lead_star:
+				draw_circle(Vector2.ZERO, 2.5, InkArt.PAPER)
 			return
 		Motif.FISH:
 			var flap := sin(_age * 28.0) * 3.0

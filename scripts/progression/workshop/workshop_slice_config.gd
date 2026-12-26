@@ -24,6 +24,7 @@ class CombatProfile extends Resource:
 	@export_storage var color: Color
 	@export_storage var mode: Mode
 	@export_storage var damage: float
+	@export_storage var side_damage: float
 	@export_storage var reach: float
 	@export_storage var cooldown: float
 	@export_storage var knockback: float

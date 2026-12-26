@@ -25,6 +25,7 @@ var span: float
 var reach: float
 var cooldown: float
 var damage: float
+var side_damage: float
 var knockback: float
 var thickness: int
 var speed: float
@@ -130,7 +131,9 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 			result.cleave_end = Vector2.RIGHT * GRIP_RADIUS + result._tip * 1.55
 			result.reach = result.cleave_end.x + result.effect_radius
 	result.thickness = identified.thickness
-	result.damage = profile.damage * (1.0 + config.thick_damage_bonus * identified.thickness)
+	var multiplier := 1.0 + config.thick_damage_bonus * identified.thickness
+	result.damage = profile.damage * multiplier
+	result.side_damage = profile.side_damage * multiplier
 	result.knockback = profile.knockback * (1.0 + config.thick_knockback_bonus * identified.thickness)
 	result.speed = profile.speed
 	result.penetration = profile.penetration

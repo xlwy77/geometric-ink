@@ -62,12 +62,15 @@ func _run() -> void:
 			game._spawn_dummy(WeaponSandbox.TargetKind.DUMMY, game.START + end, game.START)
 		var shots := 0
 		var forks := 0
+		var volley := {}
 		for frame in 68:
 			await physics_frame
 			var amount := 0
 			for child in game.player_effects.get_children():
 				if child is InkProjectile:
 					amount += 1
+					if rule.form == Form.STAR and volley.size() < 5:
+						volley[child.get_instance_id()] = [child.lead_star, child.hitbox.damage]
 					if child.motif == InkProjectile.Motif.SPARK and not child.is_queued_for_deletion():
 						forks += 1
 			shots = maxi(shots, amount)
@@ -77,6 +80,8 @@ func _run() -> void:
 		match rule.form:
 			Form.STAR:
 				_check(shots == 5, name + " five simultaneous rays")
+				_check(volley.values().count([true, 21.0]) == 1 and volley.values().count([false, 17.0]) == 4,
+					"only the leading star gets opening dot damage")
 				var middle := game.targets.get_child(1) as SandboxDummy
 				var last := game.targets.get_child(2) as SandboxDummy
 				_check(middle.health.current < middle.health.maximum and last.health.current == last.health.maximum,"each star shot can hit exactly two aligned dummies")
@@ -120,6 +125,12 @@ func _dummy(game: WeaponSandbox, x: float, y := 0.0) -> SandboxDummy:
 
 func _combat_changes(game: WeaponSandbox) -> void:
 	var weapon := game.combat_weapon
+	_equip_example(game, Form.STAR)
+	var moving := _dummy(game, 136)
+	await _ticks(4)
+	moving.global_position += Vector2.DOWN * 68
+	await _ticks(26)
+	_check(moving.health.current == moving.health.maximum - 21, "lead star follows lateral movement before launch")
 	var umbrella := _equip_example(game, Form.UMBRELLA)
 	var front := _dummy(game, 55)
 	var rear := _dummy(game, -80)
