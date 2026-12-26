@@ -11,7 +11,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "builds/GeometryInk-M3.4-ShapeLibrary.exe"
+LIBRARY_VERSION = "3.4"
+OUTPUT = ROOT / f"builds/GeometryInk-M{LIBRARY_VERSION}-ShapeLibrary.exe"
 SCENE = "scenes/weapon_shape_library.tscn"
 REFERENCE_IDS = {
     "shape_f0081af2904f755245aa21c99849bd80",  # 锤子
@@ -101,14 +102,13 @@ def stage_project(project):
     references = reference_shapes(ROOT / "design/weapon_shapes")
     (project / "reference_shapes.json").write_text(json.dumps(references, ensure_ascii=False), encoding="utf-8")
 
-    # Only inherit the version, window setup and renderer from the game.
+    # The standalone library keeps its own release number.
     source = (ROOT / "project.godot").read_text(encoding="utf-8")
-    version = re.search(r'^config/version="[^"]+"$', source, re.M)[0]
     settings = f'''config_version=5
 
 [application]
 config/name="GeometryInkShapeLibrary"
-{version}
+config/version="{LIBRARY_VERSION}"
 run/main_scene="res://{SCENE}"
 '''
     for section in ("display", "rendering"):

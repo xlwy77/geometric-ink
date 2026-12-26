@@ -41,7 +41,7 @@ static func error(a: Array[BoardStroke], b: Array[BoardStroke], rules: BoardRule
 				return "线段重叠了，请错开后再相接。"
 	# Named composites may contain a pupil inside a frame, or a shaft
 	# crossing a string/bar. Never relax connectivity for arbitrary strokes.
-	if not GridPatternRecognizer.Sketch.composite(lines).is_empty():
+	if GridPatternRecognizer.matches_composite(lines, rules):
 		return ""
 	# Require one connected component, including any previously detached ink.
 	# An endpoint on a segment counts, but two crossing interiors do not.

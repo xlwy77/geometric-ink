@@ -1,8 +1,16 @@
-# 几何墨迹 · M3 3.7
+# 几何墨迹 · M3 3.8
+
+**M3 3.8 试笔沙盒新增连续出怪，重构武器形态识别并修复旋转误判**
+
+用 Godot 4.7.2 导入 [3.8 源码](https://github.com/xlwy77/geometric-ink/tree/3.8) 后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.8.exe`，可按文末命令导出。
+
+**四向识别。** 鱼可以向上、下、左、右画，交点拆笔仍能识别。眼睛可横画或竖画。折角与雷电按图形自身选取握点和出手方向。[竖鱼实机画面](docs/specs/m3-7-vertical-fish.png) · [画法与反例](docs/design/十四种简笔画法.md) · [添加与修改识别规则](docs/design/武器形态识别规则.md)
+
+**试笔沙盒连续出怪。** 进沙盒点左上角「连续出怪」，用 WASD 走位，按 Tab 暂停换装。每 15 秒升一档，105 秒后保持第 8 档，清场重置。[实战画面](docs/specs/m3-7-stream.png) · [20 种武器与 5 组双持实测](docs/design/试笔沙盒-连续出怪武器实测.md)
 
 **M3 3.7 新增12种实战武器与圆规工具，优化武器攻击机制及角色动作**
 
-[3.7 源码](https://github.com/xlwy77/geometric-ink/tree/3.7)可用 Godot 4.7.2 导入，按 F5 启动。12 件简笔武器已从形态库接入正式四波和试笔沙盒。Windows 试玩包需本地导出，文件名为 `builds/GeometryInk-M3.7-preview-Compass.exe`。
+[3.7 标签源码](https://github.com/xlwy77/geometric-ink/tree/3.7)可用 Godot 4.7.2 导入，按 F5 启动。12 件简笔武器已从形态库接入正式四波和试笔沙盒。标签对应的旧构建 `builds/GeometryInk-M3.7-preview-Compass.exe` 保留手动放怪，连续出怪在后续开发版中加入。
 
 ![3.7 武器动作与双持对照](docs/specs/m3-7-motion.png)
 
@@ -114,6 +122,12 @@ Windows 双击仓库根目录的[打开武器形态库.cmd](打开武器形态�
 
 在启动菜单选择「试笔沙盒」。开发时也可在 Godot 编辑器打开 [`scenes/weapon_sandbox.tscn`](scenes/weapon_sandbox.tscn) 后按 **F6**，或在工程目录运行 `godot --path . res://scenes/weapon_sandbox.tscn`，跳过菜单直接启动。
 
+**连续实战。** 点「连续出怪」，四边持续来敌。每 15 秒增加密度与新敌人的强度，第 2 档开始加入狙击，第 3 档开始加入壁垒。第 8 档持续补怪，同场最多 40 个自动敌人。仍可另外手放最多 16 个木桩或敌人。
+
+- 「暂停出怪」暂停计时和入场，场内仍会战斗并计数。「继续出怪」接着原来的进度。**Tab** 打开画板才会冻结全部战斗。换装会保留本轮读数。
+- 顶栏的入场数、场上数、击杀和实伤只统计自动敌人。实伤按实际扣血累计。承伤、倒下和首次倒下时间包含手动敌人的影响。暂停出怪期间首次倒下记作暂停时的出怪时刻。
+- 比较两套装备时，记录读数后依次点「清场」「复位玩家」，再换装开启新一轮。清场会停止出怪，重置强度、统计和入场序列，保留武器、黑墨与当前耐久。复位玩家只重置角色状态与站位。
+
 **试画二阶锤子。** 在全新的沙盒按 **Tab**。保留起手的两格横线作柄。在它的右端画一根两格竖线，让柄端正好接在竖线中点。再向右画一格，把矩形封闭，按「应用」。右侧可直接比较原木棍和新锤柄的长度。选择「普通木桩」「正前」，点「按预设生成」，即可看角色双手抡锤并在落点打出冲击圈。把柄接长会砸得更远，把锤头画大则扩大冲击圈。正式四波沿用同一画法和黑墨报价。
 
 - **Tab** 或工具栏「画板」随时暂停作画。「应用」原地换装，留住目标和敌方射击，清掉旧武器的连击、回旋镖、其他玩家弹和残影；「取消」或再次按 **Tab** 按原样返回。画板里仍可用 **Ctrl+Z** 撤销。
@@ -212,7 +226,7 @@ res://
 ### Git 仓库范围
 
 - **纳入版本控制：**`project.godot`、`export_presets.cfg`、`scenes/`、`scripts/`、`data/`、`design/weapon_shapes/`、`tests/`、`docs/` 和项目说明。引擎生成的 `*.gd.uid` 是脚本的稳定标识，跟脚本一起提交。
-- **本地构建产物**保存在 `builds/`。顶层是日常构建，`3.4/` 存放本次发布的形态库 EXE 和游戏 ZIP，`archive/M2/` 存放旧版与试玩 ZIP，`previews/` 存放截图和设计预览，`qa/` 存放测试资料。版本库只维护目录说明和 Godot 导入忽略标记。干净检出可用 F5 运行，或按文末命令重新导出。[构建目录说明](builds/目录说明.txt)
+- **本地构建产物**保存在 `builds/`。顶层是日常构建，`3.4/` 存放 3.4 发布时的形态库 EXE 和游戏 ZIP，`archive/M2/` 存放旧版与试玩 ZIP，`previews/` 存放截图和设计预览，`qa/` 存放测试资料。版本库只维护目录说明和 Godot 导入忽略标记。干净检出可用 F5 运行，或按文末命令重新导出。[构建目录说明](builds/目录说明.txt)
 - `docs/几何墨迹-总设计蓝图.md` 是现行设计与进度的唯一维护源。`docs/history/` 保存历史记录，`docs/specs/` 保存设计样例，游戏运行只读 `data/`。
 
 ## 2. 项目设置
@@ -344,6 +358,12 @@ RunResult (Control, Full Rect, 初始隐藏) — ui/run_result.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/shape_library_test.gd
 ```
 
+额外的[连续出怪对比脚本](tests/sandbox_trials.gd)按固定走位复测武器，不随日常回归自动运行。例如用干草叉和弓箭双持跑 90 秒，每 30 秒输出一行累计读数。编号、对照方法和限制见[实测报告](docs/design/试笔沙盒-连续出怪武器实测.md)。
+
+```powershell
+godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd -- --seconds=90 --interval=30 --pair=14,18 --path=clockwise
+```
+
 回归范围包括：两种模式的菜单入口；新版配方、波次、切片和形状配置；格点等价、整笔／拆笔同价、扩格、T 接点、原笔退款与撤销；同格笔迹等长、按原图放大、投掷时的笔迹碰撞、枪口与锤头落点。沙盒和四波重点复查回旋镖去返程、当前手位接回、单次投掷去重、换装／切波清理、旧双翼对照隔离、两档三角射击、波末安全回收和同帧死亡优先。旧 `smoke_test.gd` 仍用于验证三分钟胜局、旧武器闭合与原有暂停升级。
 
 真人复验建议先在沙盒用「射程内外」对照棍尖、锤击圆和枪口，用「正前＋两翼」以及真实追兵试回旋镖：掷出后横移，观察返程是否朝当前手位改变。再打一局最新正式四波，确认不同武器的动作与范围一眼可辨、接长后差别明显，以及知道怎么补成三角后是否还愿意留折角、用走位接回。技术检查与自动通关不替代这轮真人复验。
@@ -358,5 +378,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/shape_library_test
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.7-preview-Compass.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.8.exe
 ```

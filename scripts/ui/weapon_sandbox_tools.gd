@@ -7,17 +7,21 @@ signal budget_requested(amount_centi: int, unlimited: bool)
 signal budget_rejected(message: String)
 signal preset_requested(target_kind: int, preset: int)
 signal placement_changed(enabled: bool)
+signal streaming_requested(enabled: bool)
 signal clear_requested
 signal reset_requested
 
 var target_picker: OptionButton
 var preset_picker: OptionButton
 var placement_button: Button
+var stream_button: Button
 var fold_comparison_button: Button
 var _budget_mode: OptionButton
 var _budget: LineEdit
 var _set_budget: Button
 var _summary: Label
+var _stream_stats: Label
+var _stream_totals: Label
 var _budget_centi: int
 
 
@@ -38,8 +42,22 @@ func _ready() -> void:
 	frame.add_child(toolbar)
 	var session: HBoxContainer = HBoxContainer.new()
 	toolbar.add_child(session)
-	var title: Label = _label(session, "试笔沙盒", 19)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(session, "试笔沙盒", 19)
+	session.add_child(VSeparator.new())
+	stream_button = _button(session, "连续出怪", Callable())
+	stream_button.toggle_mode = true
+	stream_button.tooltip_text = "敌人从场边持续入场。暂停出怪时，场内敌人仍会战斗。清场可重置强度与统计。"
+	stream_button.add_theme_color_override(&"font_color", InkArt.TEAL)
+	stream_button.add_theme_color_override(&"font_pressed_color", InkArt.PAPER)
+	stream_button.add_theme_color_override(&"font_hover_pressed_color", InkArt.PAPER)
+	stream_button.add_theme_stylebox_override(&"pressed", InkType.box(InkArt.TEAL, InkArt.TEAL))
+	stream_button.add_theme_stylebox_override(&"hover_pressed", InkType.box(InkArt.TEAL, InkArt.TEAL))
+	stream_button.toggled.connect(func(enabled: bool) -> void: streaming_requested.emit(enabled))
+	_stream_stats = _label(session, "", 15)
+	_stream_stats.add_theme_color_override(&"font_color", InkArt.TEAL)
+	_stream_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stream_stats.clip_text = true
+	_stream_stats.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_button(session, "画板 [Tab]", func() -> void: workshop_requested.emit())
 	fold_comparison_button = _button(session, "折角：回旋", Callable())
 	fold_comparison_button.toggle_mode = true
@@ -74,9 +92,22 @@ func _ready() -> void:
 	placement_button.toggled.connect(func(enabled: bool) -> void: placement_changed.emit(enabled))
 	_button(targets, "复位玩家", func() -> void: reset_requested.emit())
 	_button(targets, "清场", func() -> void: clear_requested.emit())
+	_stream_totals = _label(targets, "", 15)
+	_stream_totals.add_theme_color_override(&"font_color", InkArt.TEAL)
+	_stream_totals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stream_totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_stream_totals.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_stream_totals.tooltip_text = "入场、场上、击杀和实伤仅统计连续出怪。承伤与倒下包括手动敌人。暂停出怪期间仍会记录战斗。"
 
 	_summary = _label(toolbar, "", 13)
 	_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
+func sync_stream(active: bool, started: bool, stats: String, totals: String) -> void:
+	stream_button.set_pressed_no_signal(active)
+	stream_button.text = "暂停出怪" if active else ("继续出怪" if started else "连续出怪")
+	_stream_stats.text = stats if started else "  数量与强度逐步提升，清场重置"
+	_stream_totals.text = totals if started else ""
 
 
 func sync_fold_comparison(enabled: bool) -> void:

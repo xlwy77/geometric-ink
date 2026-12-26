@@ -1,6 +1,9 @@
 《几何墨迹》本机构建目录
 
-GeometryInk-M3.7-preview-Compass.exe 当前试玩版。12 件简笔武器、圆规与三点弧。沙盒按 Tab，从「画法参考」选一件，载入当前栏，应用后生成木桩。正式波间可照金线手绘。
+GeometryInk-M3.8.exe 当前试玩版。连续出怪、实战统计、四向形态识别。进入试笔沙盒按 Tab 换装，点「连续出怪」。
+GeometryInk-M3.7-preview-Rotation.exe 四向识别预览版。保留连续出怪。支持横竖画鱼和眼睛，统一旋转后的折角和雷电出手位置。试笔沙盒按 Tab，在空栏手绘测试。
+GeometryInk-M3.7-preview-Stream.exe 连续出怪初版。试笔沙盒点「连续出怪」，每 15 秒加压，最高第 8 档。暂停出怪后场内继续战斗。Tab 暂停换装，清场重开统计，复位玩家恢复耐久和站位。
+GeometryInk-M3.7-preview-Compass.exe 3.7 圆规版。12 件简笔武器、圆规与三点弧。沙盒按 Tab，从「画法参考」选一件，载入当前栏，应用后生成木桩。正式波间可照金线手绘。
 GeometryInk-M3.6-Fusion.exe          自由融合版。进入「试笔沙盒」按 Tab，或在正式四波的波间打开画板。选中一件点「融合」，可试拼另一件、预览攻击，确认后可在提交前撤销。
 GeometryInk-M3.5-SharedBoard.exe     9×7 共享画板，两件武器和四件备用素材可同板摆放。
 GeometryInk-M3.5-preview-Loadout.exe 3.5 开发中的六栏初版，画板一次只显示一件。

@@ -2,7 +2,11 @@ class_name WorkshopPatternLoader
 extends RefCounted
 
 static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, rules: BoardRules) -> void:
-	var rows: Array = check.list(value, 1, 128)
+	var rows: Array = check.list(value, 1, 1024)
+	# Validate each template with just its own rule. Do not deep-copy all
+	# previous templates on every iteration of a large catalog.
+	var template_rules := rules.copy()
+	var geometry_ids := GridPatternRecognizer.geometry_ids()
 	var seen_forms: Dictionary[int, bool] = {}
 	var signatures: Dictionary[String, WorkshopPatternRule] = {}
 	for i: int in rows.size():
@@ -22,8 +26,8 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, rules:
 		if rule.form == GridPatternRecognizer.Form.EMPTY:
 			at.error("variant_id", "shape/variant has no attack profile in the current slice")
 		rule.priority = at.child("priority").integer(row.get("priority"), -2147483648)
-		rule.geometry_rule_id = StringName(at.child("geometry_rule_id").text(row.get("geometry_rule_id"), GridPatternRecognizer.geometry_ids()))
-		_template(row.get("template"), at.child("template"), rule, rules)
+		rule.geometry_rule_id = StringName(at.child("geometry_rule_id").text(row.get("geometry_rule_id"), geometry_ids))
+		_template(row.get("template"), at.child("template"), rule, template_rules)
 		var signature: String = "%s:%d" % [rule.geometry_rule_id, rule.priority]
 		if signatures.has(signature):
 			at.error("priority", "same geometry and priority as %s but a different result or rule ID" % signatures[signature].id)
@@ -36,7 +40,7 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, rules:
 			check.error("", "missing pattern for %s" % name)
 
 
-static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternRule, board: BoardRules) -> void:
+static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternRule, template_rules: BoardRules) -> void:
 	var row: Dictionary = check.object(value)
 	check.keys(row, ["grid_size", "points", "edges"])
 	var side: int = check.child("grid_size").integer(row.get("grid_size"), 2, BoardRules.MAX_AXIS)
@@ -49,7 +53,7 @@ static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternR
 			point_list.item(i).error("", "duplicate template point")
 		rule.template_points.append(point)
 	var edge_list: ConfigCheck = check.child("edges")
-	var edges: Array = edge_list.list(row.get("edges"), 1, board.stroke_limit)
+	var edges: Array = edge_list.list(row.get("edges"), 1, template_rules.stroke_limit)
 	if points.size() < 2:
 		return
 	var lines: Array[BoardStroke] = []
@@ -88,11 +92,10 @@ static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternR
 		rule.template_edges.append(Vector2i(from, to))
 	if used.size() != points.size():
 		point_list.error("", "template contains unused points")
-	var template_rules: BoardRules = board.copy()
 	template_rules.grid_size = rule.template_grid_size
-	template_rules.patterns.clear()
+	template_rules.patterns.assign([rule])
 	var facts: GridPatternRecognizer.MatchResult = GridPatternRecognizer.recognize(lines, template_rules)
 	var profile: Dictionary = WorkshopForms.PROFILES.get(GridPatternRecognizer.Form.keys()[rule.form], {})
 	if facts.usable_strokes.size() != lines.size() or facts.shape != profile.get("topology", GridPatternRecognizer.Shape.NONE) \
-		or not GridPatternRecognizer.matches_geometry(facts, template_rules, rule.geometry_rule_id):
+		or facts.rule_id != rule.id:
 		check.error("", "template does not satisfy its declared topology and geometry")

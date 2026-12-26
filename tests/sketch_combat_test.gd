@@ -90,6 +90,7 @@ func _run() -> void:
 			Form.BOW: _check(dealt >= 2 * game.combat_weapon.attack.damage, name + " rapid fire")
 			Form.CANE: _check(dealt >= 2 * game.combat_weapon.attack.damage, name + " second pulse")
 	await _combat_changes(game)
+	await _vertical_fish()
 	await _formal()
 	print("INK SKETCH COMBAT %s (%d assertions)" % ["PASS" if failures == 0 else "FAILED", checks])
 	quit(0 if failures == 0 else 1)
@@ -340,6 +341,37 @@ func _tap(point: Vector2) -> void:
 		event.position = point
 		event.global_position = point
 		root.push_input(event, true)
+
+
+func _vertical_fish() -> void:
+	change_scene_to_file("res://scenes/weapon_sandbox.tscn")
+	await scene_changed
+	var game := current_scene as WeaponSandbox
+	var board := game.editor
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_TAB
+		event.pressed = down
+		root.push_input(event, true)
+	await process_frame
+	_tap(board.slot_cards[3].get_global_rect().get_center())
+	var path := [Vector2i(3, 1), Vector2i(5, 1), Vector2i(3, 3), Vector2i(4, 4), Vector2i(5, 3), Vector2i(3, 1)]
+	for i in range(1, path.size()):
+		for point in [path[i - 1], path[i]]:
+			_tap(board.grid.get_global_transform_with_canvas() * board.grid.cell_center(point))
+	_check(board._draft.slot_strokes(3).size() == 5 and board._plan.spent == 4190,
+		"vertical fish in reserve 2 costs 41.9 ink")
+	_check(board._resolved != null and board._resolved.form == Form.FISH, "vertical fish reserve preview")
+	board._transfer(3, 0)
+	_tap(board.depart_button.get_global_rect().get_center())
+	_check(not paused and game.combat_weapon.equipped_form == Form.FISH, "vertical fish equipped from reserve")
+	var target := _dummy(game, 120)
+	await _ticks(12)
+	var fish := game.player_effects.get_children().filter(func(child: Node) -> bool:
+		return child is InkProjectile and child.motif == InkProjectile.Motif.FISH)
+	_check(fish.size() == 2, "vertical fish launches two fish projectiles")
+	await _ticks(40)
+	_check(target.health.current < target.health.maximum, "vertical fish damages a dummy")
 
 
 func _formal() -> void:

@@ -13,6 +13,7 @@ const TARGET_ENEMIES: Dictionary[TargetKind, StringName] = {
 const START: Vector2 = Vector2(576, 398)
 const MAX_TARGETS: int = 16
 const ENEMY_SCENE: PackedScene = preload("res://scenes/actors/enemy.tscn")
+const Stream = preload("res://scripts/progression/sandbox_stream.gd")
 
 class Reading:
 	var serial: int
@@ -34,9 +35,11 @@ var _next_serial: int = 1
 var _readings: Dictionary[int, Reading] = {}
 var _notice: String = "WASD 移动 · 按预设生成，或在场内点放目标。"
 var _catalog: ContentCatalog
+var stream := Stream.new()
 
 @onready var player: InkPlayer = $Player
 @onready var targets: Node2D = $Targets
+@onready var stream_targets: Node2D = $StreamTargets
 @onready var player_effects: Node2D = $PlayerEffects
 @onready var enemy_shots: Node2D = $EnemyShots
 @onready var tools: WeaponSandboxTools = $UI/Tools
@@ -53,6 +56,7 @@ func _ready() -> void:
 	ledger.set_sandbox_budget(_finite_ink, unlimited)
 	player.global_position = START
 	player.health.died.connect(_restore_health)
+	player.health.damaged.connect(_record_damage_taken)
 	player.health.changed.connect(_on_player_health_changed)
 	player.rack.mount(player, WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes()), player_effects)
 	tools.workshop_requested.connect(_toggle_workshop)
@@ -63,10 +67,12 @@ func _ready() -> void:
 	tools.placement_changed.connect(_set_placement)
 	tools.clear_requested.connect(clear_field)
 	tools.reset_requested.connect(reset_player)
+	tools.streaming_requested.connect(set_streaming)
 	editor.departure_requested.connect(_apply)
 	editor.cancel_requested.connect(_cancel)
 	tools.sync_fold_comparison(_comparison_fold)
 	tools.sync_budget(_finite_ink, unlimited)
+	_refresh_stream()
 	_refresh_status()
 
 
@@ -238,12 +244,44 @@ func _spawn_dummy(kind: TargetKind, point: Vector2, reference: Vector2) -> void:
 	_track(dummy, dummy.health)
 
 
-func _spawn_enemy(id: StringName, point: Vector2) -> void:
+func _spawn_enemy(id: StringName, point: Vector2, automatic := false) -> void:
 	var enemy: InkEnemy = ENEMY_SCENE.instantiate() as InkEnemy
-	enemy.position = targets.to_local(point)
-	enemy.setup(_catalog.enemy(id), player, enemy_shots, 1, 0.5)
-	targets.add_child(enemy)
-	_track(enemy, enemy.health)
+	var parent := stream_targets if automatic else targets
+	enemy.position = parent.to_local(point)
+	enemy.setup(_catalog.enemy(id), player, enemy_shots, stream.stage if automatic else 1, config.spawn_variation)
+	parent.add_child(enemy)
+	if automatic:
+		enemy.health.damaged.connect(stream.record_damage)
+		enemy.defeated.connect(stream.record_kill)
+	else:
+		_track(enemy, enemy.health)
+
+
+func set_streaming(enabled: bool) -> void:
+	if editing:
+		return
+	_disarm()
+	stream.active = enabled
+	stream.started = stream.started or enabled
+	_refresh_stream()
+	if enabled:
+		_set_notice("四边来敌，每 %d 秒加压至第 %d 档。清场重置。" % [Stream.STAGE_SECONDS, Stream.INTERVALS.size()])
+	else:
+		_set_notice("已暂停出怪，场上敌人仍会行动。")
+
+
+func _record_damage_taken(amount: float) -> void:
+	stream.record_hit(amount, player.health.current <= 0.0)
+
+
+func _refresh_stream() -> void:
+	var stats := "  %s   强度 %d/%d   场上 %d/%d   击杀 %d   倒下 %d" % [
+		InkRules.clock_text(stream.elapsed), stream.stage, Stream.INTERVALS.size(), stream.spawned - stream.kills,
+		stream.limit(), stream.kills, stream.defeats]
+	var totals := "入场 %d    实伤 %.0f    承伤 %.0f    首次倒下 %s" % [
+		stream.spawned, stream.damage, stream.taken,
+		InkRules.clock_text(stream.first_defeat) if stream.defeats else "—"]
+	tools.sync_stream(stream.active, stream.started, stats, totals)
 
 
 func _track(target: Node2D, health: HealthComponent) -> void:
@@ -274,6 +312,9 @@ func clear_field() -> void:
 		return
 	_disarm()
 	_clear_children(targets)
+	_clear_children(stream_targets)
+	stream = Stream.new()
+	_refresh_stream()
 	_clear_children(player_effects)
 	_clear_children(enemy_shots)
 	for weapon in player.rack.equipped_weapons():
@@ -318,7 +359,11 @@ func _refresh_status() -> void:
 		"无限试画" if unlimited else "黑墨 %s" % BoardRules.format_ink(ledger.balance), _notice])
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if stream.due(delta, stream_targets.get_child_count()):
+		_spawn_enemy(stream.enemy_id(stream_targets), stream.entry(player.global_position), true)
+	if stream.started and Engine.get_physics_frames() % 6 == 0:
+		_refresh_stream()
 	if not _readings.is_empty():
 		queue_redraw()
 

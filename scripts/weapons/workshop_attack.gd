@@ -222,9 +222,6 @@ func _build_ink(strokes: Array[BoardStroke], identified: GridPatternRecognizer.M
 	if not identified.sketch.is_empty() and not identified.rule_id.is_empty():
 		root = identified.sketch.grip
 		end = identified.sketch.tip
-	elif action == WorkshopSliceConfig.Action.HAMMER_SLAM:
-		root = identified.hammer_grip
-		end = identified.hammer_head_center
 	elif mode == WorkshopSliceConfig.Mode.PROJECTILES:
 		var lattice: Array[Vector2i] = []
 		for point in points:

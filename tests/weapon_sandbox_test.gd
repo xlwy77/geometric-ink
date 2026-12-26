@@ -45,8 +45,120 @@ func _run() -> void:
 		return
 	await scene_changed
 	await _hammer_from_starter(current_scene as WeaponSandbox)
+	_stream_timing()
+	await _continuous_trial(current_scene as WeaponSandbox)
 	print("INK WEAPON SANDBOX %s (%d assertions)" % ["PASS" if _failures == 0 else "FAILED", _checks])
 	quit(0 if _failures == 0 else 1)
+
+
+func _stream_timing() -> void:
+	var stream := WeaponSandbox.Stream.new()
+	stream.active = true
+	var last := 0
+	var count := 0
+	var rising := true
+	for stage in WeaponSandbox.Stream.INTERVALS.size():
+		var start := stream.spawned
+		for frame in 900:
+			stream.due(1.0 / 60.0, 0)
+		count = stream.spawned - start
+		rising = rising and count > last
+		last = count
+	_check(rising and stream.stage == 8 and stream.limit() == 40, "each 15s interval adds pressure up to tier 8")
+	var at_limit := stream.spawned
+	for frame in 1800:
+		stream.due(1.0 / 60.0, stream.limit())
+	_check(stream.spawned == at_limit and stream.due(1.0 / 60.0, 0) and not stream.due(1.0 / 60.0, 1),
+		"after a long time at capacity, freed slots do not cause a burst")
+
+
+func _continuous_trial(game: WeaponSandbox) -> void:
+	game.clear_field()
+	game.reset_player()
+	var toggle := game.tools.stream_button
+	var weapon := game.combat_weapon
+	var balance := game.ledger.balance
+	var equipment := weapon.attack
+	await _ticks(4)
+	_check(not game.stream.started and game.stream_targets.get_child_count() == 0, "idle sandbox stays empty")
+	_click(toggle)
+	await _ticks(3)
+	_check(game.stream.active and game.stream.spawned == 1 and game._readings.is_empty(),
+		"button starts mixed enemies without the individual target captions")
+	if not game.stream.active:
+		return
+	var first := game.stream_targets.get_child(0) as InkEnemy
+	var early_hp := first.health.maximum
+	var original := first.global_position
+	_check(first.kind == InkEnemy.Kind.DOT and first.target == game.player and first.shots == game.enemy_shots,
+		"starts with the same live dot as the official game")
+	_click(toggle)
+	var stopped := game.stream.elapsed
+	await _ticks(80)
+	_check(not game.stream.active and game.stream.elapsed == stopped and game.stream.spawned == 1
+		and first.global_position.distance_to(original) > 50.0, "pause freezes arrivals, not the enemies")
+	first.health.take_damage(999.0)
+	await _ticks(2)
+	_check(game.stream.kills == 1 and game.stream.damage == early_hp, "overkill is excluded and paused enemies count")
+	game._spawn_dummy(WeaponSandbox.TargetKind.DUMMY, game.START + Vector2.RIGHT * 400, game.START)
+	(game.targets.get_child(0) as SandboxDummy).health.take_damage(45.0)
+	_check(game.stream.damage == early_hp and game._readings[1].hits == 1, "manual dummy damage stays independent")
+	_click(toggle)
+	await _ticks(4)
+	_key(KEY_TAB)
+	var empty_time := game.stream.elapsed
+	await _ticks(5)
+	_check(paused and game.stream.active and game.stream.elapsed == empty_time, "workshop pauses the entire trial")
+	game.editor._request_departure()
+	await _ticks(3)
+	_check(not paused and game.stream.active and game.stream.elapsed > empty_time and game.stream.kills == 1,
+		"applying a loadout resumes the same trial")
+	game.player.health.take_damage(150.0)
+	var death_time := game.stream.elapsed
+	_check(game.stream.taken == game.player.health.maximum and game.stream.defeats == 1
+		and game.stream.first_defeat == death_time and game.player.health.current == game.player.health.maximum,
+		"automatic recovery records one defeat and its time")
+	game.reset_player()
+	_check(game.stream.defeats == 1 and game.stream.kills == 1, "player reset does not restart the trial")
+
+	# Advance only the director. No movement or weapon hits until after the cap check.
+	game.player.global_position = InkRules.ARENA.position + Vector2(35, 50)
+	var safe := true
+	var snipers := 0
+	var bulwarks := 0
+	var late_dot: InkEnemy
+	for i in 200:
+		var before := game.stream.spawned
+		game._physics_process(1.0)
+		if before == game.stream.spawned:
+			continue
+		var unit := game.stream_targets.get_child(-1) as InkEnemy
+		safe = safe and unit.global_position.distance_to(game.player.global_position) >= WeaponSandbox.Stream.SAFE_DISTANCE
+		match unit.kind:
+			InkEnemy.Kind.DOT: late_dot = unit
+			InkEnemy.Kind.SNIPER: snipers += 1
+			InkEnemy.Kind.BULWARK: bulwarks += 1
+	_check(safe and late_dot != null and late_dot.health.maximum > early_hp, "safe perimeter and stronger reinforcements")
+	_check(snipers > 0 and snipers <= WeaponSandbox.Stream.MAX_SNIPERS
+		and bulwarks > 0 and bulwarks <= WeaponSandbox.Stream.MAX_BULWARKS, "special enemies join in limited numbers")
+	var capacity := game.stream.limit()
+	_check(game.stream_targets.get_child_count() == capacity and game.targets.get_child_count() == 1,
+		"soft cap keeps manual targets available")
+	game.player.health.take_damage(150.0)
+	_check(game.stream.defeats == 2 and game.stream.first_defeat == death_time, "first defeat time stays stable")
+	late_dot.health.take_damage(999.0)
+	await _ticks(4)
+	_check(game.stream_targets.get_child_count() == capacity and game.stream.kills == 2, "a vacancy refills during sustained pressure")
+	game.tools.clear_requested.emit()
+	_check(not toggle.button_pressed and not game.stream.started and game.stream.elapsed == 0 and game.stream.kills == 0
+		and game.stream.first_defeat < 0.0 and game.stream.damage == 0.0 and game.stream.taken == 0.0
+		and game.stream_targets.get_child_count() == 0 and game.targets.get_child_count() == 0
+		and game.ledger.balance == balance and weapon.attack.form == equipment.form, "clear resets stream only, preserving loadout and ink")
+	game.reset_player()
+	_click(toggle)
+	await _ticks(3)
+	_check((game.stream_targets.get_child(0) as InkEnemy).global_position.distance_to(original) < 4.0, "repeatable opening after clear")
+	game.clear_field()
 
 
 func _hammer_from_starter(sandbox: WeaponSandbox) -> void:

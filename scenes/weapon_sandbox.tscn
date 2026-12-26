@@ -18,6 +18,8 @@ script = ExtResource("2")
 
 [node name="Targets" type="Node2D" parent="."]
 
+[node name="StreamTargets" type="Node2D" parent="."]
+
 [node name="Player" parent="." instance=ExtResource("3")]
 position = Vector2(576, 398)
 
