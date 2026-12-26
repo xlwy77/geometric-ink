@@ -1,6 +1,326 @@
 {
 	"schema_version": 1.0,
 	"shapes": {
+		"shape_060cdd634a568894af0b38f91099c472": {
+			"binding": {
+				"form": "HOURGLASS",
+				"pattern_id": "pattern.hourglass"
+			},
+			"description": "方框中连两条相交的对角线。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n两道沙流向目标汇聚，交汇时减速，散开再伤。把敌人引到沙流交点。\n\n实战规则 pattern.hourglass",
+			"geometry_key": "g1_bbfceea774fdb6f952236060b018e1ef4a1afa807e23fd7ac0601a46089eb598",
+			"id": "shape_060cdd634a568894af0b38f91099c472",
+			"name": "沙漏",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959958.0
+		},
+		"shape_157ef9e84cbdcd1681948e4b9f151f06": {
+			"binding": {
+				"form": "CROWN",
+				"pattern_id": "pattern.crown"
+			},
+			"description": "沿底边画冠座，上侧画三根尖齿，中央齿最高。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n左右两齿先落下，再由中间长齿劈穿正面。横向迎敌，给中齿留出瞄准时间。\n\n实战规则 pattern.crown",
+			"geometry_key": "g1_d641f088e1d27eef421225f92030c294eddc117980692e4c24a0c9bf153e4ca7",
+			"id": "shape_157ef9e84cbdcd1681948e4b9f151f06",
+			"name": "王冠",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							3.0
+						],
+						[
+							0.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							1.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							4.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							1.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							3.0
+						],
+						[
+							0.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959979.0
+		},
+		"shape_1655d93f944fabce3c1f6c1d0fd5575c": {
+			"binding": {
+				"form": "SAIL",
+				"pattern_id": "pattern.sail"
+			},
+			"description": "扁梯形船身的上边接直桅杆，桅杆一侧画三角帆。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n船头推开前路，尾流留下减速水带。往身后放船，沿水带风筝敌人。\n\n实战规则 pattern.sail",
+			"geometry_key": "g1_17b4fedcd8b89f0fcb56a9daf1677897f7c3b849187b41efa6c3a7b00a738aa9",
+			"id": "shape_1655d93f944fabce3c1f6c1d0fd5575c",
+			"name": "帆船",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							3.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							3.0
+						],
+						[
+							3.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							4.0
+						],
+						[
+							1.0,
+							4.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							4.0
+						],
+						[
+							0.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							2.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959992.0
+		},
 		"shape_2c30364d5885a77b13e911fb6cf45921": {
 			"binding": {
 				"form": "WIDE_TRIANGLE",
@@ -268,6 +588,91 @@
 			"tier": 2.0,
 			"updated_at": 1797229119573.0
 		},
+		"shape_3edc8e2454a9219e5af9caad46b48e88": {
+			"binding": {
+				"form": "GEM",
+				"pattern_id": "pattern.gem"
+			},
+			"description": "横线把菱形分成两个三角。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n一束折射光在目标处分成两束侧光。站到敌群正面，照到左右两翼。\n\n实战规则 pattern.gem",
+			"geometry_key": "g1_3a791664fc98a2c0541b46dddebe3e44c52b2e0cc829b505c54fdade79a8cb21",
+			"id": "shape_3edc8e2454a9219e5af9caad46b48e88",
+			"name": "晶石",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959945.0
+		},
 		"shape_40fac54e5ab1daf86fda398d944531d6": {
 			"binding": {
 				"form": "MORNING_STAR",
@@ -463,6 +868,189 @@
 			"tier": 2.0,
 			"updated_at": 1798301373228.0
 		},
+		"shape_599147278e05baf88dd8297f47290f78": {
+			"binding": {
+				"form": "KITE",
+				"pattern_id": "pattern.kite"
+			},
+			"description": "斜放的方框，下角向外垂一根尾线。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n纸鸢绕目标盘旋，牵线向手中收紧。横移让长线割过侧翼。\n\n实战规则 pattern.kite",
+			"geometry_key": "g1_853971fe8ce4dd3b6b0c21ac98076119e48618c7fd677265f4b89970d1ddb63b",
+			"id": "shape_599147278e05baf88dd8297f47290f78",
+			"name": "纸鸢",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							2.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							2.0,
+							4.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959915.0
+		},
+		"shape_60a584a82ae6234a5bba5da029b656b4": {
+			"binding": {
+				"form": "WINDOW",
+				"pattern_id": "pattern.window"
+			},
+			"description": "正方框中加一横一竖，贯穿四边。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n先在目标处刻十字，再沿四边收拢冻结。把后排拉进窗格。\n\n实战规则 pattern.window",
+			"geometry_key": "g1_ba5000111eec8f2dd3230c66f347416c8a349192d5810d4ae4b6ab67e16ca1fa",
+			"id": "shape_60a584a82ae6234a5bba5da029b656b4",
+			"name": "冰窗",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							2.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959936.0
+		},
 		"shape_68ac068c32ab56a5db264cd6fe7efad0": {
 			"binding": {
 				"form": "BLADE",
@@ -520,6 +1108,130 @@
 			],
 			"tier": 2.0,
 			"updated_at": 1797229119566.0
+		},
+		"shape_8d99a1d3981cdbeee13581f6bd74581d": {
+			"binding": {
+				"form": "TWIN",
+				"pattern_id": "pattern.twin"
+			},
+			"description": "两个斜放的小方框在一个角上共点，不共享边。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n前后各开一个墨扣，随后互换位置。朝两群敌人中间穿行。\n\n实战规则 pattern.twin",
+			"geometry_key": "g1_db8474c7bd73a890b147c4a10f5e5b07ba6a039fe3b434af195809bf0fb6d4ab",
+			"id": "shape_8d99a1d3981cdbeee13581f6bd74581d",
+			"name": "连环扣",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							1.0
+						],
+						[
+							1.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							0.0
+						],
+						[
+							2.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							1.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							0.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							0.0
+						],
+						[
+							4.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							2.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2,
+			"updated_at": 1798302960034
 		},
 		"shape_aace4fccdf2fed2e2e0a260a43c810bb": {
 			"binding": {
@@ -691,6 +1403,176 @@
 			"tier": 2.0,
 			"updated_at": 1797229119551.0
 		},
+		"shape_d06a37d248e12742fe3d1fb87895bc08": {
+			"binding": {
+				"form": "PEAK",
+				"pattern_id": "pattern.peak"
+			},
+			"description": "一个闭合的双山峰，两峰等高且中间下凹。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n脚下先起矮峰，再在前方顶起第二座山。后退引怪，靠近时用第一峰解围。\n\n实战规则 pattern.peak",
+			"geometry_key": "g1_66d464e089cad6bc0741aeeea728f438634acc6634e9068e9fb0b11f26906ef2",
+			"id": "shape_d06a37d248e12742fe3d1fb87895bc08",
+			"name": "双峰",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							0.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							3.0
+						],
+						[
+							0.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302960018.0
+		},
+		"shape_d08a75674154b7cba5029b5a139e7b23": {
+			"binding": {
+				"form": "BANNER",
+				"pattern_id": "pattern.banner"
+			},
+			"description": "小矩形的一条边向下延长作旗杆，旗杆从角上接出。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n目标处插旗，旗面向两侧各翻一次。贴着旗杆换边，吸引敌人留在旗面下。\n\n实战规则 pattern.banner",
+			"geometry_key": "g1_cd5b78e24ee719865a3972f8e0636fd4d086289c658c3302d62e7926024f567d",
+			"id": "shape_d08a75674154b7cba5029b5a139e7b23",
+			"name": "战旗",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							4.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							0.0
+						],
+						[
+							1.0,
+							0.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							0.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302960005.0
+		},
 		"shape_d3f9a39ab93dc854f50afdb4ba1ded04": {
 			"binding": {
 				"form": "TIP_TRIANGLE",
@@ -820,6 +1702,202 @@
 			],
 			"tier": 2.0,
 			"updated_at": 1796887973138.0
+		},
+		"shape_de8cc30401bc197003c00cf6f47ec750": {
+			"binding": {
+				"form": "LANTERN",
+				"pattern_id": "pattern.lantern"
+			},
+			"description": "方框上下正中各接一条短线。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n提灯绕身一周，三次点亮灯火。贴着怪群绕圈，利用外沿持续擦伤。\n\n实战规则 pattern.lantern",
+			"geometry_key": "g1_96aa6455ff7e87dc0bdb47bd047db1b15c61e286dd8da5ad0485ad8e4068de0f",
+			"id": "shape_de8cc30401bc197003c00cf6f47ec750",
+			"name": "灯笼",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							0.0
+						],
+						[
+							2.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							2.0,
+							4.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959969.0
+		},
+		"shape_e9b323c95044c03fecfcddc0418b8045": {
+			"binding": {
+				"form": "ENVELOPE",
+				"pattern_id": "pattern.envelope"
+			},
+			"description": "方框内从相邻两角往中心折出一个 V 字封口。 内部笔画可换笔顺，共线可拆笔，保留图中共用的横纵坐标。\n\n飞笺向前摊开，折回时再扫一次。后退让两重折线穿过同一队追兵。\n\n实战规则 pattern.envelope",
+			"geometry_key": "g1_dc9f169fcee7d0591e531bd016a94bab8527985cd80ada5266f9d51f0f1c6286",
+			"id": "shape_e9b323c95044c03fecfcddc0418b8045",
+			"name": "飞笺",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							1.0
+						],
+						[
+							3.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							1.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							1.0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.14",
+				"闭合印记"
+			],
+			"tier": 2.0,
+			"updated_at": 1798302959925.0
 		},
 		"shape_f0081af2904f755245aa21c99849bd80": {
 			"binding": {

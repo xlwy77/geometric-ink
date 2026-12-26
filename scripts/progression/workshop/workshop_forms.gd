@@ -2,8 +2,8 @@ class_name WorkshopForms
 extends RefCounted
 
 # Append new entries to keep the existing form numbers stable.
-enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, SQUARE, RECTANGLE, HEXAGON, OCTAGON, TUNING, SHEARS, HARPOON, FAN, STAIR, RAKE, SNARE, SPINDLE, SAW, ROTOR, SPUR }
-enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, HEXAGON, OCTAGON, TUNING, SHEARS, HARPOON, FAN, STAIR, RAKE, SNARE, SPINDLE, SAW, ROTOR, SPUR }
+enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, SQUARE, RECTANGLE, HEXAGON, OCTAGON, TUNING, SHEARS, HARPOON, FAN, STAIR, RAKE, SNARE, SPINDLE, SAW, ROTOR, SPUR, KITE, ENVELOPE, WINDOW, GEM, HOURGLASS, LANTERN, CROWN, SAIL, BANNER, PEAK, TWIN }
+enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR, BRANCH, HEXAGON, OCTAGON, TUNING, SHEARS, HARPOON, FAN, STAIR, RAKE, SNARE, SPINDLE, SAW, ROTOR, SPUR, KITE, ENVELOPE, WINDOW, GEM, HOURGLASS, LANTERN, CROWN, SAIL, BANNER, PEAK, TWIN }
 
 ## Metadata connecting a recognized shape to its combat profile in workshop/slice.json.
 ## A profile without a named topology is a fallback. The extended stick inherits the stick's combat values.
@@ -44,6 +44,17 @@ const PROFILES: Dictionary[String, Dictionary] = {
 	"SAW": {"shape_id": &"shape.saw", "topology": Shape.SAW, "mode": "trace", "action": "tip_cast"},
 	"ROTOR": {"shape_id": &"shape.rotor", "topology": Shape.ROTOR, "mode": "trace", "action": "tip_cast"},
 	"SPUR": {"shape_id": &"shape.spur", "topology": Shape.SPUR, "mode": "trace", "action": "tip_cast"},
+	"KITE": {"shape_id": &"shape.kite", "topology": Shape.KITE, "mode": "trace", "action": "tip_cast"},
+	"ENVELOPE": {"shape_id": &"shape.envelope", "topology": Shape.ENVELOPE, "mode": "trace", "action": "tip_cast"},
+	"WINDOW": {"shape_id": &"shape.window", "topology": Shape.WINDOW, "mode": "trace", "action": "tip_cast"},
+	"GEM": {"shape_id": &"shape.gem", "topology": Shape.GEM, "mode": "trace", "action": "tip_cast"},
+	"HOURGLASS": {"shape_id": &"shape.hourglass", "topology": Shape.HOURGLASS, "mode": "trace", "action": "tip_cast"},
+	"LANTERN": {"shape_id": &"shape.lantern", "topology": Shape.LANTERN, "mode": "trace", "action": "tip_cast"},
+	"CROWN": {"shape_id": &"shape.crown", "topology": Shape.CROWN, "mode": "trace", "action": "tip_cast"},
+	"SAIL": {"shape_id": &"shape.sail", "topology": Shape.SAIL, "mode": "trace", "action": "tip_cast"},
+	"BANNER": {"shape_id": &"shape.banner", "topology": Shape.BANNER, "mode": "trace", "action": "tip_cast"},
+	"PEAK": {"shape_id": &"shape.peak", "topology": Shape.PEAK, "mode": "trace", "action": "tip_cast"},
+	"TWIN": {"shape_id": &"shape.twin", "topology": Shape.TWIN, "mode": "trace", "action": "tip_cast"},
 }
 
 const LEGACY_SHAPE_IDS: Dictionary[StringName, StringName] = {

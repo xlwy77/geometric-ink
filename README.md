@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.13
+# 几何墨迹 · M3 3.14
 
-**M3 3.13 新增音叉、风车等十一种开放线稿与运笔攻击**
+**M3 3.14 新增纸鸢、冰窗等十一种闭合图案与实战效果**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.13.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.14.exe`，可按文末命令导出。
+
+3.14 新增纸鸢、飞笺、冰窗、晶石、沙漏、灯笼、王冠、帆船、战旗、双峰与连环扣。试试方框加十字的冰窗，或在斜放方框下接尾线放纸鸢。
 
 3.13 可以用三到八笔画音叉、裁纸剪、倒钩枪、折扇、折梯、竹梳、捕兽夹、线轴、锯齿、风车和双刺。试着围着线轴转圈，比较横移拉线和原地施放的差别。[画法、走位与实测](docs/design/玩家武器攻击方式.md)
 
@@ -388,5 +390,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.13.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.14.exe
 ```

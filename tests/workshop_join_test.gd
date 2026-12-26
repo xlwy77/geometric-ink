@@ -82,7 +82,9 @@ func _verify_options(rules: BoardRules) -> void:
 		BoardStroke.new(7, Vector2i(3, 2), Vector2i(1, 2)),
 		BoardStroke.new(8, Vector2i(1, 2), Vector2i(1, 1)),
 	]
-	_check(_results(head, spare, rules)[0] == Form.HAMMER, "rotating the handle onto the midpoint offers a hammer")
+	var joins := _results(head, spare, rules)
+	_check(joins[0] == Form.HAMMER, "rotating the handle onto the midpoint offers a hammer")
+	_check(Form.BANNER in joins, "a corner-mounted banner remains available after the centered hammer")
 	_check(_results(stick, head, rules)[0] == Form.HAMMER, "rotating the head also offers a hammer")
 	spare = [BoardStroke.new(2, Vector2i(5, 2), Vector2i(7, 2))]
 	_check(Form.LONG_STICK not in _results(stick, spare, rules), "the in-place extension already has its own preview")

@@ -143,6 +143,14 @@ static func suggestions(a: Array[BoardStroke], b: Array[BoardStroke], rules: Boa
 		var facts := GridPatternRecognizer.recognize(a + row.placed, rules)
 		row.form = facts.form
 		row.priority = 2 if facts.rule_id.is_empty() else int(facts.tail_id != 0)
+		# Keep a head with a centered handle ahead of a corner-mounted
+		# flag. Only break ties between complete, named results.
+		if row.priority == 0 and not has_curve:
+			var anchors := _anchors(row.placed)
+			for point: Vector2i in fixed:
+				if anchors.has(point) and fixed[point] != anchors[point]:
+					row.priority = -1
+					break
 		ranked.append(row)
 	ranked.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 		return x.score < y.score if x.priority == y.priority else x.priority < y.priority)

@@ -1,6 +1,7 @@
 《几何墨迹》本机构建目录
 
-GeometryInk-M3.13.exe 当前试玩版。开放线稿十一件。按 Tab 试试线轴和倒钩枪。
+GeometryInk-M3.14.exe 当前试玩版。闭合印记十一件，含控制、牵线、绕身与定点攻击。
+GeometryInk-M3.13.exe 开放线稿十一件。按 Tab 试试线轴和倒钩枪。
 GeometryInk-M3.12.exe 图纸随实战发现，可跨局复现和补画。
 GeometryInk-M3.11.exe 五件几何武器、画法参考和范围预演。
 GeometryInk-M3.10.exe 新增规则编辑器，编辑器仅在开发工程内运行。

@@ -3,37 +3,8 @@ extends Node2D
 ## the workshop preview use these segments, including their thickness.
 const Form = WorkshopForms.Form
 
-class Frame:
-	var segments := PackedVector2Array()
-	var radii := PackedFloat32Array()
-	var window := 0
-	var slow := 0.0
-	var pull := false
-	var bypass := false
-
-	func line(a: Vector2, b: Vector2, radius: float) -> void:
-		segments.append(a)
-		segments.append(b)
-		radii.append(radius)
-
-	func dot(point: Vector2, radius: float) -> void:
-		line(point, point, radius)
-
-	func paint(canvas: CanvasItem, origin: Vector2, scale: float, color: Color, detail := false) -> void:
-		for i in radii.size():
-			var a := origin + segments[2 * i] * scale
-			var b := origin + segments[2 * i + 1] * scale
-			var r := maxf(1.0, radii[i] * scale)
-			if a.is_equal_approx(b):
-				canvas.draw_circle(a, r, Color(color, color.a * 0.23))
-				canvas.draw_circle(a, r, color, false, 1.7, true)
-				if detail:
-					canvas.draw_circle(a, 3.0, color)
-			else:
-				InkArt.stroke(canvas, a, b, color, 2.0 * r)
-				if detail and r > 2.5:
-					InkArt.stroke(canvas, a, b, Color(InkArt.PAPER, 0.8), 1.7)
-
+const Frame = preload("trace_frame.gd")
+const Closed = preload("closed_traces.gd")
 
 var attack: WorkshopAttack
 var _source: Node2D
@@ -171,4 +142,6 @@ static func sample(weapon: WorkshopAttack, t: float, distance: float, hand: Vect
 			var side := -1.0 if frame.window == 0 else 1.0
 			var base := hand + Vector2.DOWN * 13.0 * side
 			frame.line(base, base + forward * minf(1.0, (t - frame.window * 0.5) * 3.0), 5.0)
+		_:
+			Closed.sample(frame, weapon, t, target, hand)
 	return frame
