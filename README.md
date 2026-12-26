@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.11
+# 几何墨迹 · M3 3.12
 
-**M3 3.11 新增分叉、环盾、挡板、战鼓与八边阵**
+**M3 3.12 实战发现武器图纸，支持跨局复现与增量补画**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.11.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.12.exe`，可按文末命令导出。
+
+正式四波在波间打开「图纸」。长棍默认可查，其他武器出战并真正命中或挡弹后记录，失败局也保留。选择空栏生成范本，已有草稿可增量补齐，冲突时先确认再替换。按手绘同价结算，出发前可以撤销。发现保存在 `user://blueprints.json`，沙盒练习与备用栏不会解锁。长棍与接长共用一张图纸。
 
 3.11 增加 Y 型分叉、正方环盾、长方挡板、六边战鼓和八边阵。打开「试笔沙盒」按 Tab，从「画法参考」选择并载入。正式四波在波间按格点手绘。详见[走位和数值](docs/design/玩家武器攻击方式.md)。
 
@@ -384,5 +386,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.11.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.12.exe
 ```

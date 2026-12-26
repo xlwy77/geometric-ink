@@ -4,6 +4,12 @@ extends "res://scripts/battle_run.gd"
 enum Phase { BATTLE, RECOVERY, WORKSHOP, FINISHED }
 
 const CLOCK_EPSILON: float = 0.00001
+const BlueprintBook = preload("res://scripts/blueprints/blueprint_book.gd")
+
+var blueprint_path := BlueprintBook.PROFILE
+var blueprints: BlueprintBook
+var _notice: Label
+var _notice_left := 0.0
 var phase: Phase = Phase.BATTLE
 var config: WorkshopSliceConfig
 var ledger: WorkshopLedger
@@ -23,13 +29,35 @@ func _ready() -> void:
 		return
 	config = ContentCatalog.current().workshop_slice()
 	ledger = WorkshopLedger.new(config.board, config.starter_from, config.starter_to)
+	blueprints = BlueprintBook.new(config.board, blueprint_path)
+	blueprints.discovered.connect(_discovered)
+	blueprints.save_failed.connect(_notify)
+	editor.blueprints = blueprints
+	_notice = Label.new()
+	_notice.theme = InkType.theme()
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.add_theme_color_override(&"font_color", InkArt.TEAL)
+	_notice.add_theme_stylebox_override(&"normal", InkType.box(InkArt.PAPER, InkArt.TEAL))
+	$UI.add_child(_notice)
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_notice.offset_left = -220
+	_notice.offset_right = 220
+	_notice.offset_top = 98
+	_notice.offset_bottom = 134
+	_notice.hide()
 	editor.departure_requested.connect(_depart)
 	player.rack.mount(player, WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes()), shots)
+	_watch_equipped()
 	hud.workshop_total = config.waves.size()
 	_refresh_hud()
 
 
 func _physics_process(delta: float) -> void:
+	if _notice_left > 0.0:
+		_notice_left -= delta
+		if _notice_left <= 0.0:
+			_notice.hide()
 	match phase:
 		Phase.BATTLE:
 			_battle(delta)
@@ -114,6 +142,7 @@ func _finish_recovery() -> void:
 		_finish(true)
 		return
 	phase = Phase.WORKSHOP
+	_notice.hide()
 	camera.offset = Vector2.ZERO
 	_shake_left = 0.0
 	get_tree().paused = true
@@ -129,6 +158,7 @@ func _depart(draft: WorkshopDraft) -> void:
 		editor.show_issue(committed.error)
 		return
 	player.rack.set_loadout(player, editor.equipped_attacks(draft), shots)
+	_watch_equipped()
 	wave += 1
 	wave_elapsed = 0.0
 	_next_spawn = 0
@@ -140,6 +170,40 @@ func _depart(draft: WorkshopDraft) -> void:
 	editor.close()
 	get_tree().paused = false
 	_refresh_hud()
+
+
+func _watch_equipped() -> void:
+	for weapon in player.rack.equipped_weapons():
+		var source := weapon.attack
+		if source.blueprint_id.is_empty() or blueprints.knows(source.blueprint_id):
+			continue
+		if not source.effective_use.is_connected(_record_effect):
+			source.effective_use.connect(_record_effect)
+
+
+func _record_effect(source: WorkshopAttack) -> void:
+	if phase != Phase.BATTLE or finished:
+		return
+	for weapon in player.rack.equipped_weapons():
+		if weapon.attack == source:
+			source.effective_use.disconnect(_record_effect)
+			blueprints.record(source.blueprint_id)
+			return
+
+
+func _discovered(id: StringName) -> void:
+	if phase == Phase.BATTLE:
+		var prefix := "已解锁图纸  ·  "
+		if _notice.visible and _notice.text.begins_with(prefix):
+			prefix = _notice.text + "、"
+		_notify(prefix + config.profile(blueprints.rules[id].form).title)
+
+
+func _notify(message: String) -> void:
+	if phase == Phase.BATTLE:
+		_notice.text = message
+		_notice.show()
+		_notice_left = 2.4
 
 
 func _refresh_hud() -> void:
@@ -165,6 +229,9 @@ func _finish(won: bool) -> void:
 		return
 	finished = true
 	phase = Phase.FINISHED
+	_notice.hide()
+	if not blueprints.issue.is_empty():
+		blueprints.retry()
 	ledger.discard()
 	editor.close()
 	camera.offset = Vector2.ZERO

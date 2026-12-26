@@ -79,6 +79,12 @@ func strokes() -> Array[BoardStroke]:
 	return slot_strokes(_editing_slot)
 
 
+func editing_originals() -> Array[BoardStroke]:
+	if _editing_slot < 0:
+		return []
+	return BoardStroke.copies(_slots[_editing_slot].originals)
+
+
 func slot_strokes(index: int) -> Array[BoardStroke]:
 	if index < 0 or index >= SLOT_COUNT:
 		return []
@@ -247,14 +253,19 @@ func append_stroke(input: BoardStroke) -> String:
 
 ## Sandbox only. Reuse the normal validation, payment and restoration path.
 func try_example(rule: WorkshopPatternRule) -> String:
+	return draw_batch(rule.example(_rules.grid_size), true)
+
+
+## Apply a group of strokes through the pencil as one undoable edit.
+func draw_batch(lines: Array[BoardStroke], replace_existing: bool) -> String:
 	var trial := fork_for_preview()
 	var index := trial._target_for_line()
 	if index < 0:
 		return "请先选择要试画的栏位。"
 	trial.edit_slot(index)
-	for stroke in trial.strokes():
-		trial.erase(stroke.id)
-	var lines := rule.example(_rules.grid_size)
+	if replace_existing:
+		for stroke in trial.strokes():
+			trial.erase(stroke.id)
 	if lines.is_empty():
 		return "没有可用范例。"
 	for line in lines:

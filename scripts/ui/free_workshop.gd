@@ -2,6 +2,8 @@ class_name FreeWorkshop
 extends Control
 
 const Fusion = preload("res://scripts/ui/workshop_fusion.gd")
+const BlueprintBook = preload("res://scripts/blueprints/blueprint_book.gd")
+const BlueprintPage = preload("res://scripts/blueprints/blueprint_page.gd")
 const EDIT_GUIDE := "点空栏另画一件   ·   拖卡片上板   ·   点标签编辑，拖标签移动   ·   格点连线，右键擦除"
 
 signal departure_requested(draft: WorkshopDraft)
@@ -10,6 +12,9 @@ signal cancel_requested
 var example_menu: OptionButton
 var example_button: Button
 var example_cost: Label
+var blueprints: BlueprintBook
+var blueprint_button: Button
+var blueprint_page := BlueprintPage.new()
 var drawing_tools: Array[Button] = []
 var grid: WorkshopGrid
 var slot_cards: Array[Control] = []
@@ -174,6 +179,8 @@ func _ready() -> void:
 	example_menu.item_selected.connect(_show_example)
 	example_button = _button(examples,"载入当前栏", _load_example)
 	example_button.tooltip_text = "替换当前栏的草稿，可撤销。应用后才换装。"
+	blueprint_button = _button(examples, "实战图纸", _open_blueprints)
+	blueprint_button.tooltip_text = "复现已经用过的武器，优先补齐选中栏。与手绘同价。"
 	example_cost = _label(right, 14)
 	example_cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columns.add_child(_fusion)
@@ -205,6 +212,10 @@ func _ready() -> void:
 	_slots.transfer_requested.connect(_transfer)
 	_slots.placement_requested.connect(_place)
 	_slots.storage_requested.connect(_stow)
+	add_child(blueprint_page)
+	blueprint_page.apply_requested.connect(_apply_blueprint)
+	blueprint_page.closed.connect(blueprint_button.grab_focus)
+	blueprint_page.visibility_changed.connect(func(): sheet.visible = not blueprint_page.visible)
 
 
 func open(ledger: WorkshopLedger, config: WorkshopSliceConfig, next_wave: int, equipped: WorkshopAttack) -> void:
@@ -254,6 +265,7 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 		if form >= GridPatternRecognizer.Form.STAR:
 			example_menu.add_item(_config.profile(form).title, i)
 	example_button.visible = sandbox
+	blueprint_button.visible = not sandbox and blueprints != null
 	_show_example(0)
 	_candidate.text = grid.guide()
 	for button in drawing_tools:
@@ -262,6 +274,8 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 
 
 func close() -> void:
+	if blueprint_page.visible:
+		blueprint_page.close()
 	if _fusion.visible:
 		_end_fusion()
 	_slots.cancel_drag()
@@ -309,6 +323,30 @@ func _load_example() -> void:
 		_show_example(0)
 		_choose_tool(BoardStroke.Kind.LINE)
 	_refresh()
+
+
+func _open_blueprints() -> void:
+	if _sandbox or blueprints == null or _draft == null or _fusion.visible:
+		return
+	grid.cancel_pencil()
+	_slots.cancel_drag()
+	blueprint_page.open(blueprints, _config, _ledger, _draft)
+
+
+func _apply_blueprint(plan: BlueprintPage.Planner.Plan, confirmed: bool) -> void:
+	if _sandbox or not blueprint_page.visible or _draft == null:
+		return
+	var issue := plan.check(_ledger, _draft, confirmed)
+	if issue.is_empty():
+		issue = _draft.draw_batch(plan.added, plan.replacing)
+	blueprint_page.close()
+	if not issue.is_empty():
+		show_issue(issue)
+		return
+	example_menu.select(0)
+	_show_example(0)
+	_choose_tool(BoardStroke.Kind.LINE)
+	_candidate.text = "图纸已写入草稿。按 Ctrl+Z 可整次撤销。"
 
 
 func _choose_tool(index: int) -> void:
@@ -482,7 +520,7 @@ func _set_select_mode(value: bool) -> void:
 
 
 func _shortcut_input(event: InputEvent) -> void:
-	if not visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
+	if not visible or blueprint_page.visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _fusion.visible:
 		if event.keycode == KEY_ESCAPE or (event.ctrl_pressed and event.keycode == KEY_Z):
@@ -502,7 +540,7 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _request_departure() -> void:
-	if _draft != null and not _fusion.visible and not depart_button.disabled:
+	if _draft != null and not _fusion.visible and not blueprint_page.visible and not depart_button.disabled:
 		departure_requested.emit(_draft)
 
 
