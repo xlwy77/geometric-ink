@@ -3,7 +3,9 @@
 [ext_resource type="Script" path="res://scripts/ui/ink_hud.gd" id="1"]
 
 [node name="HUD" type="Control"]
+custom_minimum_size = Vector2(1152, 0)
 layout_mode = 3
+anchors_preset = -1
 anchor_left = 0.5
 anchor_right = 0.5
 anchor_bottom = 1.0

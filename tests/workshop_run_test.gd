@@ -224,7 +224,7 @@ func _verify_flying_ink_contact(game: WorkshopGame) -> void:
 	var in_gap := _test_enemy(game, end_a.lerp(end_b, 0.5))
 	await _ticks(2)
 	weapon._strike(attack.beats[0])
-	var drawn := Transform2D(weapon._flight.spin, weapon._flight.position)
+	var drawn := weapon._flight.pose()
 	_check((drawn * attack.flight_ink[0]).is_equal_approx(end_a)
 		and (drawn * attack.flight_ink[-1]).is_equal_approx(end_b),
 		"the live flying arms start at exactly the endpoints seen in the hand")
@@ -233,7 +233,7 @@ func _verify_flying_ink_contact(game: WorkshopGame) -> void:
 		"contact follows visible flying ink all the way to its tip and leaves empty interior space harmless")
 	weapon._advance_flight(0.10)
 	var predicted := aim * attack.flight_pose(weapon._flight.progress)
-	drawn = Transform2D(weapon._flight.spin, weapon._flight.position)
+	drawn = weapon._flight.pose()
 	_check(drawn.is_equal_approx(predicted), "live moving ink shares its rotated world pose and path with the preview")
 	game._remove_children(game.enemies)
 	game._remove_children(game.shots)

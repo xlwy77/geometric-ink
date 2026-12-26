@@ -1,7 +1,7 @@
 extends RefCounted
 
 const SCHEMA_VERSION: int = 1
-const Geometry = preload("res://scripts/shape_library/shape_geometry.gd")
+const Geometry = preload("res://scripts/core/shape_geometry.gd")
 const ShapeIdentity = preload("res://scripts/shape_library/shape_identity.gd")
 const TIERS := ["一阶 · 开放线段", "二阶 · 闭合几何", "三阶 · 组合或含弧形态", "四阶 · 特殊彩蛋"]
 const VOLUMES := ["tier_1_open_lines.json", "tier_2_closed_geometry.json", "tier_3_composite_curves.json", "tier_4_secrets.json"]

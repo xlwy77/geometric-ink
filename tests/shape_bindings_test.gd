@@ -26,6 +26,18 @@ func _run() -> void:
 		var binding: Dictionary = shape.binding
 		var form: int = GridPatternRecognizer.Form.get(binding.form, GridPatternRecognizer.Form.EMPTY)
 		_check(slice.profiles.has(form), "%s: unknown combat form %s" % [shape.id, binding.form])
+		if form >= GridPatternRecognizer.Form.STAR:
+			var lines: Array[BoardStroke] = []
+			for stroke: Dictionary in shape.strokes:
+				var points: Array[Vector2i] = []
+				for p: Array in stroke.points:
+					points.append(Vector2i(p[0], p[1]))
+				var kind := ["line", "circle", "arc"].find(stroke.kind)
+				lines.append(BoardStroke.new(lines.size() + 1, points[0], points[-1], 0, 0, kind as BoardStroke.Kind, points[1]))
+			var board := slice.board.copy()
+			board.grid_size = Vector2i(13, 13)
+			var actual := GridPatternRecognizer.recognize(lines, board)
+			_check(actual.form == form and actual.rule_id == binding.pattern_id, "%s: active geometry matches reference" % shape.name)
 		if binding.has("pattern_id"):
 			_check(form_for_rule.get(StringName(binding.pattern_id), -1) == form,
 				"%s: rule %s does not produce %s" % [shape.id, binding.pattern_id, binding.form])

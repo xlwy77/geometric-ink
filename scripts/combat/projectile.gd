@@ -8,6 +8,10 @@ var contacts_left: int = 1
 var hostile: bool = false
 var tint: Color = InkArt.TEAL
 var confirmed_hit_spark: bool = false
+enum Motif { DEFAULT, STAR, FISH, ARROW, BOLT, SPARK }
+var motif := Motif.DEFAULT
+var prey: Node2D
+var _age := 0.0
 var _damage: float = 0.0
 var _force: float = 0.0
 
@@ -36,6 +40,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if motif == Motif.FISH:
+		_age += delta
+		if not is_instance_valid(prey) or prey.is_queued_for_deletion():
+			prey = nearest_prey(null)
+		if _age >= 0.07 and is_instance_valid(prey):
+			var desired := global_position.direction_to(prey.global_position)
+			axis = axis.rotated(clampf(axis.angle_to(desired), -delta * 12.0, delta * 12.0))
+			rotation = axis.angle()
+		queue_redraw()
 	var step: float = minf(distance_left, speed * delta)
 	if step <= 0.0:
 		queue_free()
@@ -66,7 +79,11 @@ func _physics_process(delta: float) -> void:
 			var landed: bool = hitbox.strike(hurtbox, impact_position - axis * 24.0)
 			if landed and confirmed_hit_spark:
 				InkSpark.spawn(get_parent(), hurtbox.global_position, tint, 11.0)
-			if landed or hostile:
+			if landed and motif == Motif.BOLT:
+				_split_bolt(impact_position, hurtbox)
+			# A negative budget is the bow's unlimited pierce. Hitbox still
+			# remembers each struck target for the entire arrow flight.
+			if contacts_left >= 0 and (landed or hostile):
 				contacts_left -= 1
 				if contacts_left <= 0:
 					queue_free()
@@ -78,7 +95,47 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+func nearest_prey(skip: Node2D) -> Node2D:
+	var best: Node2D
+	var limit := INF
+	for node in get_tree().get_nodes_in_group(&"ink_enemies"):
+		if node == skip or node.is_queued_for_deletion() or not node is Node2D:
+			continue
+		var d := global_position.distance_squared_to(node.global_position)
+		if d < limit:
+			best = node
+			limit = d
+	return best
+
+
+func _split_bolt(point: Vector2, source: HurtboxComponent) -> void:
+	var scene := load(scene_file_path) as PackedScene
+	for i in [-1, 0, 1]:
+		var child := scene.instantiate() as InkProjectile
+		child.motif = Motif.SPARK
+		child.position = get_parent().to_local(point)
+		child.confirmed_hit_spark = true
+		child.setup(axis.rotated(0.54 * i), speed, 135.0, _damage * 0.65, _force, 1, false, tint)
+		get_parent().add_child(child)
+		child.hitbox.hits[source.get_instance_id()] = true
+
+
 func _draw() -> void:
+	match motif:
+		Motif.ARROW:
+			InkArt.stroke(self, Vector2(-22, 0), Vector2(5, 0), tint, 2.6)
+			draw_polyline(PackedVector2Array([Vector2(-3, -5), Vector2(5, 0), Vector2(-3, 5)]), tint, 2.4, true)
+			return
+		Motif.STAR:
+			draw_colored_polygon(GridPatternRecognizer.Sketch.star_outline(8.0).slice(0, 10), tint)
+			return
+		Motif.FISH:
+			var flap := sin(_age * 28.0) * 3.0
+			draw_polyline(PackedVector2Array([Vector2(9, 0), Vector2(1, -5), Vector2(-11, 5 + flap), Vector2(-11, -5 + flap), Vector2(1, 5), Vector2(9, 0)]), tint, 2.5, true)
+			return
+		Motif.BOLT, Motif.SPARK:
+			draw_polyline(PackedVector2Array([Vector2(-20, 5), Vector2(-5, -3), Vector2(-9, 3), Vector2(5, -4)]), tint, 3.6 if motif == Motif.BOLT else 2.1, true)
+			return
 	if hostile:
 		InkArt.stroke(self, Vector2(-30.0, 0.0), Vector2(3.0, 0.0), tint, 4.0)
 		InkArt.stroke(self, Vector2(-20.0, 0.0), Vector2(3.0, 0.0), Color("#ffd4b9"), 1.5)

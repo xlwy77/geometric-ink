@@ -150,8 +150,8 @@ func _verify_fixture(fixture: Dictionary, rules: BoardRules) -> void:
 		"line_split":
 			_check(match_result.edges == 1 and match_result.usable_strokes.size() == 2, "collinear merge changes the graph, not the ledger")
 		"star":
-			_check(match_result.shape_id == &"shape.fallback_hammer" and match_result.rule_id.is_empty() and match_result.blueprint_id.is_empty(),
-				"unnamed closed form has a stable fallback ID without granting a blueprint")
+			_check(match_result.shape_id == &"shape.star" and match_result.rule_id == &"pattern.star",
+				"five crossings activate the named star")
 			_check(match_result.crossings == 5 and match_result.junctions.is_empty(), "star intersections remain unconnected")
 		"bow_tie":
 			_check(match_result.crossings == 1, "bow tie is not mistaken for a square")

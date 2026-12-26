@@ -181,8 +181,8 @@ func _spawn_preset(target_kind: int, preset: int) -> void:
 	var points: Array[Vector2]
 	var attack := combat_weapon.attack
 	var front_distance := 52.0
-	if attack.mode == WorkshopSliceConfig.Mode.PROJECTILES:
-		front_distance = maxf(front_distance, attack.beats[0].origin.x + 20.0)
+	if attack.mode in [WorkshopSliceConfig.Mode.PROJECTILES,WorkshopSliceConfig.Mode.PULSE,WorkshopSliceConfig.Mode.DRIFT]:
+		front_distance = maxf(front_distance, attack.beats[0].origin.x + attack.star_radius + (40.0 if attack.form >= GridPatternRecognizer.Form.STAR else 20.0))
 	match preset:
 		Preset.FLANKS:
 			points = [START + Vector2(front_distance, 0.0), START + Vector2(40.0, -68.0), START + Vector2(40.0, 68.0)]

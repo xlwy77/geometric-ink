@@ -143,7 +143,7 @@ func _quote(active: WorkshopDraft, trial: WorkshopDraft) -> Quote:
 	for line: BoardStroke in lines:
 		var old: BoardStroke = originals.get(line.id)
 		if old == null:
-			var cost: int = _rules.structure_cost(line.a, line.b)
+			var cost: int = _rules.stroke_cost(line)
 			result.new_costs[line.id] = cost
 			result.spent += cost
 			result.next_purchases += 1

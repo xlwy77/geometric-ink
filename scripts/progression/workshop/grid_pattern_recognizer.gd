@@ -1,8 +1,10 @@
 class_name GridPatternRecognizer
 extends RefCounted
 
-enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER }
-enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER }
+enum Form { EMPTY, STICK, LONG_STICK, BEND, TIP_TRIANGLE, WIDE_TRIANGLE, FALLBACK_WHIP, FALLBACK_HAMMER, HAMMER, STAR, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR }
+enum Shape { NONE, LINE, BEND, TRIANGLE, SQUARE, RECTANGLE, PENTAGON, STAR, HAMMER, FISH, EYE, MORNING_STAR, UMBRELLA, BLADE, FORK, CANE, LIGHTNING, BOMB, BOW, ANCHOR }
+
+const Sketch = preload("res://scripts/progression/workshop/sketch_geometry.gd")
 
 static var _geometry_tests: Dictionary[StringName, Callable] = {
 	&"geometry.line_standard": func(facts: MatchResult, rules: BoardRules) -> bool:
@@ -43,6 +45,7 @@ class MatchResult:
 	var hammer_junction: Vector2
 	var hammer_head_center: Vector2
 	var thickness: int = 0
+	var sketch: Dictionary = {}
 
 
 static func recognize(strokes: Array[BoardStroke], rules: BoardRules) -> MatchResult:
@@ -50,14 +53,27 @@ static func recognize(strokes: Array[BoardStroke], rules: BoardRules) -> MatchRe
 		return MatchResult.new()
 	for i: int in strokes.size():
 		var line: BoardStroke = strokes[i]
-		if line.a == line.b or not rules.contains(line.a) or not rules.contains(line.b):
+		if not line.fits(rules.grid_size):
 			return MatchResult.new()
 		for j: int in i:
 			if BoardStroke.overlap(line, strokes[j]):
 				return MatchResult.new()
+	var curves := strokes.any(func(s: BoardStroke): return s.kind != BoardStroke.Kind.LINE)
+	var composite := Sketch.composite(strokes) if curves or strokes.size() >= 4 else {}
+	if curves or not composite.is_empty():
+		var whole := MatchResult.new()
+		whole.form = Form.FALLBACK_HAMMER if strokes.any(func(s: BoardStroke): return s.kind == BoardStroke.Kind.CIRCLE) else Form.FALLBACK_WHIP
+		whole.sketch = composite
+		if not composite.is_empty():
+			whole.shape = Shape[composite.name]
+		_apply_rules(whole, rules)
+		for part in strokes:
+			whole.usable_strokes.append(part.id)
+			whole.thickness = maxi(whole.thickness, part.thickness)
+		return whole
 	var main: Array[BoardStroke] = _main_component(strokes)
 	var graph: Dictionary[Vector2i, Array] = _graph(main)
-	var result: MatchResult = _identify(graph.duplicate(true), rules)
+	var result: MatchResult = _identify(graph.duplicate(true), rules, main.size() == strokes.size())
 	for point: Vector2i in graph:
 		if graph[point].size() >= 3:
 			result.junctions.append(point)
@@ -165,7 +181,7 @@ static func _simplify(graph: Dictionary[Vector2i, Array]) -> void:
 			changed = true
 
 
-static func _identify(graph: Dictionary[Vector2i, Array], rules: BoardRules) -> MatchResult:
+static func _identify(graph: Dictionary[Vector2i, Array], rules: BoardRules, whole := false) -> MatchResult:
 	_simplify(graph)
 	var result: MatchResult = MatchResult.new()
 	result.vertices = graph.size()
@@ -203,6 +219,11 @@ static func _identify(graph: Dictionary[Vector2i, Array], rules: BoardRules) -> 
 			_identify_hammer(graph, result)
 		else:
 			_identify_cycle(cycle, result)
+	if whole and result.shape != Shape.HAMMER and result.edges >= 4:
+		var loop := _ordered_cycle(graph)
+		result.sketch = Sketch.branched(graph, result.rings, result.crossings) if loop.is_empty() else Sketch.cycle(loop, result.crossings)
+		if not result.sketch.is_empty():
+			result.shape = Shape[result.sketch.name]
 	_apply_rules(result, rules)
 	return result
 
@@ -229,7 +250,11 @@ static func _apply_rules(facts: MatchResult, rules: BoardRules) -> void:
 
 
 static func geometry_ids() -> Array[StringName]:
-	return _geometry_tests.keys()
+	var ids: Array[StringName] = _geometry_tests.keys()
+	for name: String in WorkshopForms.PROFILES:
+		if Form[name] >= Form.STAR:
+			ids.append(StringName("geometry." + name.to_lower()))
+	return ids
 
 
 ## Collinear subdivisions have been removed. The rectangle's four corners, its
@@ -268,6 +293,8 @@ static func _identify_hammer(graph: Dictionary[Vector2i, Array], result: MatchRe
 
 
 static func matches_geometry(facts: MatchResult, rules: BoardRules, id: StringName) -> bool:
+	if not facts.sketch.is_empty():
+		return id == StringName("geometry." + facts.sketch.name.to_lower())
 	return _geometry_tests.has(id) and _geometry_tests[id].call(facts, rules)
 
 

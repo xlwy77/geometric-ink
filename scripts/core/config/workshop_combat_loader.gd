@@ -2,16 +2,26 @@ class_name WorkshopCombatLoader
 extends RefCounted
 
 const MODES: Dictionary[String, WorkshopSliceConfig.Mode] = {
+	"canopy": WorkshopSliceConfig.Mode.CANOPY,
+	"cleave": WorkshopSliceConfig.Mode.CLEAVE,
+	"pulse": WorkshopSliceConfig.Mode.PULSE,
+	"drift": WorkshopSliceConfig.Mode.DRIFT,
+	"thrust": WorkshopSliceConfig.Mode.THRUST,
+	"cane": WorkshopSliceConfig.Mode.CANE,
+	"lob": WorkshopSliceConfig.Mode.LOB,
 	"sweep": WorkshopSliceConfig.Mode.SWEEP, "split_sweep": WorkshopSliceConfig.Mode.SPLIT_SWEEP,
 	"projectiles": WorkshopSliceConfig.Mode.PROJECTILES, "hammer": WorkshopSliceConfig.Mode.HAMMER,
 	"boomerang": WorkshopSliceConfig.Mode.BOOMERANG,
 }
 const ACTIONS: Dictionary[String, WorkshopSliceConfig.Action] = {
+	"open": WorkshopSliceConfig.Action.OPEN,
+	"chop": WorkshopSliceConfig.Action.CHOP,
+	"inscribe": WorkshopSliceConfig.Action.INSCRIBE,
 	"swing": WorkshopSliceConfig.Action.SWING, "cross": WorkshopSliceConfig.Action.CROSS,
 	"whip": WorkshopSliceConfig.Action.WHIP, "tip_cast": WorkshopSliceConfig.Action.TIP_CAST,
 	"wide_cast": WorkshopSliceConfig.Action.WIDE_CAST, "slam": WorkshopSliceConfig.Action.SLAM,
 	"throw": WorkshopSliceConfig.Action.THROW,
-	"hammer_slam": WorkshopSliceConfig.Action.HAMMER_SLAM,
+	"hammer_slam": WorkshopSliceConfig.Action.HAMMER_SLAM, "thrust": WorkshopSliceConfig.Action.THRUST,
 }
 
 
@@ -32,11 +42,19 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		fields.append("radius_px_per_sqrt_area")
 	else:
 		fields.append("size_curve")
-		if profile.mode != "sweep":
+		if profile.mode not in ["sweep", "thrust", "canopy", "cleave"]:
 			fields.append("reach_px")
 	match mode_id:
 		"sweep": fields += ["arc_deg", "sweep_s"]
-		"boomerang": fields += ["flight", "comparison_sweep"]
+		"pulse": fields.append("arc_deg")
+		"canopy": fields += ["arc_deg", "guard_s"]
+		"cane": fields += ["slow_s", "pulse_gap_s"]
+		"thrust": fields += ["sweep_s", "extension_grids"]
+		"drift", "lob": fields.append("shot_speed_px_s")
+		"boomerang":
+			fields.append("flight")
+			if form_name == "BEND":
+				fields.append("comparison_sweep")
 		"projectiles": fields += ["shot_speed_px_s", "penetration", "shot_count", "spread_deg"]
 		"hammer":
 			if not handled_hammer:
@@ -51,28 +69,48 @@ static func parse(check: ConfigCheck, value: Variant, form_name: String) -> Work
 		result.radius_px_per_sqrt_area = check.child("radius_px_per_sqrt_area").number(row.get("radius_px_per_sqrt_area"), 0.000001)
 		result.min_cooldown = result.cooldown
 	else:
-		if profile.mode != "sweep":
+		if profile.mode not in ["sweep", "thrust", "canopy", "cleave"]:
 			result.reach = check.child("reach_px").number(row.get("reach_px"), 0.000001)
 		_size_curve(check.child("size_curve"), row.get("size_curve"), result)
 	_motion(check.child("motion"), row.get("motion"), result, profile.action)
 	match mode_id:
+		"drift", "lob":
+			result.speed = check.child("shot_speed_px_s").number(row.get("shot_speed_px_s"), 1.0)
+		"cane":
+			result.slow_time = check.child("slow_s").number(row.get("slow_s"), 0.01)
+			result.delay_s = check.child("pulse_gap_s").number(row.get("pulse_gap_s"), 0.01)
+		"thrust":
+			result.extension_grids = check.child("extension_grids").number(row.get("extension_grids"), 0.01)
+			result.sweep_time = check.child("sweep_s").number(row.get("sweep_s"), 1.0 / 60.0)
+		"pulse", "canopy":
+			if mode_id == "canopy":
+				result.guard_time = check.child("guard_s").number(row.get("guard_s"), 0.01)
+			result.arc_deg = check.child("arc_deg").number(row.get("arc_deg"), 1.0, 360.0)
 		"sweep":
 			result.arc_deg = check.child("arc_deg").number(row.get("arc_deg"), 0.000001, 360.0)
 			result.sweep_time = check.child("sweep_s").number(row.get("sweep_s"), 1.0 / 60.0)
 		"boomerang":
 			_flight(check.child("flight"), row.get("flight"), result)
-			_comparison(check.child("comparison_sweep"), row.get("comparison_sweep"), result)
+			if form_name == "BEND":
+				_comparison(check.child("comparison_sweep"), row.get("comparison_sweep"), result)
 		"projectiles":
 			result.speed = check.child("shot_speed_px_s").number(row.get("shot_speed_px_s"), 0.000001)
-			result.penetration = check.child("penetration").integer(row.get("penetration"), 1)
+			if form_name == "BOW":
+				result.penetration = check.child("penetration").integer(row.get("penetration"), -1, -1)
+			else:
+				result.penetration = check.child("penetration").integer(row.get("penetration"), 1)
 			result.shot_count = check.child("shot_count").integer(row.get("shot_count"), 1, 9)
-			result.spread_deg = check.child("spread_deg").number(row.get("spread_deg"), 0.0, 180.0)
+			var radial := form_name == "STAR"
+			result.spread_deg = check.child("spread_deg").number(row.get("spread_deg"), 0.0, 360.0 if radial else 180.0)
+			if radial and (result.shot_count != 5 or result.spread_deg != 360.0 or result.penetration != 2):
+				check.error("shot_count", "star needs five radial shots with one penetration each")
 			if (result.shot_count == 1) != is_zero_approx(result.spread_deg):
 				check.error("spread_deg", "one projectile needs zero spread and multiple projectiles need positive spread")
 		"hammer":
 			if not handled_hammer:
 				result.impact_offset = check.child("impact_offset_px").number(row.get("impact_offset_px"), 0.000001, 64.0)
-	if result.windup + result.downswing + result.delay_s + result.sweep_time + result.recovery > result.min_cooldown:
+	var delay := result.guard_time if mode_id == "canopy" else result.delay_s
+	if result.windup + result.downswing + delay + result.sweep_time + result.recovery > result.min_cooldown:
 		check.error("motion", "windup, active sweep, comparison beat and recovery must fit in the shortest interval")
 	return result
 

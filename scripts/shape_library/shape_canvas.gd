@@ -3,7 +3,7 @@ extends Control
 signal strokes_changed
 signal hint_changed(text: String)
 
-const Geometry = preload("res://scripts/shape_library/shape_geometry.gd")
+const Geometry = preload("res://scripts/core/shape_geometry.gd")
 const NO_POINT := Vector2i(-1, -1)
 const PAPER := Color("#fffdf4")
 const GRID_LINE := Color("#e7e4d7")

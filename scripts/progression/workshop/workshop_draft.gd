@@ -106,8 +106,9 @@ func clamp_delta(index: int, delta: Vector2i) -> Vector2i:
 	var top_left := _rules.grid_size - Vector2i.ONE
 	var bottom_right := Vector2i.ZERO
 	for line in _slots[index].lines:
-		top_left = top_left.min(line.a).min(line.b)
-		bottom_right = bottom_right.max(line.a).max(line.b)
+		var box := line.bounds().grow(-0.0001)
+		top_left = top_left.min(Vector2i(box.position.floor()))
+		bottom_right = bottom_right.max(Vector2i(box.end.ceil()))
 	return delta.clamp(-top_left, _rules.grid_size - Vector2i.ONE - bottom_right)
 
 
@@ -124,6 +125,7 @@ func place_slot(index: int, delta: Vector2i) -> void:
 	for line in drawing.lines:
 		line.a += shift
 		line.b += shift
+		line.via += shift
 	drawing.placed = true
 	_editing_slot = index
 
@@ -217,7 +219,14 @@ func undo() -> bool:
 
 
 func append_line(a: Vector2i, b: Vector2i) -> String:
-	var line: BoardStroke = BoardStroke.new(_next_temp_id, a, b)
+	return append_stroke(BoardStroke.new(0, a, b))
+
+
+func append_stroke(input: BoardStroke) -> String:
+	var line := input.copy()
+	line.id = _next_temp_id
+	line.thickness = 0
+	line.paid_black_ink = 0
 	var error: String = line_error(line)
 	if not error.is_empty():
 		return error
@@ -226,13 +235,36 @@ func append_line(a: Vector2i, b: Vector2i) -> String:
 	var drawing := _slots[_editing_slot]
 	drawing.placed = true
 	for old: BoardStroke in drawing.originals:
-		if old.a == line.a and old.b == line.b:
+		if old.same_path(line):
 			# Restoring an erased historical line keeps its paid cost and ID.
 			drawing.lines.append(old.copy())
 			drawing.lines.sort_custom(BoardStroke.by_age)
 			return ""
 	drawing.lines.append(line)
 	_next_temp_id -= 1
+	return ""
+
+
+## Sandbox only. Reuse the normal validation, payment and restoration path.
+func try_example(rule: WorkshopPatternRule) -> String:
+	var trial := fork_for_preview()
+	var index := trial._target_for_line()
+	if index < 0:
+		return "请先选择要试画的栏位。"
+	trial.edit_slot(index)
+	for stroke in trial.strokes():
+		trial.erase(stroke.id)
+	var lines := rule.example(_rules.grid_size)
+	if lines.is_empty():
+		return "没有可用范例。"
+	for line in lines:
+		var error := trial.append_stroke(line)
+		if not error.is_empty():
+			return error
+	_remember()
+	_editing_slot = index
+	_slots[index] = trial._slots[index]
+	_next_temp_id = trial._next_temp_id
 	return ""
 
 
@@ -253,6 +285,8 @@ func line_error(line: BoardStroke) -> String:
 		return "端点必须落在画框内。"
 	if line.a == line.b:
 		return "请选择两个不同的格点。"
+	if not line.fits(_rules.grid_size):
+		return "圆弧超出画板，或三点共线。请换一个格点。"
 	var lines := _slots[target].lines
 	if lines.size() >= _rules.stroke_limit:
 		return "已到结构笔画上限。"

@@ -20,7 +20,7 @@ static func transform(lines: Array[BoardStroke], offset: Vector2i, turns: int) -
 	for line in lines:
 		# BoardStroke also restores canonical endpoint order after rotation.
 		result.append(BoardStroke.new(line.id, _rotate(line.a, turns) + offset,
-				_rotate(line.b, turns) + offset, line.paid_black_ink, line.thickness))
+				_rotate(line.b, turns) + offset, line.paid_black_ink, line.thickness, line.kind, _rotate(line.via, turns) + offset))
 	return result
 
 
@@ -32,13 +32,17 @@ static func error(a: Array[BoardStroke], b: Array[BoardStroke], rules: BoardRule
 	var lines := a + b
 	for i in lines.size():
 		var line := lines[i]
-		if not rules.contains(line.a) or not rules.contains(line.b):
+		if not line.fits(rules.grid_size):
 			return "图形超出画板，请向内移动。"
 		if line.a == line.b:
 			return "请先移除零长度的笔画。"
 		for j in i:
 			if BoardStroke.overlap(line, lines[j]):
 				return "线段重叠了，请错开后再相接。"
+	# Named composites may contain a pupil inside a frame, or a shaft
+	# crossing a string/bar. Never relax connectivity for arbitrary strokes.
+	if not GridPatternRecognizer.Sketch.composite(lines).is_empty():
+		return ""
 	# Require one connected component, including any previously detached ink.
 	# An endpoint on a segment counts, but two crossing interiors do not.
 	var connected: Array[BoardStroke] = [lines.pop_back()]
@@ -59,6 +63,10 @@ static func error(a: Array[BoardStroke], b: Array[BoardStroke], rules: BoardRule
 static func _anchors(lines: Array[BoardStroke]) -> Dictionary[Vector2i, bool]:
 	var points: Dictionary[Vector2i, bool] = {}
 	for line in lines:
+		if line.kind != BoardStroke.Kind.LINE:
+			for point in line.anchors():
+				points[point] = true
+			continue
 		points[line.a] = true
 		points[line.b] = true
 		var span := line.b - line.a
@@ -73,7 +81,8 @@ static func _anchors(lines: Array[BoardStroke]) -> Dictionary[Vector2i, bool]:
 static func _bounds(lines: Array[BoardStroke]) -> Rect2i:
 	var rect := Rect2i(lines[0].a, Vector2i.ZERO)
 	for line in lines:
-		rect = rect.expand(line.a).expand(line.b)
+		var box := line.bounds().grow(-0.0001)
+		rect = rect.expand(Vector2i(box.position.floor())).expand(Vector2i(box.end.ceil()))
 	return rect
 
 
@@ -97,6 +106,7 @@ static func suggestions(a: Array[BoardStroke], b: Array[BoardStroke], rules: Boa
 	var fixed := _anchors(a)
 	var original := _bounds(b)
 	var candidates := {}
+	var has_curve := (a + b).any(func(line: BoardStroke): return line.kind != BoardStroke.Kind.LINE)
 	for turns in 4:
 		var rotated := transform(b, Vector2i.ZERO, turns)
 		var bounds := _bounds(rotated)
@@ -106,6 +116,13 @@ static func suggestions(a: Array[BoardStroke], b: Array[BoardStroke], rules: Boa
 			for q in moving:
 				if fixed[p] or moving[q]:
 					offsets[p - q] = true
+		# The pupil and string crossing may have no shared endpoint. On
+		# the small live board also try placements with overlapping bounds.
+		if has_curve:
+			var box := _bounds(a)
+			for x in range(box.position.x - bounds.end.x, box.end.x - bounds.position.x + 1):
+				for y in range(box.position.y - bounds.end.y, box.end.y - bounds.position.y + 1):
+					offsets[Vector2i(x, y)] = true
 		for offset in offsets:
 			if not rules.contains(bounds.position + offset) or not rules.contains(bounds.end + offset):
 				continue

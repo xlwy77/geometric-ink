@@ -3,6 +3,8 @@ extends RefCounted
 ## Resolved, equip-time snapshot. All geometry uses a +X reference aim axis.
 
 const GRIP_RADIUS: float = 32.0
+const MAX_HELD_SPAN := 36.0
+const CHOP_LIFT := 0.67
 const PAPER_RIM: float = 2.4
 const FLIGHT_SPINS_PER_S: float = 2.8
 
@@ -10,6 +12,7 @@ class Beat extends RefCounted:
 	var at: float
 	var offset: float
 	var half_angle: float
+	var radius: float
 	var origin: Vector2
 
 var form: GridPatternRecognizer.Form
@@ -29,6 +32,18 @@ var penetration: int
 var recovery: float
 var sweep_time: float
 var return_speed: float
+var effect_radius: float
+var fuse_time: float
+var star_radius: float
+var thrust_distance: float
+var held_scale := 1.0
+var grip_local := Vector2.ZERO
+var grip_socket := Vector2.ZERO
+var canopy := PackedVector2Array()
+var guard_time: float
+var slow_time: float
+var pulse_gap: float
+var cleave_end: Vector2
 var flight_radius: float
 var flight_bend: float
 var sweep_edge_angle: float
@@ -62,7 +77,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	result.color = label.color
 	result.mode = profile.mode
 	result.action = profile.action
-	if comparison_fold and result.mode == WorkshopSliceConfig.Mode.BOOMERANG:
+	if comparison_fold and result.form == GridPatternRecognizer.Form.BEND:
 		result.mode = WorkshopSliceConfig.Mode.SPLIT_SWEEP
 		result.action = WorkshopSliceConfig.Action.CROSS
 		result.title = "折角 · 两拍对照"
@@ -70,6 +85,11 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	result._build_ink(strokes, identified, config.board.world_px_per_grid)
 	if result.endpoints.is_empty():
 		return null
+	# Keep authored world geometry intact. Only a held cast or throw is compact.
+	if result.mode in [WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE,
+			WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB,
+			WorkshopSliceConfig.Mode.BOOMERANG, WorkshopSliceConfig.Mode.CANE]:
+		result._fit_held_ink(config.board.world_px_per_grid)
 	var effect_scale := config.board.world_px_per_grid / BoardRules.DEFAULT_WORLD_PX_PER_GRID
 	if result.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
 		var area_radius := sqrt(identified.hammer_head_area) * profile.radius_px_per_sqrt_area * effect_scale
@@ -79,10 +99,36 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	else:
 		var delta: float = result.span - profile.base_span
 		result.cooldown = clampf(profile.cooldown + profile.cooldown_per_grid * delta, profile.min_cooldown, profile.max_cooldown)
-		if result.mode == WorkshopSliceConfig.Mode.SWEEP or result.mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP:
+		if result.mode in [WorkshopSliceConfig.Mode.SWEEP, WorkshopSliceConfig.Mode.SPLIT_SWEEP, WorkshopSliceConfig.Mode.CANOPY]:
 			result._measure_sweep()
 		else:
 			result.reach = profile.reach * result.span / profile.base_span * effect_scale
+	match result.form:
+		GridPatternRecognizer.Form.FORK:
+			result.thrust_distance = profile.extension_grids * config.board.world_px_per_grid
+			result.reach = 0.0
+			for i in result.endpoints.size():
+				var edge := result.endpoints[i].x + result.widths[i >> 1] * 0.5
+				result.reach = maxf(result.reach, GRIP_RADIUS + edge + result.thrust_distance)
+		GridPatternRecognizer.Form.BOMB:
+			result.effect_radius = (1.0 + identified.sketch.radius) * config.board.world_px_per_grid
+			result.fuse_time = 0.11 * identified.sketch.fuse
+		GridPatternRecognizer.Form.MORNING_STAR:
+			result.effect_radius = (0.55 + identified.sketch.radius) * config.board.world_px_per_grid
+		GridPatternRecognizer.Form.CANE:
+			result.effect_radius = (0.75 + identified.sketch.radius) * config.board.world_px_per_grid
+			result.slow_time = profile.slow_time
+			result.pulse_gap = profile.delay_s
+		GridPatternRecognizer.Form.UMBRELLA:
+			result.guard_time = profile.guard_time
+		GridPatternRecognizer.Form.BLADE:
+			# Continue the spine past the tip. The drawn belly sets the cut width.
+			var depth := 0.0
+			for point in result.endpoints:
+				depth = maxf(depth, absf(point.y))
+			result.effect_radius = maxf(8.0 * effect_scale, depth * 0.65)
+			result.cleave_end = Vector2.RIGHT * GRIP_RADIUS + result._tip * 1.55
+			result.reach = result.cleave_end.x + result.effect_radius
 	result.thickness = identified.thickness
 	result.damage = profile.damage * (1.0 + config.thick_damage_bonus * identified.thickness)
 	result.knockback = profile.knockback * (1.0 + config.thick_knockback_bonus * identified.thickness)
@@ -94,12 +140,24 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 	result.flight_bend = profile.flight_bend * effect_scale
 	var half: float = config.half_angle(profile, identified)
 	match result.mode:
+		WorkshopSliceConfig.Mode.PULSE:
+			result._add_beat(profile.windup, 0.0, half, result._contact_pose() * result._tip)
+		WorkshopSliceConfig.Mode.CANE, WorkshopSliceConfig.Mode.CLEAVE:
+			result._add_beat(profile.windup, 0.0, 0.0)
+		WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB:
+			result._add_beat(profile.windup, 0.0, 0.0, result._contact_pose().origin)
 		WorkshopSliceConfig.Mode.SPLIT_SWEEP:
 			var offset: float = deg_to_rad(profile.offset_deg)
 			result._add_beat(profile.windup, -offset, half)
 			result._add_beat(profile.windup + profile.delay_s, offset, half)
 		WorkshopSliceConfig.Mode.PROJECTILES:
-			result._add_beat(profile.windup, 0.0, 0.0, result._contact_pose().origin + result._tip)
+			var muzzle := result._contact_pose().origin
+			if result.form == GridPatternRecognizer.Form.STAR:
+				result._add_beat(profile.windup, 0.0, 0.0, muzzle)
+				for i in profile.shot_count:
+					result.rays.append(Vector2.from_angle(deg_to_rad(profile.spread_deg) * i / profile.shot_count))
+				return result
+			result._add_beat(profile.windup, 0.0, 0.0, result._contact_pose() * result._tip)
 			for i: int in profile.shot_count:
 				var angle: float = 0.0 if profile.shot_count == 1 else lerpf(
 					-profile.spread_deg * 0.5, profile.spread_deg * 0.5, float(i) / float(profile.shot_count - 1))
@@ -114,6 +172,8 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 				result._add_beat(profile.windup, 0.0, PI, impact)
 		WorkshopSliceConfig.Mode.BOOMERANG:
 			result._prepare_flight(config.board.world_px_per_grid)
+			if result.form == GridPatternRecognizer.Form.ANCHOR:
+				result.effect_radius = result.flight_radius + 18.0 * effect_scale
 			result._add_beat(profile.windup, 0.0, 0.0, result.catch_pose() * result._flight_pivot)
 		_:
 			result._add_beat(profile.windup, 0.0, half)
@@ -123,6 +183,7 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 func _add_beat(at: float, offset: float, half: float, origin: Vector2 = Vector2.ZERO) -> void:
 	var beat: Beat = Beat.new()
 	beat.at = at
+	beat.radius = reach
 	beat.offset = offset
 	beat.half_angle = half
 	beat.origin = origin
@@ -130,17 +191,21 @@ func _add_beat(at: float, offset: float, half: float, origin: Vector2 = Vector2.
 
 
 func _build_ink(strokes: Array[BoardStroke], identified: GridPatternRecognizer.MatchResult, px_per_grid: float) -> void:
-	var points: Array[Vector2i] = []
+	var points: Array[Vector2] = []
 	var live: Array[BoardStroke] = []
 	for line: BoardStroke in strokes:
 		if line.id not in identified.usable_strokes:
 			continue
 		live.append(line)
-		if line.a not in points:
-			points.append(line.a)
-		if line.b not in points:
-			points.append(line.b)
-	points.sort_custom(BoardStroke.before)
+		for point in line.path():
+			if line.kind != BoardStroke.Kind.LINE or point not in points:
+				points.append(point)
+	if points.size() > 32:
+		# Only the convex hull can contain a diameter. This keeps preview
+		# quotes cheap even when many full circles share the board.
+		points.assign(Geometry2D.convex_hull(PackedVector2Array(points)))
+		points.pop_back()
+	points.sort_custom(func(a: Vector2, b: Vector2): return a.x < b.x or (a.x == b.x and a.y < b.y))
 	if points.size() < 2:
 		return
 	var root: Vector2 = Vector2(points[0])
@@ -154,11 +219,17 @@ func _build_ink(strokes: Array[BoardStroke], identified: GridPatternRecognizer.M
 				root = Vector2(points[i])
 				end = Vector2(points[j])
 	span = sqrt(diameter_squared)
-	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
+	if not identified.sketch.is_empty() and not identified.rule_id.is_empty():
+		root = identified.sketch.grip
+		end = identified.sketch.tip
+	elif action == WorkshopSliceConfig.Action.HAMMER_SLAM:
 		root = identified.hammer_grip
 		end = identified.hammer_head_center
 	elif mode == WorkshopSliceConfig.Mode.PROJECTILES:
-		var corners: Array[Vector2i] = _corners(live, points)
+		var lattice: Array[Vector2i] = []
+		for point in points:
+			lattice.append(Vector2i(point))
+		var corners: Array[Vector2i] = _corners(live, lattice)
 		if corners.size() == 3:
 			var best_dot: float = -INF
 			for i: int in 3:
@@ -173,11 +244,38 @@ func _build_ink(strokes: Array[BoardStroke], identified: GridPatternRecognizer.M
 	var angle: float = -(end - root).angle()
 	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
 		hammer_handle = (identified.hammer_junction - root).rotated(angle) * px_per_grid
+	if form == GridPatternRecognizer.Form.UMBRELLA:
+		for point: Vector2i in identified.sketch.rim:
+			canopy.append((Vector2(point) - root).rotated(angle) * px_per_grid)
 	_tip = (end - root).rotated(angle) * px_per_grid
+	if form == GridPatternRecognizer.Form.STAR:
+		star_radius = identified.sketch.radius * px_per_grid
+		var star := GridPatternRecognizer.Sketch.star_outline(star_radius)
+		for i in 10:
+			endpoints.append(star[i])
+			endpoints.append(star[i + 1])
+			widths.append((3.4 + identified.thickness * 1.15) * px_per_grid / BoardRules.DEFAULT_WORLD_PX_PER_GRID)
+		return
 	for line: BoardStroke in live:
-		endpoints.append((Vector2(line.a) - root).rotated(angle) * px_per_grid)
-		endpoints.append((Vector2(line.b) - root).rotated(angle) * px_per_grid)
-		widths.append(line.ink_width(px_per_grid))
+		var path := line.path()
+		for i in range(1, path.size()):
+			endpoints.append((path[i - 1] - root).rotated(angle) * px_per_grid)
+			endpoints.append((path[i] - root).rotated(angle) * px_per_grid)
+			widths.append(line.ink_width(px_per_grid))
+
+
+func _fit_held_ink(px_per_grid: float) -> void:
+	# Centered shapes (e.g. a star) need a socket on the actual contour.
+	var diameter := maxf(span * px_per_grid, star_radius * 2.0)
+	held_scale = minf(1.0, MAX_HELD_SPAN / diameter)
+	star_radius *= held_scale
+	for point in endpoints:
+		grip_local.x = minf(grip_local.x, point.x)
+	grip_socket = endpoints[0]
+	for i in widths.size():
+		var near := Geometry2D.get_closest_point_to_segment(grip_local, endpoints[i * 2], endpoints[i * 2 + 1])
+		if near.distance_squared_to(grip_local) < grip_socket.distance_squared_to(grip_local):
+			grip_socket = near
 
 
 func _measure_sweep() -> void:
@@ -247,15 +345,27 @@ func _corners(lines: Array[BoardStroke], points: Array[Vector2i]) -> Array[Vecto
 
 
 func action_duration() -> float:
-	return beats[-1].at + sweep_time + recovery
+	return beats[-1].at + sweep_time + guard_time + recovery
 
 
 func acquisition_reach() -> float:
-	return reach + beats[0].origin.x
+	return reach + beats[0].origin.x + star_radius
 
 
 func range_label() -> String:
 	match mode:
+		WorkshopSliceConfig.Mode.PULSE:
+			return "光波 %.0f px" % reach
+		WorkshopSliceConfig.Mode.CANE:
+			return "施法 %.0f · 墨圈半径 %.0f px" % [reach, effect_radius]
+		WorkshopSliceConfig.Mode.CANOPY:
+			return "推开 %.0f px · 格挡 %.2f 秒" % [reach, guard_time]
+		WorkshopSliceConfig.Mode.CLEAVE:
+			return "刀痕 %.0f × %.0f px" % [reach, effect_radius * 2.0]
+		WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB:
+			return "投程 %.0f · 半径 %.0f px" % [reach, effect_radius]
+		WorkshopSliceConfig.Mode.THRUST:
+			return "突刺前缘 %.0f px" % reach
 		WorkshopSliceConfig.Mode.HAMMER:
 			return "落点 %.0f px · 冲击半径 %.0f px" % [beats[0].origin.length(), reach]
 		WorkshopSliceConfig.Mode.PROJECTILES:
@@ -286,7 +396,8 @@ func flight_spin(progress: float) -> float:
 
 
 func flight_pose(progress: float) -> Transform2D:
-	return Transform2D(flight_spin(progress), flight_point(progress))
+	var factor := lerpf(held_scale, 1.0, smoothstep(0.0, 0.35, progress))
+	return Transform2D(flight_spin(progress), flight_point(progress)).scaled_local(Vector2.ONE * factor)
 
 
 func sweep_angle(age: float) -> float:
@@ -298,12 +409,21 @@ func sweep_angle(age: float) -> float:
 func effort_at(age: float) -> float:
 	if age < 0.0 or age >= action_duration():
 		return 0.0
+	if mode == WorkshopSliceConfig.Mode.CANOPY:
+		if age < beats[0].at:
+			return -sin(PI * age / beats[0].at)
+		return 1.0 - smoothstep(beats[0].at + guard_time, action_duration(), age)
 	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
 		if age <= hammer_raised_at:
 			return -smoothstep(0.0, hammer_raised_at, age)
 		if age <= beats[0].at:
 			return lerpf(-1.0, 1.0, smoothstep(hammer_raised_at, beats[0].at, age))
 		return 1.0 - smoothstep(beats[0].at, action_duration(), age)
+	if mode == WorkshopSliceConfig.Mode.CLEAVE and age < beats[0].at:
+		var lift := beats[0].at * CHOP_LIFT
+		if age <= lift:
+			return -smoothstep(0.0, lift, age)
+		return lerpf(-1.0, 1.0, smoothstep(lift, beats[0].at, age))
 	var last: float = beats[-1].at + sweep_time
 	if sweep_time > 0.0 and age >= beats[0].at and age <= last:
 		return lerpf(-1.0, 1.0, (age - beats[0].at) / sweep_time)
@@ -319,13 +439,36 @@ func reference_pose(age: float) -> Transform2D:
 	if action == WorkshopSliceConfig.Action.HAMMER_SLAM:
 		return _hammer_pose(age)
 	const IDLE_ANGLE: float = -0.42
-	var radial: bool = mode == WorkshopSliceConfig.Mode.SWEEP or mode == WorkshopSliceConfig.Mode.SPLIT_SWEEP
-	var idle: Transform2D = _swing_pose(IDLE_ANGLE) if radial else _outside_pose(IDLE_ANGLE, Vector2(GRIP_RADIUS, 7.0))
+	var radial := mode in [WorkshopSliceConfig.Mode.SWEEP, WorkshopSliceConfig.Mode.SPLIT_SWEEP,
+		WorkshopSliceConfig.Mode.CANOPY, WorkshopSliceConfig.Mode.CLEAVE]
+	var idle := _swing_pose(IDLE_ANGLE) if radial else _outside_pose(IDLE_ANGLE, Vector2(GRIP_RADIUS, 7.0))
 	if age < 0.0 or age >= action_duration():
 		return idle
 	var first: Beat = beats[0]
 	var wind: float = clampf(age / first.at, 0.0, 1.0)
 	var follow: float = clampf((age - beats[-1].at - sweep_time) / recovery, 0.0, 1.0)
+	if mode == WorkshopSliceConfig.Mode.CANOPY:
+		var fold := sin(PI * wind) if age < first.at else 0.0
+		var retract := smoothstep(first.at + guard_time, action_duration(), age)
+		var angle := IDLE_ANGLE * (1.0 - wind + retract)
+		return _swing_pose(angle).scaled_local(Vector2(1.0, 1.0 - 0.84 * fold))
+	if mode == WorkshopSliceConfig.Mode.CLEAVE:
+		var lift := first.at * CHOP_LIFT
+		if age < lift:
+			return _swing_pose(lerpf(IDLE_ANGLE, -1.55, smoothstep(0.0, lift, age)))
+		if age < first.at:
+			return _swing_pose(lerpf(-1.55, 0.0, pow(inverse_lerp(lift, first.at, age), 2)))
+		return _swing_pose(IDLE_ANGLE * smoothstep(0.0, 1.0, follow))
+	if mode == WorkshopSliceConfig.Mode.THRUST:
+		var drawn := Transform2D(0.0, Vector2(GRIP_RADIUS, 0.0))
+		if age < first.at:
+			return idle.interpolate_with(drawn, wind)
+		var extension := smoothstep(first.at, first.at + sweep_time, age)
+		drawn.origin.x += extension * thrust_distance
+		return drawn.interpolate_with(idle, follow)
+	if mode == WorkshopSliceConfig.Mode.CANE:
+		var angle := IDLE_ANGLE * (1.0 - wind + follow) - sin(PI * wind)
+		return _outside_pose(angle, Vector2.RIGHT * GRIP_RADIUS)
 	if mode == WorkshopSliceConfig.Mode.SWEEP:
 		if age < first.at:
 			return _swing_pose(lerpf(IDLE_ANGLE, first.offset - first.half_angle, smoothstep(0.0, 1.0, wind)))
@@ -394,6 +537,10 @@ func _swing_between(idle: Transform2D, ready: Transform2D, contact: Transform2D,
 
 
 func _outside_pose(angle: float, point: Vector2) -> Transform2D:
+	if held_scale < 1.0 or grip_local.x < 0.0:
+		var pose := _swing_pose(angle).scaled_local(Vector2.ONE * held_scale)
+		pose.origin -= pose.basis_xform(grip_local)
+		return pose
 	var pose := Transform2D(angle, point)
 	var shift := 0.0
 	for i: int in widths.size():
@@ -410,6 +557,7 @@ func _outside_pose(angle: float, point: Vector2) -> Transform2D:
 			if t > 0.0 and t < 1.0:
 				shift = maxf(shift, _body_clearance_x(a.lerp(b, t)))
 	pose.origin.x += shift
+	pose.origin = pose.origin.limit_length(40.0)
 	return pose
 
 

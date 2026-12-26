@@ -57,22 +57,43 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 	var color := resolved.color
 	for beat: WorkshopAttack.Beat in resolved.beats:
 		var from := origin + beat.origin * factor
-		var radius := resolved.reach * factor
+		var radius := beat.radius * factor
 		match resolved.mode:
-			WorkshopSliceConfig.Mode.SWEEP:
+			WorkshopSliceConfig.Mode.THRUST, WorkshopSliceConfig.Mode.SWEEP:
 				for k in 17:
 					var progress := k / 16.0
 					var pose := resolved.reference_pose(beat.at + resolved.sweep_time * progress)
 					_draw_ink(resolved, resolved.endpoints, origin, factor, pose, color if k == 8 else Color(color, 0.18))
-			WorkshopSliceConfig.Mode.SPLIT_SWEEP:
+					if resolved.mode == WorkshopSliceConfig.Mode.THRUST and k == 16:
+						InkArt.stroke(self, origin + Vector2.RIGHT * WorkshopAttack.GRIP_RADIUS * factor,
+							origin + pose.origin * factor, color, 1.8)
+			WorkshopSliceConfig.Mode.CLEAVE:
+				var start := origin + Vector2.RIGHT * WorkshopAttack.GRIP_RADIUS * factor
+				var end := origin + resolved.cleave_end * factor
+				InkArt.stroke(self, start, end, Color(color, 0.24), resolved.effect_radius * factor * 2.0)
+				InkArt.stroke(self, start, end, color, 1.4)
+				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at * WorkshopAttack.CHOP_LIFT), Color(color, 0.35))
+				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
+			WorkshopSliceConfig.Mode.CANE:
+				var end := origin + Vector2.RIGHT * radius
+				InkArt.dashed(self, origin, end, color, 1.2, 4.0, 3.0)
+				_sector(end, resolved.effect_radius * factor, 0.0, PI, color)
+				draw_circle(end, resolved.effect_radius * factor * 0.55, color, false, 1.2, true)
+				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
+			WorkshopSliceConfig.Mode.PULSE, WorkshopSliceConfig.Mode.CANOPY, WorkshopSliceConfig.Mode.SPLIT_SWEEP:
 				_sector(from, radius, beat.offset, beat.half_angle, Color(color, 0.64))
 				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
+				if resolved.mode == WorkshopSliceConfig.Mode.CANOPY:
+					var face := resolved.reference_pose(beat.at) * resolved.canopy
+					draw_colored_polygon(Transform2D(0.0, origin).scaled_local(Vector2.ONE * factor) * face, Color(color, 0.35))
+					continue
 				var mark := from + Vector2.from_angle(beat.offset) * radius * 0.72
 				draw_string(InkType.font(), mark, str(resolved.beats.find(beat) + 1), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, color)
 			WorkshopSliceConfig.Mode.PROJECTILES:
 				for ray in resolved.rays:
-					var end := from + ray * radius
-					InkArt.stroke(self, from, end, Color(color, 0.58), 1.2)
+					var launch := from + ray * resolved.star_radius * factor
+					var end := launch + ray * radius
+					InkArt.stroke(self, launch, end, Color(color, 0.58), 1.2)
 					InkArt.stroke(self, end, end - ray.rotated(0.52) * 5.0, color, 1.2)
 					InkArt.stroke(self, end, end - ray.rotated(-0.52) * 5.0, color, 1.2)
 				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
@@ -85,6 +106,16 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 				draw_circle(from, 2.2, color, true, -1.0, true)
 			WorkshopSliceConfig.Mode.BOOMERANG:
 				_flight_path(resolved, origin, factor)
+				if resolved.effect_radius > 0.0:
+					draw_circle(origin + resolved.flight_point(1.0) * factor, resolved.effect_radius * factor, color, false, 1.5, true)
+			WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB:
+				var end := from + Vector2.RIGHT * radius
+				InkArt.dashed(self, from, end, color, 1.4, 4.0, 3.0)
+				for t in ([0.0, 0.5, 1.0] if resolved.mode == WorkshopSliceConfig.Mode.DRIFT else [1.0]):
+					var center := from.lerp(end, t)
+					draw_circle(center, resolved.effect_radius * factor, Color(color, 0.12))
+					draw_circle(center, resolved.effect_radius * factor, color, false, 1.3, true)
+				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
 	var marker := maxf(2.0, 6.0 * factor)
 	draw_circle(origin, marker, InkArt.PAPER, true, -1.0, true)
 	draw_circle(origin, marker, InkArt.INK, false, 1.2, true)
@@ -104,27 +135,36 @@ func _bounds(resolved: WorkshopAttack) -> Rect2:
 			WorkshopSliceConfig.Mode.BOOMERANG:
 				for i in 33:
 					var center := resolved.flight_point(i / 32.0)
-					var rim := Vector2.ONE * resolved.flight_radius
+					var rim := Vector2.ONE * maxf(resolved.flight_radius, resolved.effect_radius)
 					bounds = bounds.expand(center + rim).expand(center - rim)
 			WorkshopSliceConfig.Mode.PROJECTILES:
 				for ray in resolved.rays:
-					bounds = bounds.expand(beat.origin + ray * resolved.reach)
-			WorkshopSliceConfig.Mode.SWEEP:
+					bounds = bounds.expand(beat.origin + ray * (resolved.reach + resolved.star_radius))
+			WorkshopSliceConfig.Mode.THRUST, WorkshopSliceConfig.Mode.SWEEP:
 				for k in 17:
 					var swept := resolved.reference_pose(beat.at + resolved.sweep_time * k / 16.0)
 					for point in resolved.endpoints:
 						bounds = bounds.expand(swept * point)
+			WorkshopSliceConfig.Mode.CLEAVE:
+				var raised := resolved.reference_pose(beat.at * WorkshopAttack.CHOP_LIFT)
+				for point in resolved.endpoints:
+					bounds = bounds.expand(raised * point)
+				var rim := Vector2.ONE * resolved.effect_radius
+				bounds = bounds.expand(resolved.cleave_end + rim).expand(Vector2.RIGHT * WorkshopAttack.GRIP_RADIUS - rim)
+			WorkshopSliceConfig.Mode.DRIFT, WorkshopSliceConfig.Mode.LOB, WorkshopSliceConfig.Mode.CANE:
+				var outer := Vector2.ONE * resolved.effect_radius
+				bounds = bounds.expand(beat.origin - outer).expand(beat.origin + Vector2.RIGHT * resolved.reach + outer)
 			_:
 				for i in 65:
 					var angle := lerpf(beat.offset - beat.half_angle, beat.offset + beat.half_angle, i / 64.0)
-					bounds = bounds.expand(beat.origin + Vector2.from_angle(angle) * resolved.reach)
+					bounds = bounds.expand(beat.origin + Vector2.from_angle(angle) * beat.radius)
 	return bounds.grow(4.0)
 
 
 func _draw_ink(resolved: WorkshopAttack, points: PackedVector2Array, origin: Vector2, factor: float, pose: Transform2D, color: Color) -> void:
 	for i in resolved.widths.size():
 		InkArt.stroke(self, origin + (pose * points[2 * i]) * factor,
-			origin + (pose * points[2 * i + 1]) * factor, color, resolved.widths[i] * factor)
+			origin + (pose * points[2 * i + 1]) * factor, color, maxf(1.0, resolved.widths[i] * factor * pose.x.length()))
 
 
 func _flight_path(resolved: WorkshopAttack, origin: Vector2, factor: float) -> void:
@@ -139,6 +179,10 @@ func _flight_path(resolved: WorkshopAttack, origin: Vector2, factor: float) -> v
 
 
 func _sector(origin: Vector2, radius: float, axis: float, half: float, color: Color) -> void:
+	if half >= PI:
+		draw_circle(origin, radius, Color(color, 0.15 * color.a))
+		draw_circle(origin, radius, color, false, 1.5, true)
+		return
 	var points := PackedVector2Array([origin])
 	for i in 33:
 		points.append(origin + Vector2.from_angle(lerpf(axis - half, axis + half, i / 32.0)) * radius)

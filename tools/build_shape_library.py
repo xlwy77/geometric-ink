@@ -29,7 +29,7 @@ SCRIPTS = (
     "scripts/shape_library/shape_canvas.gd",
     "scripts/shape_library/shape_gallery.gd",
     "scripts/shape_library/shape_store.gd",
-    "scripts/shape_library/shape_geometry.gd",
+    "scripts/core/shape_geometry.gd",
     "scripts/shape_library/shape_identity.gd",
     "scripts/ui/ink_type.gd",
     "scripts/core/ink_art.gd",

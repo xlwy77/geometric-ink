@@ -57,13 +57,27 @@ static func _template(value: Variant, check: ConfigCheck, rule: WorkshopPatternR
 	for i: int in edges.size():
 		var at: ConfigCheck = edge_list.item(i)
 		var edge: Dictionary = at.object(edges[i])
-		at.keys(edge, ["kind", "from", "to"])
-		at.child("kind").text(edge.get("kind"), ["segment"])
+		var kinds := ["segment","circle","arc"]
+		var kind := maxi(0,kinds.find(at.child("kind").text(edge.get("kind"), kinds)))
+		var fields := ["kind","from","to"]
+		if kind == BoardStroke.Kind.ARC:
+			fields.append("via")
+		at.keys(edge, fields)
 		var from: int = at.child("from").integer(edge.get("from"), 0, points.size() - 1)
 		var to: int = at.child("to").integer(edge.get("to"), 0, points.size() - 1)
-		var line: BoardStroke = BoardStroke.new(i + 1, rule.template_points[from], rule.template_points[to])
+		var via := 0
+		if kind == BoardStroke.Kind.ARC:
+			via = at.child("via").integer(edge.get("via"), 0, points.size() - 1)
+			used[via] = true
+		var line := BoardStroke.new(i + 1, rule.template_points[from], rule.template_points[to], 0, 0, kind as BoardStroke.Kind, rule.template_points[via])
 		if from == to:
 			at.error("to", "expected a distinct endpoint")
+			return
+		if not line.fits(rule.template_grid_size):
+			at.error("to", "invalid or out-of-bounds stroke")
+			return
+		rule.template_kinds.append(kind)
+		rule.template_via.append(via)
 		for existing: BoardStroke in lines:
 			if BoardStroke.overlap(line, existing):
 				at.error("to", "duplicate or overlapping segment")

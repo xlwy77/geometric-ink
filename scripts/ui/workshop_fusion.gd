@@ -177,7 +177,7 @@ func _draw_option(card: Button, shifted: Array[BoardStroke], title: String) -> v
 	var center := Vector2(card.size.x * 0.5, 26) - bounds.get_center() * scale_unit
 	for index in [first, second]:
 		for line: BoardStroke in (_fixed if index == first else shifted):
-			InkArt.stroke(card, center + Vector2(line.a) * scale_unit, center + Vector2(line.b) * scale_unit,
+			line.draw_on(card, center, scale_unit,
 					WorkshopGrid.SLOT_COLORS[index], 2.6 + line.thickness * 0.7)
 	card.draw_string(InkType.font(), Vector2(0, 68), title, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 14, InkArt.INK)
 
@@ -185,7 +185,7 @@ func _draw_option(card: Button, shifted: Array[BoardStroke], title: String) -> v
 func _bounds(lines: Array[BoardStroke]) -> Rect2:
 	var box := Rect2(Vector2(lines[0].a), Vector2.ZERO)
 	for line in lines:
-		box = box.expand(Vector2(line.a)).expand(Vector2(line.b))
+		box = box.merge(line.bounds())
 	return box
 
 
@@ -225,7 +225,8 @@ func rotate_piece() -> void:
 
 
 func _clamp(bounds: Rect2, shift: Vector2i) -> Vector2i:
-	return shift.clamp(-Vector2i(bounds.position), _rules.grid_size - Vector2i.ONE - Vector2i(bounds.end))
+	var box := bounds.grow(-0.0001)
+	return shift.clamp(-Vector2i(box.position.floor()), _rules.grid_size - Vector2i.ONE - Vector2i(box.end.ceil()))
 
 
 func _update() -> void:

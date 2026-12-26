@@ -7,6 +7,10 @@ const EDIT_GUIDE := "点空栏另画一件   ·   拖卡片上板   ·   点标�
 signal departure_requested(draft: WorkshopDraft)
 signal cancel_requested
 
+var example_menu: OptionButton
+var example_button: Button
+var example_cost: Label
+var drawing_tools: Array[Button] = []
 var grid: WorkshopGrid
 var slot_cards: Array[Control] = []
 var _slots: WorkshopSlots
@@ -96,12 +100,21 @@ func _ready() -> void:
 	left.custom_minimum_size.x = 580.0
 	left.add_theme_constant_override(&"separation", 5)
 	columns.add_child(left)
-	_grid_caption = _label(left, 15)
+	var bar := HBoxContainer.new()
+	left.add_child(bar)
+	_grid_caption = _label(bar, 14)
+	_grid_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for title in ["直线", "圆规", "三点弧"]:
+		var button := _button(bar, title, _choose_tool.bind(drawing_tools.size()))
+		button.toggle_mode = true
+		button.add_theme_font_size_override(&"font_size", 14)
+		drawing_tools.append(button)
 	grid = WorkshopGrid.new()
 	grid.custom_minimum_size.y = 410.0
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(grid)
 	grid.stroke_drawn.connect(_edit_line)
+	grid.curve_drawn.connect(_edit_curve)
 	grid.stroke_selected.connect(_select)
 	grid.stroke_erased.connect(_erase)
 	grid.notice.connect(show_issue)
@@ -148,6 +161,21 @@ func _ready() -> void:
 	right.add_child(HSeparator.new())
 	_hint = _label(right, 15)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var examples := HBoxContainer.new()
+	right.add_child(examples)
+	example_menu = OptionButton.new()
+	example_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	examples.add_child(example_menu)
+	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+		example_menu.add_theme_color_override(state, InkArt.INK)
+	for state in ["hover","pressed"]:
+		example_menu.add_theme_stylebox_override(state, InkType.box(Color("#e8f1e5"), InkArt.TEAL, 2))
+	example_menu.add_theme_stylebox_override(&"normal", InkType.box(Color("#fffaf0"), Color("#c8bea5")))
+	example_menu.item_selected.connect(_show_example)
+	example_button = _button(examples,"载入当前栏", _load_example)
+	example_button.tooltip_text = "替换当前栏的草稿，可撤销。应用后才换装。"
+	example_cost = _label(right, 14)
+	example_cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columns.add_child(_fusion)
 	_fusion.preview_changed.connect(_show_fusion)
 	_fusion.cancelled.connect(_cancel_fusion)
@@ -213,12 +241,23 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 	_resolved = null
 	_resolved_serial = -1
 	_plan = null
-	_candidate.text = "连线时预览这笔的费用与效果。"
 	_selected_id = 0
 	_message = ""
 	select_button.set_pressed_no_signal(false)
 	select_button.text = "选笔"
 	grid.select_mode = false
+	grid.tool = BoardStroke.Kind.LINE
+	example_menu.clear()
+	example_menu.add_item("画法参考 · 关闭", 1000)
+	for i in _rules.patterns.size():
+		var form := _rules.patterns[i].form
+		if form >= GridPatternRecognizer.Form.STAR:
+			example_menu.add_item(_config.profile(form).title, i)
+	example_button.visible = sandbox
+	_show_example(0)
+	_candidate.text = grid.guide()
+	for button in drawing_tools:
+		button.set_pressed_no_signal(button == drawing_tools[0])
 	grid.cancel_pencil()
 
 
@@ -235,6 +274,55 @@ func close() -> void:
 
 func show_issue(message: String) -> void:
 	_message = message
+	_refresh()
+
+
+func _show_example(index: int) -> void:
+	grid.cancel_pencil()
+	grid.guide_lines.clear()
+	example_button.disabled = index == 0
+	example_cost.text = ""
+	if index > 0:
+		var rule := _rules.patterns[example_menu.get_item_id(index)]
+		grid.guide_lines = rule.example(_rules.grid_size)
+		var cost := 0
+		var hints: Array[String] = []
+		for line in grid.guide_lines:
+			cost += _rules.stroke_cost(line)
+			if line.kind == BoardStroke.Kind.CIRCLE:
+				hints.append("圆心在 (%d,%d)" % [line.a.x + 1, line.a.y + 1])
+			if line.kind == BoardStroke.Kind.ARC:
+				hints.append("弧经过 (%d,%d)" % [line.via.x + 1, line.via.y + 1])
+		example_cost.text = "描金线试画 · 空栏 %s 墨" % BoardRules.format_ink(cost)
+		if hints:
+			example_cost.text += "\n左上 (1,1) · " + "，".join(hints)
+	grid.queue_redraw()
+
+
+func _load_example() -> void:
+	if not _sandbox or _draft == null or example_menu.selected <= 0 or _fusion.visible:
+		return
+	_message = _draft.try_example(_rules.patterns[example_menu.get_selected_id()])
+	_selected_id = 0
+	if _message.is_empty():
+		example_menu.select(0)
+		_show_example(0)
+		_choose_tool(BoardStroke.Kind.LINE)
+	_refresh()
+
+
+func _choose_tool(index: int) -> void:
+	grid.tool = index as BoardStroke.Kind
+	select_button.set_pressed_no_signal(false)
+	_set_select_mode(false)
+
+
+func _edit_curve(line: BoardStroke) -> void:
+	if _draft == null:
+		return
+	_message = _draft.append_stroke(line)
+	if _message.is_empty():
+		_selected_id = 0
 	_refresh()
 
 
@@ -290,6 +378,8 @@ func _start_fusion() -> void:
 
 func _show_fusion() -> void:
 	_editing_tools.hide()
+	for button in drawing_tools:
+		button.hide()
 	_details_panel.hide()
 	depart_button.hide()
 	cancel_button.hide()
@@ -321,13 +411,15 @@ func _end_fusion() -> void:
 	_fusion.finish()
 	_fusion.toolbar.hide()
 	_editing_tools.show()
+	for button in drawing_tools:
+		button.show()
 	_details_panel.show()
 	depart_button.show()
 	cancel_button.visible = _sandbox
 	fuse_confirm_button.hide()
 	fuse_cancel_button.hide()
 	_instructions.text = EDIT_GUIDE
-	_candidate.text = "连线时预览这笔的费用与效果。"
+	_candidate.text = grid.guide()
 	_candidate.add_theme_color_override(&"font_color", InkArt.TEAL)
 
 
@@ -381,6 +473,9 @@ func _finish_transfer() -> void:
 
 func _set_select_mode(value: bool) -> void:
 	grid.select_mode = value
+	for i in drawing_tools.size():
+		drawing_tools[i].set_pressed_no_signal(not value and i == grid.tool)
+	_candidate.text = grid.guide()
 	grid.cancel_pencil()
 	select_button.text = "选笔中" if value else "选笔"
 	_select(0)
@@ -428,10 +523,11 @@ func equipped_attacks(draft: WorkshopDraft) -> Array[WorkshopAttack]:
 
 func _preview_candidate(a: Vector2i, b: Vector2i) -> void:
 	if _draft == null or _plan == null or a == WorkshopGrid.NO_POINT:
-		_candidate.text = "连线时预览这笔的费用与效果。"
+		_candidate.text = grid.guide()
 		return
 	var trial: WorkshopDraft = _draft.fork_for_preview()
-	var error: String = trial.append_line(a, b)
+	var line := grid.candidate(a, b)
+	var error := trial.append_stroke(line)
 	if not error.is_empty():
 		_candidate.text = "拟画 · " + error
 		return
@@ -441,10 +537,9 @@ func _preview_candidate(a: Vector2i, b: Vector2i) -> void:
 	if resolved == null:
 		_candidate.text = "拟画 · " + plan.error
 		return
-	var line: BoardStroke = BoardStroke.new(0, a, b)
 	var used: bool = false
 	for stroke: BoardStroke in strokes:
-		if stroke.a == line.a and stroke.b == line.b:
+		if stroke.same_path(line):
 			used = stroke.id in plan.match_result.usable_strokes
 			break
 	var cost: String = "＋%s 墨" % BoardRules.format_ink(plan.spent - _plan.spent)
@@ -479,7 +574,7 @@ func _refresh() -> void:
 		if _draft.on_board(index):
 			placed += 1
 	var current := WorkshopSlots.slot_name(_draft.editing_slot) if _draft.editing_slot >= 0 else "未选中"
-	_grid_caption.text = "%d × %d 格点   /   在板 %d 件   /   %s · %d/%d 笔   /   战场每格 %s px" % [
+	_grid_caption.text = "%d × %d 格点  /  在板 %d 件  /  %s · %d/%d 笔  /  每格 %s px" % [
 		_rules.grid_size.x, _rules.grid_size.y, placed, current, strokes.size(), _rules.stroke_limit,
 		str(_rules.world_px_per_grid).trim_suffix(".0")]
 	stow_button.disabled = strokes.is_empty()

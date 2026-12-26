@@ -1,6 +1,11 @@
 class_name WorkshopGrid
 extends Control
 
+signal curve_drawn(line: BoardStroke)
+var guide_lines: Array[BoardStroke] = []
+var tool := BoardStroke.Kind.LINE
+var _via := NO_POINT
+
 signal stroke_drawn(a: Vector2i, b: Vector2i)
 signal stroke_selected(id: int)
 signal stroke_erased(id: int)
@@ -46,8 +51,8 @@ func update_board(dimensions: Vector2i, draft: WorkshopDraft, identified: GridPa
 	for i in WorkshopDraft.SLOT_COUNT:
 		if draft.on_board(i):
 			_layers[i] = _strokes if i == _editing else draft.slot_strokes(i)
-	_active = identified.usable_strokes if identified != null else []
-	_junctions = identified.junctions if identified != null else []
+	_active.assign(identified.usable_strokes if identified != null else [])
+	_junctions.assign(identified.junctions if identified != null else [])
 	_selected_id = selected
 	_layout_badges()
 
@@ -71,13 +76,14 @@ func preview_pair(draft: WorkshopDraft, first: int, second: int, shifted: Array[
 			for b in shifted:
 				if not BoardStroke.touches(a, b):
 					continue
-				for point: Vector2i in [a.a, a.b, b.a, b.b]:
-					if point not in _junctions and BoardStroke.on_segment(point, a.a, a.b) and BoardStroke.on_segment(point, b.a, b.b):
+				for point: Vector2i in a.anchors() + b.anchors():
+					if point not in _junctions and a.contains_point(point) and b.contains_point(point):
 						_junctions.append(point)
 	_layout_badges()
 
 
 func cancel_pencil() -> void:
+	_via = NO_POINT
 	_armed = NO_POINT
 	_pressed = NO_POINT
 	_hover = NO_POINT
@@ -123,12 +129,15 @@ func _line_at(position_in_grid: Vector2) -> int:
 	var result: int = 0
 	var best: float = clampf(_spacing() * 0.24, 4.0, 15.0)
 	for line: BoardStroke in _strokes:
-		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(position_in_grid, cell_center(line.a), cell_center(line.b))
-		var distance: float = position_in_grid.distance_to(closest)
+		var distance := _distance(line, position_in_grid)
 		if distance <= best:
 			best = distance
 			result = line.id
 	return result
+
+
+func _distance(line: BoardStroke, point: Vector2) -> float:
+	return line.distance_to_path((point - cell_center(Vector2i.ZERO)) / _spacing()) * _spacing()
 
 
 func badge_at(point: Vector2) -> int:
@@ -145,8 +154,7 @@ func drawing_at(point: Vector2) -> int:
 	var best := clampf(_spacing() * 0.18, 4.0, 12.0)
 	for index in _layers:
 		for line: BoardStroke in _layers[index]:
-			var closest := Geometry2D.get_closest_point_to_segment(point, cell_center(line.a), cell_center(line.b))
-			var distance := point.distance_to(closest)
+			var distance := _distance(line, point)
 			if distance < best or (is_equal_approx(distance, best) and (index == _editing or index == _joining)):
 				found = index
 				best = distance
@@ -168,6 +176,10 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			if _armed != NO_POINT or _pressed != NO_POINT:
+				cancel_pencil()
+				accept_event()
+				return
 			var id: int = _line_at(event.position) if drawing_at(event.position) == _editing and badge_at(event.position) < 0 else 0
 			if id == 0:
 				cancel_pencil()
@@ -186,7 +198,17 @@ func _gui_input(event: InputEvent) -> void:
 				if point == NO_POINT:
 					notice.emit("请从格点开始画线。")
 			elif _pressed != NO_POINT and point != NO_POINT:
-				if point != _pressed:
+				if tool == BoardStroke.Kind.ARC:
+					if _armed == NO_POINT:
+						_armed = _pressed
+					if point != _armed and point != _via:
+						if _via == NO_POINT:
+							_via = point
+						else:
+							var arc := candidate(_armed, point)
+							cancel_pencil()
+							curve_drawn.emit(arc)
+				elif point != _pressed:
 					_draw_line_request(_pressed, point)
 				elif _armed != NO_POINT and _armed != point:
 					_draw_line_request(_armed, point)
@@ -201,7 +223,25 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw_line_request(a: Vector2i, b: Vector2i) -> void:
 	_armed = NO_POINT
-	stroke_drawn.emit(a, b)
+	if tool == BoardStroke.Kind.CIRCLE:
+		curve_drawn.emit(candidate(a, b))
+	else:
+		stroke_drawn.emit(a, b)
+
+
+func candidate(a: Vector2i, b: Vector2i) -> BoardStroke:
+	return BoardStroke.new(0, a, b, 0, 0, tool, _via)
+
+
+func guide() -> String:
+	if select_mode:
+		return "点击笔迹选中，可加粗或擦除。"
+	match tool:
+		BoardStroke.Kind.CIRCLE:
+			return "圆规  ·  点圆心，再点圆周，或从圆心拖到圆周。右键取消。"
+		BoardStroke.Kind.ARC:
+			return "三点弧  ·  依次点起点、经过点、终点。右键取消。"
+	return "连线时预览这笔的费用与效果。"
 
 
 func _clear_hover() -> void:
@@ -213,6 +253,8 @@ func _clear_hover() -> void:
 func _refresh_candidate() -> void:
 	var start: Vector2i = _pressed if _pressed != NO_POINT else _armed
 	var finish: Vector2i = _hover
+	if tool == BoardStroke.Kind.ARC:
+		start = _armed if _via != NO_POINT and finish != _via else NO_POINT
 	if select_mode or start == NO_POINT or start == finish or finish == NO_POINT:
 		start = NO_POINT
 		finish = NO_POINT
@@ -234,6 +276,14 @@ func _draw() -> void:
 	for x: int in _dimensions.x:
 		for y: int in _dimensions.y:
 			draw_circle(cell_center(Vector2i(x, y)), clampf(_spacing() * 0.15, 1.0, 2.4), Color("#aaa28d"), true, -1.0, true)
+	if _fixed < 0:
+		for line in guide_lines:
+			line.draw_on(self, cell_center(Vector2i.ZERO), _spacing(), Color("#bc81386b"), 3.5)
+			var marks: Array[Vector2i] = [line.a, line.b]
+			if line.kind == BoardStroke.Kind.ARC:
+				marks.append(line.via)
+			for point in marks:
+				draw_circle(cell_center(point), 5.0, Color("#b07632"), false, 1.5, true)
 	for index in _layers:
 		if index == _editing:
 			continue
@@ -242,7 +292,7 @@ func _draw() -> void:
 		if _fixed >= 0:
 			ink.a = 1.0 if index == _fixed or index == _joining else 0.19
 		for line: BoardStroke in _layers[index]:
-			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), ink, stroke_width(line))
+			line.draw_on(self, cell_center(Vector2i.ZERO), _spacing(), ink, stroke_width(line))
 	for line: BoardStroke in _strokes:
 		var color: Color = InkArt.INK if line.id > 0 else InkArt.TEAL
 		if line.id not in _active:
@@ -251,10 +301,10 @@ func _draw() -> void:
 		if _moving == _editing:
 			color.a = 0.25
 		elif _layers.size() > 1:
-			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), Color(SLOT_COLORS[_editing], 0.22), width + 5.0)
+			line.draw_on(self, cell_center(Vector2i.ZERO), _spacing(), Color(SLOT_COLORS[_editing], 0.22), width + 5.0)
 		if line.id == _selected_id:
-			InkArt.stroke(self, cell_center(line.a), cell_center(line.b), Color(InkArt.TEAL, 0.3), width + 6.0)
-		InkArt.stroke(self, cell_center(line.a), cell_center(line.b), color, width)
+			line.draw_on(self, cell_center(Vector2i.ZERO), _spacing(), Color(InkArt.TEAL, 0.3), width + 6.0)
+		line.draw_on(self, cell_center(Vector2i.ZERO), _spacing(), color, width)
 	for point: Vector2i in _junctions:
 		if _fixed >= 0:
 			draw_circle(cell_center(point), 10.0, InkArt.TEAL, false, 2.0, true)
@@ -264,12 +314,21 @@ func _draw() -> void:
 	if select_mode or _fixed >= 0:
 		return
 	var anchor: Vector2i = _pressed if _pressed != NO_POINT else _armed
+	if tool == BoardStroke.Kind.ARC:
+		anchor = _armed
+	if _via != NO_POINT:
+		draw_circle(cell_center(_via), 8.0, Color("#b46526"), false, 2.0, true)
+		InkArt.dashed(self, cell_center(_armed), cell_center(_via), Color(InkArt.TEAL, 0.4), 1.5)
 	if anchor != NO_POINT:
 		draw_circle(cell_center(anchor), 9.0, InkArt.TEAL, false, 2.0, true)
 	if _hover != NO_POINT:
 		draw_circle(cell_center(_hover), 6.0, Color(InkArt.TEAL, 0.45), false, 1.5, true)
 		if anchor != NO_POINT and anchor != _hover:
-			InkArt.dashed(self, cell_center(anchor), cell_center(_hover), Color(InkArt.TEAL, 0.64), 2.0)
+			if tool != BoardStroke.Kind.LINE and _candidate_from != NO_POINT:
+				var line := candidate(_candidate_from, _candidate_to)
+				if line.fits(_dimensions):
+					line.draw_on(self, cell_center(Vector2i.ZERO), _spacing(), Color(InkArt.TEAL, 0.65), 3.0)
+			InkArt.dashed(self, cell_center(_via if _via != NO_POINT else anchor), cell_center(_hover), Color(InkArt.TEAL, 0.64), 2.0)
 
 
 ## Hit testing must be current even between an edit and the next rendered frame.
@@ -283,7 +342,8 @@ func _layout_badges() -> void:
 			continue
 		var bounds := Rect2(cell_center(_layers[index][0].a), Vector2.ZERO)
 		for line: BoardStroke in _layers[index]:
-			bounds = bounds.expand(cell_center(line.a)).expand(cell_center(line.b))
+			var box := line.bounds()
+			bounds = bounds.merge(Rect2(cell_center(Vector2i.ZERO) + box.position * _spacing(), box.size * _spacing()))
 		# Use the gap above the top row of this drawing, or the margin for dense grids.
 		var y := maxf(6.0, bounds.position.y - (_spacing() + BADGE_SIZE.y) * 0.5)
 		_badges[index] = _free_badge_rect(bounds.get_center().x, y if _spacing() >= 42.0 else 6.0)

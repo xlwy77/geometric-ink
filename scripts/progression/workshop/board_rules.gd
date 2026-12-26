@@ -33,6 +33,16 @@ func structure_cost(a: Vector2i, b: Vector2i) -> int:
 	return increments * structure_rounding_centi * steps
 
 
+func stroke_cost(line: BoardStroke) -> int:
+	if line.kind == BoardStroke.Kind.LINE:
+		return structure_cost(line.a, line.b)
+	var circle := line.circle_data()
+	var angle := TAU
+	if line.kind == BoardStroke.Kind.ARC:
+		angle = 2.0 * (PI - absf(Vector2(line.a - line.via).angle_to(Vector2(line.b - line.via))))
+	return roundi(angle * circle.z * structure_ink_per_grid_centi / structure_rounding_centi) * structure_rounding_centi
+
+
 func refund(paid: int) -> int:
 	@warning_ignore("integer_division")
 	return paid * refund_percent / 100

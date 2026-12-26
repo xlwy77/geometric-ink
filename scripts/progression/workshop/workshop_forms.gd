@@ -12,6 +12,18 @@ const PROFILES: Dictionary[String, Dictionary] = {
 	"FALLBACK_WHIP": {"shape_id": &"shape.fallback_whip", "mode": "sweep", "action": "whip"},
 	"FALLBACK_HAMMER": {"shape_id": &"shape.fallback_hammer", "mode": "hammer", "action": "slam"},
 	"HAMMER": {"shape_id": &"shape.hammer", "topology": GridPatternRecognizer.Shape.HAMMER, "mode": "hammer", "action": "hammer_slam"},
+	"STAR": {"shape_id": &"shape.star", "topology": GridPatternRecognizer.Shape.STAR, "mode": "projectiles", "action": "tip_cast"},
+	"FISH": {"shape_id": &"shape.fish", "topology": GridPatternRecognizer.Shape.FISH, "mode": "projectiles", "action": "wide_cast"},
+	"EYE": {"shape_id": &"shape.eye", "topology": GridPatternRecognizer.Shape.EYE, "mode": "pulse", "action": "tip_cast"},
+	"MORNING_STAR": {"shape_id": &"shape.morning_star", "topology": GridPatternRecognizer.Shape.MORNING_STAR, "mode": "drift", "action": "throw"},
+	"UMBRELLA": {"shape_id": &"shape.umbrella", "topology": GridPatternRecognizer.Shape.UMBRELLA, "mode": "canopy", "action": "open"},
+	"BLADE": {"shape_id": &"shape.blade", "topology": GridPatternRecognizer.Shape.BLADE, "mode": "cleave", "action": "chop"},
+	"FORK": {"shape_id": &"shape.fork", "topology": GridPatternRecognizer.Shape.FORK, "mode": "thrust", "action": "thrust"},
+	"CANE": {"shape_id": &"shape.cane", "topology": GridPatternRecognizer.Shape.CANE, "mode": "cane", "action": "inscribe"},
+	"LIGHTNING": {"shape_id": &"shape.lightning", "topology": GridPatternRecognizer.Shape.LIGHTNING, "mode": "projectiles", "action": "tip_cast"},
+	"BOMB": {"shape_id": &"shape.bomb", "topology": GridPatternRecognizer.Shape.BOMB, "mode": "lob", "action": "throw"},
+	"BOW": {"shape_id": &"shape.bow", "topology": GridPatternRecognizer.Shape.BOW, "mode": "projectiles", "action": "tip_cast"},
+	"ANCHOR": {"shape_id": &"shape.anchor", "topology": GridPatternRecognizer.Shape.ANCHOR, "mode": "boomerang", "action": "throw"},
 }
 
 const LEGACY_SHAPE_IDS: Dictionary[StringName, StringName] = {

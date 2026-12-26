@@ -20,6 +20,7 @@ var _joining := NONE
 var _board: WorkshopGrid
 var _overlay: Control
 var _lines: Array[Array] = []
+var _star_slots: Dictionary = {}
 var _titles: Array[String] = []
 var _editing := BOARD
 var _draft: WorkshopDraft
@@ -91,6 +92,7 @@ func update_slots(draft: WorkshopDraft, attacks: Array[WorkshopAttack]) -> void:
 	_editing = draft.editing_slot
 	for i in cards.size():
 		_lines[i] = draft.slot_strokes(i)
+		_star_slots[i] = attacks[i] != null and attacks[i].form == GridPatternRecognizer.Form.STAR
 		_titles[i] = attacks[i].title if attacks[i] != null else "空位"
 		var card := cards[i]
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _lines[i].is_empty() else Control.CURSOR_DRAG
@@ -134,6 +136,9 @@ func _draw_card(index: int) -> void:
 		var center := area.get_center()
 		card.draw_line(center - Vector2(8, 0), center + Vector2(8, 0), EDGE, 2, true)
 		card.draw_line(center - Vector2(0, 8), center + Vector2(0, 8), EDGE, 2, true)
+	elif _star_slots.get(index, false):
+		var outline := GridPatternRecognizer.Sketch.star_outline(minf(area.size.x, area.size.y) * 0.46)
+		card.draw_polyline(Transform2D(-PI / 2, area.get_center()) * outline, InkArt.INK, 2.3, true)
 	else:
 		_draw_miniature(card, _lines[index], area, InkArt.INK)
 	card.draw_string(InkType.font(), Vector2(0, card.size.y - 9), _titles[index], HORIZONTAL_ALIGNMENT_CENTER,
@@ -143,12 +148,12 @@ func _draw_card(index: int) -> void:
 func _draw_miniature(canvas: Control, lines: Array, rect: Rect2, ink: Color) -> void:
 	var bounds := Rect2(Vector2(lines[0].a), Vector2.ZERO)
 	for line: BoardStroke in lines:
-		bounds = bounds.expand(Vector2(line.a)).expand(Vector2(line.b))
+		bounds = bounds.merge(line.bounds())
 	# Short and extended staves should remain distinguishable in the same row.
 	var spacing := minf(rect.size.x / maxf(bounds.size.x, 4), rect.size.y / maxf(bounds.size.y, 1))
 	var offset := rect.get_center() - bounds.get_center() * spacing
 	for line: BoardStroke in lines:
-		InkArt.stroke(canvas, offset + Vector2(line.a) * spacing, offset + Vector2(line.b) * spacing,
+		line.draw_on(canvas, offset, spacing,
 				ink, 2.3 + line.thickness * 0.75)
 
 
@@ -169,7 +174,7 @@ func _placement_delta(point: Vector2) -> Vector2i:
 		var lines := _lines[_grabbed]
 		var bounds := Rect2(Vector2(lines[0].a), Vector2.ZERO)
 		for line: BoardStroke in lines:
-			bounds = bounds.expand(Vector2(line.a)).expand(Vector2(line.b))
+			bounds = bounds.merge(line.bounds())
 		delta = _board.nearest_cell(point - _board.global_position) - Vector2i(bounds.get_center().round())
 	return _draft.clamp_delta(_grabbed, delta)
 
@@ -266,8 +271,7 @@ func _draw_transfer() -> void:
 		_overlay.draw_style_box(InkType.box(Color(InkArt.TEAL, 0.09), InkArt.TEAL, 3), rect)
 		if _destination == BOARD:
 			for line: BoardStroke in lines:
-				InkArt.stroke(_overlay, rect.position + _board.cell_center(line.a + _delta),
-						rect.position + _board.cell_center(line.b + _delta), WorkshopGrid.SLOT_COLORS[_grabbed], _board.stroke_width(line))
+				line.draw_on(_overlay, rect.position + _board.cell_center(_delta), _board._spacing(), WorkshopGrid.SLOT_COLORS[_grabbed], _board.stroke_width(line))
 			return
 	var ghost := Rect2(_pointer - offset - Vector2(52, 37), Vector2(104, 74))
 	_overlay.draw_style_box(InkType.box(Color(BASE, 0.94), InkArt.TEAL, 2), ghost)
