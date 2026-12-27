@@ -50,7 +50,10 @@ func _draw() -> void:
 	draw_string(font, Vector2(735.0, 49.0), "波次 %d / %d" % [wave, workshop_total if slice else InkRules.WAVE_COUNT], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, InkArt.INK)
 	draw_string(font, Vector2(735.0, 72.0), "击败 %d" % kills, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, InkArt.MUTED)
 	draw_string(font, Vector2(905.0, 52.0), InkRules.clock_text(ceilf(workshop_time) if slice else elapsed), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, InkArt.INK)
-	draw_string(font, Vector2(905.0, 73.0), workshop_status if slice else "目标 " + InkRules.clock_text(InkRules.RUN_SECONDS), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, InkArt.MUTED)
+	if slice and workshop_status.contains("\n"):
+		draw_multiline_string(font, Vector2(905, 65), workshop_status, HORIZONTAL_ALIGNMENT_LEFT, 222, 11, 2, InkArt.MUTED)
+	else:
+		draw_string(font, Vector2(905.0, 73.0), workshop_status if slice else "目标 " + InkRules.clock_text(InkRules.RUN_SECONDS), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, InkArt.MUTED)
 	if elapsed < 9.0:
 		var alpha: float = clampf((9.0 - elapsed) * 0.6, 0.0, 1.0)
 		var hint: Rect2 = Rect2(304.0, 646.0, 544.0, 35.0)

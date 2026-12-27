@@ -131,7 +131,7 @@ func _set_comparison_fold(enabled: bool) -> void:
 	var equipped := player.rack.equipped_weapons()
 	var hand := 0
 	var changed := 0
-	for slot in WorkshopDraft.WEAPON_COUNT:
+	for slot in WorkshopDraft.WEAPON_SLOTS:
 		var lines := ledger.slot_strokes(slot)
 		if lines.is_empty():
 			continue
@@ -227,7 +227,7 @@ func _spawn_group(kind: TargetKind, points: Array[Vector2], reference: Vector2) 
 			_spawn_enemy(TARGET_ENEMIES[kind], placed)
 		else:
 			_spawn_dummy(kind, placed, reference)
-	var guide := "双持时，预设距离按主手。" if player.rack.off_hand != null else "预设以纸面十字为起点。"
+	var guide := "多持时，预设距离按主手。" if player.rack.off_hand != null else "预设以纸面十字为起点。"
 	_set_notice("已生成 %d 个目标。%s 点放以当前位置为参照。" % [points.size(), guide])
 	queue_redraw()
 

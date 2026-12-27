@@ -5,6 +5,7 @@ extends VBoxContainer
 signal transfer_requested(source: int, destination: int)
 signal placement_requested(index: int, delta: Vector2i)
 signal storage_requested(index: int, destination: int)
+signal expansion_requested(weapon: bool)
 
 const BOARD := -1
 const NONE := -2
@@ -14,6 +15,10 @@ const EDGE := Color("#c9bfa7")
 const BASE := Color("#fffdf5")
 
 var cards: Array[Control] = []
+var expand_weapon := Button.new()
+var expand_reserve := Button.new()
+var _usage: Array[Label] = []
+var _grids: Array[GridContainer] = []
 var fusion_input: Callable
 var _fixed := NONE
 var _joining := NONE
@@ -37,9 +42,9 @@ var _dragging := false
 static func slot_name(index: int) -> String:
 	if index < 0:
 		return "空白画板"
-	if index < WorkshopDraft.WEAPON_COUNT:
-		return "武器 %d" % (index + 1)
-	return "素材 %d" % (index + 1 - WorkshopDraft.WEAPON_COUNT)
+	if WorkshopDraft.is_weapon(index):
+		return "武器 %d" % (WorkshopDraft.WEAPON_SLOTS.find(index) + 1)
+	return "素材 %d" % (WorkshopDraft.RESERVE_SLOTS.find(index) + 1)
 
 
 func setup(board: WorkshopGrid, overlay: Control) -> void:
@@ -50,30 +55,32 @@ func setup(board: WorkshopGrid, overlay: Control) -> void:
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.draw.connect(_draw_transfer)
 	add_theme_constant_override(&"separation", 8)
-	var rows: GridContainer
-	for i in WorkshopDraft.SLOT_COUNT:
-		if i == 0 or i == WorkshopDraft.WEAPON_COUNT:
-			var heading := HBoxContainer.new()
-			add_child(heading)
-			var title := Label.new()
-			title.text = "武器栏" if i == 0 else "备用素材栏"
-			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			title.add_theme_font_size_override(&"font_size", 19)
-			heading.add_child(title)
-			var detail := Label.new()
-			detail.text = "同时出战" if i == 0 else "不出战"
-			detail.add_theme_font_size_override(&"font_size", 14)
-			detail.add_theme_color_override(&"font_color", InkArt.TEAL if i == 0 else MATERIAL)
-			heading.add_child(detail)
-			rows = GridContainer.new()
-			rows.columns = 2
-			rows.add_theme_constant_override(&"h_separation", 8)
-			rows.add_theme_constant_override(&"v_separation", 8)
-			rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			rows.size_flags_stretch_ratio = 1.0 if i == 0 else 2.0
-			add_child(rows)
+	for weapon in [true, false]:
+		var heading := HBoxContainer.new()
+		add_child(heading)
+		var title := Label.new()
+		title.text = "武器栏" if weapon else "备用素材栏"
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.add_theme_font_size_override(&"font_size", 17)
+		heading.add_child(title)
+		var detail := Label.new()
+		detail.add_theme_font_size_override(&"font_size", 14)
+		heading.add_child(detail)
+		_usage.append(detail)
+		var expand := expand_weapon if weapon else expand_reserve
+		expand.add_theme_font_size_override(&"font_size", 13)
+		expand.pressed.connect(func(): expansion_requested.emit(weapon))
+		heading.add_child(expand)
+		var rows := GridContainer.new()
+		rows.columns = 2
+		rows.add_theme_constant_override(&"h_separation", 8)
+		rows.add_theme_constant_override(&"v_separation", 5)
+		rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		add_child(rows)
+		_grids.append(rows)
+	for i in WorkshopDraft.SLOT_LIMIT:
 		var card := Control.new()
-		card.custom_minimum_size = Vector2(108, 94)
+		card.custom_minimum_size = Vector2(108, 72)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card.draw.connect(_draw_card.bind(i))
@@ -81,7 +88,7 @@ func setup(board: WorkshopGrid, overlay: Control) -> void:
 		card.mouse_entered.connect(card.queue_redraw)
 		card.mouse_exited.connect(card.queue_redraw)
 		card.resized.connect(card.queue_redraw)
-		rows.add_child(card)
+		_grids[0 if WorkshopDraft.is_weapon(i) else 1].add_child(card)
 		cards.append(card)
 		_lines.append([])
 		_titles.append("")
@@ -90,20 +97,45 @@ func setup(board: WorkshopGrid, overlay: Control) -> void:
 func update_slots(draft: WorkshopDraft, attacks: Array[WorkshopAttack]) -> void:
 	_draft = draft
 	_editing = draft.editing_slot
+	var used := Vector2i.ZERO
 	for i in cards.size():
 		_lines[i] = draft.slot_strokes(i)
 		_star_slots[i] = attacks[i] != null and attacks[i].form == GridPatternRecognizer.Form.STAR
 		_titles[i] = attacks[i].title if attacks[i] != null else "空位"
 		var card := cards[i]
+		card.visible = draft.slot_open(i)
+		var weight := draft.slot_weight(i)
+		if weight > 1:
+			_titles[i] += " · %d 格" % weight
+		if WorkshopDraft.is_weapon(i):
+			used.x += weight
+		elif weight > 0:
+			used.y += 1
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _lines[i].is_empty() else Control.CURSOR_DRAG
 		card.accessibility_name = slot_name(i) + " " + _titles[i]
 		_update_tip(i)
 		card.queue_redraw()
+	for axis in 2:
+		var capacity := draft.capacity[axis]
+		var weapon := axis == 0
+		var accent := InkArt.TEAL if weapon else MATERIAL
+		_grids[axis].size_flags_stretch_ratio = ceilf(capacity / 2.0)
+		_usage[axis].text = "%d/%d" % [used[axis], capacity]
+		_usage[axis].add_theme_color_override(&"font_color", InkArt.RED if used[axis] > capacity else accent)
+		var button := expand_weapon if weapon else expand_reserve
+		var price := draft.expansion_price(weapon)
+		button.text = "已扩满" if price == 0 else "＋1 · %s墨" % BoardRules.format_ink(price)
+		button.disabled = price == 0 or _fixed >= 0
+		var guide := "出战按占用格数计算，第三、四件由浮墨辅助出手。" if weapon else "备用按件计数，不参与攻击。"
+		button.tooltip_text = guide + ("容量已满。" if price == 0 else "增加一格，本局有效。提交前可撤销，成交后不返墨。")
 
 
 func show_pair(first: int, second: int) -> void:
 	_fixed = first
 	_joining = second
+	if _draft != null:
+		expand_weapon.disabled = first >= 0 or _draft.expansion_price(true) == 0
+		expand_reserve.disabled = first >= 0 or _draft.expansion_price(false) == 0
 	for i in cards.size():
 		_update_tip(i)
 		cards[i].queue_redraw()
@@ -131,7 +163,7 @@ func _draw_card(index: int) -> void:
 			state = "固定" if index == _fixed else "拼入"
 		card.draw_string(InkType.font(), Vector2(0, 19), state,
 				HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 8, 12, accent)
-	var area := Rect2(9, 25, card.size.x - 18, card.size.y - 54)
+	var area := Rect2(9, 22, card.size.x - 18, card.size.y - 48)
 	if _lines[index].is_empty():
 		var center := area.get_center()
 		card.draw_line(center - Vector2(8, 0), center + Vector2(8, 0), EDGE, 2, true)
@@ -161,7 +193,7 @@ func _target_at(point: Vector2) -> int:
 	if _board.get_global_rect().has_point(point):
 		return BOARD
 	for i in cards.size():
-		if cards[i].get_global_rect().has_point(point):
+		if cards[i].visible and cards[i].get_global_rect().has_point(point):
 			return i
 	return NONE
 

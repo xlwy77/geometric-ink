@@ -91,7 +91,7 @@ func begin(draft: WorkshopDraft, config: WorkshopSliceConfig, grid: WorkshopGrid
 	_rules = draft.rules()
 	_draft = draft
 	var occupied: Array[int] = []
-	for i in WorkshopDraft.SLOT_COUNT:
+	for i in WorkshopDraft.SLOT_LIMIT:
 		if not draft.slot_strokes(i).is_empty():
 			occupied.append(i)
 	if occupied.size() < 2:

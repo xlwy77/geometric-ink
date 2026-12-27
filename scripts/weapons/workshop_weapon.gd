@@ -57,6 +57,7 @@ var _catch_left: float
 var _hand: Transform2D
 var _last_center: Vector2
 var _secondary := false
+var _mount := 0
 var _delay_first_attack := false
 var _guard: Area2D
 var _guard_left := 0.0
@@ -89,12 +90,14 @@ func equip_attack(resolved: WorkshopAttack, shots: Node2D) -> void:
 	reset_attack()
 
 
-func set_secondary(value: bool) -> void:
-	_secondary = value
-	_delay_first_attack = value
-	# A second grip shifts the weapon node itself. Targeting, swept ink,
-	# muzzle, hammer impact and returning ink all use this same origin.
-	position = SECONDARY_OFFSET if value else Vector2.ZERO
+func set_mount(index: int) -> void:
+	_mount = index
+	_secondary = index != 0
+	_delay_first_attack = _secondary
+	# Two hand grips, followed by floating ink sockets behind the shoulders.
+	# Targeting, contact, muzzle, flight and return all use this same origin.
+	position = [Vector2.ZERO, SECONDARY_OFFSET, Vector2(-23, -25), Vector2(23, -25)][index]
+	z_index = 1 if index < 2 else 0
 
 
 func grip_position() -> Vector2:
@@ -178,7 +181,7 @@ func _physics_process(delta: float) -> void:
 			_delay_first_attack = _secondary
 		elif _delay_first_attack:
 			_delay_first_attack = false
-			_cooldown = minf(SECONDARY_READY_S, attack.cooldown * 0.4)
+			_cooldown = minf(SECONDARY_READY_S * _mount, attack.cooldown * (0.2 + _mount * 0.2))
 		else:
 			if attack.form in [GridPatternRecognizer.Form.CANE, GridPatternRecognizer.Form.STAR]:
 				_windup_target = target
@@ -241,7 +244,7 @@ func _set_pose(age: float) -> void:
 			if age >= 0.0 and age < attack.action_duration():
 				rest = 1.0 - smoothstep(0.0, attack.beats[0].at, age)
 				rest += smoothstep(attack.beats[-1].at + attack.sweep_time + attack.guard_time, attack.action_duration(), age)
-			rest_angle = 0.72 * rest * (1.0 - catch_weight)
+			rest_angle = (-0.72 if _mount == 2 else 0.72) * rest * (1.0 - catch_weight)
 		var aim := Transform2D(_axis.angle() + rest_angle, Vector2.ZERO)
 		# Do not flip the raised head when assisted aim crosses vertical.
 		var faces_left := _hammer_left if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and age >= 0.0 else _axis.x < 0.0
@@ -528,6 +531,12 @@ func _fire(center: Vector2) -> void:
 func _draw() -> void:
 	if attack == null:
 		return
+	if _mount >= 2:
+		# A resting support is a seal, so four large weapons never obscure
+		# the character at rest. During a strike the full-size ink returns.
+		draw_circle(Vector2.ZERO, 9.0, InkArt.PAPER, true, -1.0, true)
+		draw_circle(Vector2.ZERO, 8.0, attack.color, false, 1.5, true)
+		draw_string(InkType.font(), Vector2(-8, 4), str(_mount + 1), HORIZONTAL_ALIGNMENT_CENTER, 16, 11, attack.color)
 	if attack.action == WorkshopSliceConfig.Action.HAMMER_SLAM and has_pending_beat():
 		var landing := _impact_offset()
 		var locked := _age >= attack.hammer_raised_at
@@ -576,8 +585,10 @@ func _draw() -> void:
 			InkArt.dashed(self, to_local(_flight.position), to_local(_catch_point()), Color(attack.color, 0.54), 1.5, 5.0, 4.0)
 		_draw_ink(global_transform.affine_inverse() * _flight.pose(), attack.flight_ink)
 		return
-	if not ink_in_hand():
+	if not ink_in_hand() or (_mount >= 2 and _age < 0.0 and _catch_left <= 0.0 and _guard == null):
 		return
+	if _mount >= 2:
+		InkArt.dashed(self, Vector2.ZERO, _grip, Color(attack.color, 0.65), 1.5, 4.0, 3.0)
 	if attack.mode == WorkshopSliceConfig.Mode.THRUST and _hand.origin.distance_to(_grip) > 0.1:
 		InkArt.stroke(self, _grip, _hand.origin, InkArt.PAPER, 6.0)
 		InkArt.stroke(self, _grip, _hand.origin, attack.color, 3.4)

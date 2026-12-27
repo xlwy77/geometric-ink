@@ -12,6 +12,7 @@ static func parse(value: Variant, check: ConfigCheck, links: ConfigLinks, enemie
 		row = _upgrade_v3(row)
 	var result: WorkshopSliceConfig = WorkshopSliceConfig.new()
 	_board(check.child("board"), row.get("board"), result)
+	result.board.slot_weights = links.shape_weights.duplicate()
 	_tuning(check, row, result)
 	var profiles_at: ConfigCheck = check.child("profiles")
 	var profiles: Dictionary = profiles_at.object(row.get("profiles"))
@@ -76,7 +77,12 @@ static func _board(check: ConfigCheck, value: Variant, result: WorkshopSliceConf
 static func _tuning(check: ConfigCheck, row: Dictionary, result: WorkshopSliceConfig) -> void:
 	var at: ConfigCheck = check.child("economy")
 	var values: Dictionary = at.object(row.get("economy"))
-	at.keys(values, ["structure_ink_per_grid_centi", "structure_rounding_centi", "thicken_price_centi", "refund_percent"])
+	at.keys(values, ["structure_ink_per_grid_centi", "structure_rounding_centi", "thicken_price_centi", "refund_percent"],
+			["weapon_expansion_centi", "reserve_expansion_centi"])
+	if values.has("weapon_expansion_centi"):
+		result.board.weapon_expansion_centi = _pair(at.child("weapon_expansion_centi"), values.weapon_expansion_centi, 1, 2147483647)
+	if values.has("reserve_expansion_centi"):
+		result.board.reserve_expansion_centi = _pair(at.child("reserve_expansion_centi"), values.reserve_expansion_centi, 1, 2147483647)
 	result.board.structure_ink_per_grid_centi = at.child("structure_ink_per_grid_centi").integer(values.get("structure_ink_per_grid_centi"), 1)
 	result.board.structure_rounding_centi = at.child("structure_rounding_centi").integer(values.get("structure_rounding_centi"), 1, BoardRules.CENTI_PER_INK)
 	result.board.thicken_price_centi = at.child("thicken_price_centi").integer(values.get("thicken_price_centi"), 1)

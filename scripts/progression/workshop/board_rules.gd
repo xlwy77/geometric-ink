@@ -15,6 +15,9 @@ const DEFAULT_WORLD_PX_PER_GRID: float = 30.0
 @export_storage var structure_rounding_centi: int
 @export_storage var thicken_price_centi: int
 @export_storage var refund_percent: int
+@export_storage var weapon_expansion_centi := Vector2i(1200, 1800)
+@export_storage var reserve_expansion_centi := Vector2i(400, 600)
+@export_storage var slot_weights: Dictionary[StringName, int] = {}
 @export_storage var patterns: Array[WorkshopPatternRule] = []
 
 

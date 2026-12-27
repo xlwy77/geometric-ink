@@ -37,7 +37,7 @@ func equipped_weapons() -> Array[WorkshopWeapon]:
 
 
 func set_loadout(wielder: InkPlayer, attacks: Array[WorkshopAttack], effects: Node2D) -> void:
-	var count := mini(attacks.size(), WorkshopDraft.WEAPON_COUNT)
+	var count := mini(attacks.size(), WorkshopDraft.MAX_CAPACITY.x)
 	while _equipped.size() > count:
 		unmount(_equipped.back())
 	for i in count:
@@ -49,21 +49,25 @@ func set_loadout(wielder: InkPlayer, attacks: Array[WorkshopAttack], effects: No
 
 func loadout_summary(show_ranges := false) -> String:
 	var parts := PackedStringArray()
+	var many := _equipped.size() > 2
 	for i in _equipped.size():
 		var attack := _equipped[i].attack
 		if attack == null:
 			continue
 		var text := attack.title
 		if _equipped.size() > 1:
-			text = ("主手 " if i == 0 else "副手 ") + text
-		if show_ranges:
+			text = ["主手 ", "副手 ", "浮 3 ", "浮 4 "][i] + text
+		if show_ranges and (not many or i == 0):
 			text += " · " + attack.range_label()
 		parts.append(text)
+	if many and not show_ranges:
+		return " / ".join(parts.slice(0, 2)) + "\n" + " / ".join(parts.slice(2))
 	return " / ".join(parts)
 
 
 func mount(wielder: InkPlayer, attack: WorkshopAttack, effects: Node2D) -> WorkshopWeapon:
-	if attack == null or effects == null or wielder == null or wielder.rack != self:
+	if attack == null or effects == null or wielder == null or wielder.rack != self \
+			or _equipped.size() >= WorkshopDraft.MAX_CAPACITY.x:
 		return null
 	var weapon := WorkshopWeapon.new()
 	weapon.wielder = wielder
@@ -80,7 +84,7 @@ func unmount(weapon: WorkshopWeapon) -> void:
 
 func _register_weapon(child: Node) -> void:
 	if child is WorkshopWeapon:
-		child.set_secondary(not _equipped.is_empty())
+		child.set_mount(_equipped.size())
 		_equipped.append(child)
 
 
@@ -88,9 +92,9 @@ func _forget_weapon(child: Node) -> void:
 	var weapon := child as WorkshopWeapon
 	if weapon == null:
 		return
-	var was_main := main_hand == weapon
+	var previous := _equipped.find(weapon)
 	_equipped.erase(weapon)
-	if was_main and is_instance_valid(weapon.wielder):
+	if previous == 0 and is_instance_valid(weapon.wielder):
 		weapon.wielder.clear_workshop_hand()
-		if main_hand != null:
-			main_hand.set_secondary(false)
+	for i in range(maxi(0, previous), _equipped.size()):
+		_equipped[i].set_mount(i)

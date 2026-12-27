@@ -15,7 +15,8 @@ signal candidate_changed(a: Vector2i, b: Vector2i)
 const NO_POINT: Vector2i = Vector2i(-1, -1)
 const BADGE_SIZE := Vector2(48, 19)
 const SLOT_COLORS := [Color("#196e67"), Color("#336493"), Color("#995322"),
-		Color("#71499a"), Color("#a53c55"), Color("#5d7030")]
+		Color("#71499a"), Color("#a53c55"), Color("#5d7030"),
+		Color("#8d3540"), Color("#53599c"), Color("#996510"), Color("#22714b")]
 var select_mode: bool = false
 var transfer_input: Callable
 var _dimensions: Vector2i = Vector2i(2, 2)
@@ -48,7 +49,7 @@ func update_board(dimensions: Vector2i, draft: WorkshopDraft, identified: GridPa
 	_editing = draft.editing_slot
 	_strokes = draft.strokes()
 	_layers.clear()
-	for i in WorkshopDraft.SLOT_COUNT:
+	for i in WorkshopDraft.SLOT_LIMIT:
 		if draft.on_board(i):
 			_layers[i] = _strokes if i == _editing else draft.slot_strokes(i)
 	_active.assign(identified.usable_strokes if identified != null else [])
@@ -65,7 +66,7 @@ func preview_pair(draft: WorkshopDraft, first: int, second: int, shifted: Array[
 	_strokes.clear()
 	_junctions = []
 	_layers.clear()
-	for i in WorkshopDraft.SLOT_COUNT:
+	for i in WorkshopDraft.SLOT_LIMIT:
 		if draft.on_board(i) and i != first and i != second:
 			_layers[i] = draft.slot_strokes(i)
 	_layers[first] = draft.slot_strokes(first)
@@ -366,6 +367,18 @@ func _free_badge_rect(center_x: float, y: float) -> Rect2:
 		if not _badge_overlaps(rect):
 			best = rect
 			distance = absf(preferred - x)
+	# Ten labels with different preferred centers can fragment a single
+	# row. Use another gap between grid points instead of hiding a handle.
+	if distance == INF:
+		var gaps := [6.0, size.y - BADGE_SIZE.y - 6.0]
+		if _spacing() >= 42.0:
+			for row in _dimensions.y - 1:
+				gaps.append(cell_center(Vector2i(0, row)).y + (_spacing() - BADGE_SIZE.y) * 0.5)
+		for gap: float in gaps:
+			var rect := Rect2(Vector2(preferred, gap), BADGE_SIZE)
+			if absf(gap - y) < distance and not _badge_overlaps(rect):
+				best = rect
+				distance = absf(gap - y)
 	return best
 
 

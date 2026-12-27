@@ -214,7 +214,7 @@ func _ready() -> void:
 	var overlay := Control.new()
 	add_child(overlay)
 	_slots.setup(grid, overlay)
-	slot_cards = _slots.cards
+	_slots.expansion_requested.connect(_expand_slot)
 	_slots.transfer_requested.connect(_transfer)
 	_slots.placement_requested.connect(_place)
 	_slots.storage_requested.connect(_stow)
@@ -256,9 +256,9 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 	_rules = ledger.rules()
 	_draft = ledger.begin()
 	_original_attacks.clear()
-	var main_slot := 1 if ledger.slot_strokes(0).is_empty() else 0
-	for i in WorkshopDraft.SLOT_COUNT:
-		_original_attacks.append(equipped if i == main_slot else _resolve(ledger.slot_strokes(i)))
+	var main_slot := ledger.main_slot()
+	for i in WorkshopDraft.SLOT_LIMIT:
+		_original_attacks.append(equipped if i == main_slot else _resolve(ledger.slot_strokes(i), ledger.recognized_slot(i)))
 	_resolved = null
 	_resolved_serial = -1
 	_plan = null
@@ -441,6 +441,15 @@ func _undo() -> void:
 		_select(0)
 
 
+func _expand_slot(weapon: bool) -> void:
+	if _draft == null or _fusion.visible:
+		return
+	_slots.cancel_drag()
+	grid.cancel_pencil()
+	_message = _draft.expand_slot(weapon)
+	_refresh()
+
+
 func _start_fusion() -> void:
 	if _draft == null or fusion_button.disabled or _fusion.visible or example_picker.visible:
 		return
@@ -477,7 +486,7 @@ func _show_fusion() -> void:
 		var freed := second if target == first else first
 		_candidate.text = "融合为「%s」  ·  放入%s，腾出%s  ·  %s  ·  不另收墨" % [
 				_fusion.result.title, WorkshopSlots.slot_name(target), WorkshopSlots.slot_name(freed),
-				"出战" if target < WorkshopDraft.WEAPON_COUNT else "仅备用"]
+				"出战" if WorkshopDraft.is_weapon(target) else "仅备用"]
 
 
 func _end_fusion() -> void:
@@ -579,16 +588,16 @@ func _request_departure() -> void:
 		departure_requested.emit(_draft)
 
 
-func _resolve(lines: Array[BoardStroke]) -> WorkshopAttack:
+func _resolve(lines: Array[BoardStroke], identified: GridPatternRecognizer.MatchResult) -> WorkshopAttack:
 	if lines.is_empty():
 		return null
-	return WorkshopAttack.resolve(_config, GridPatternRecognizer.recognize(lines, _rules), lines, _comparison_fold)
+	return WorkshopAttack.resolve(_config, identified, lines, _comparison_fold)
 
 
 func equipped_attacks(draft: WorkshopDraft) -> Array[WorkshopAttack]:
 	var result: Array[WorkshopAttack] = []
-	for i in WorkshopDraft.WEAPON_COUNT:
-		var attack := _attacks[i] if draft == _draft and draft.edit_serial == _resolved_serial else _resolve(_ledger.slot_strokes(i))
+	for i in WorkshopDraft.WEAPON_SLOTS:
+		var attack := _attacks[i] if draft == _draft and draft.edit_serial == _resolved_serial else _resolve(_ledger.slot_strokes(i), _ledger.recognized_slot(i))
 		if attack != null:
 			result.append(attack)
 	return result
@@ -643,7 +652,7 @@ func _refresh() -> void:
 	var identified: GridPatternRecognizer.MatchResult = plan.match_result
 	grid.update_board(_rules.grid_size, _draft, identified, _selected_id)
 	var placed := 0
-	for index in WorkshopDraft.SLOT_COUNT:
+	for index in WorkshopDraft.SLOT_LIMIT:
 		if _draft.on_board(index):
 			placed += 1
 	var current := WorkshopSlots.slot_name(_draft.editing_slot) if _draft.editing_slot >= 0 else "未选中"
@@ -660,32 +669,37 @@ func _refresh() -> void:
 	var prefix: String = "无限试画 · 模拟黑墨" if _unlimited else "黑墨"
 	_wallet.text = "%s %s   + 返 %s   − 花 %s   = %s剩 %s" % [prefix, BoardRules.format_ink(_ledger.balance),
 		BoardRules.format_ink(plan.refunded), BoardRules.format_ink(plan.spent), action, BoardRules.format_ink(plan.balance_after)]
+	if plan.expansion_cost > 0:
+		_wallet.text += "   （含扩容 %s）" % BoardRules.format_ink(plan.expansion_cost)
 	_wallet.add_theme_color_override(&"font_color", InkArt.RED if plan.balance_after < 0 and not _unlimited else InkArt.INK)
 	if _resolved_serial != _draft.edit_serial or identified == null:
 		_attacks.clear()
-		for i in WorkshopDraft.SLOT_COUNT:
+		for i in WorkshopDraft.SLOT_LIMIT:
 			if _draft.edit_serial == 0:
 				_attacks.append(_original_attacks[i])
 			elif i == _draft.editing_slot:
 				_attacks.append(WorkshopAttack.resolve(_config, identified, strokes, _comparison_fold))
 			else:
-				_attacks.append(_resolve(_draft.slot_strokes(i)))
+				_attacks.append(_resolve(_draft.slot_strokes(i), _draft.recognized_slot(i)))
 		_equipped = _original_attacks[_draft.editing_slot] if _draft.editing_slot >= 0 else null
 		_resolved = _attacks[_draft.editing_slot] if _draft.editing_slot >= 0 and identified != null else null
 		_resolved_serial = _draft.edit_serial
 		_slots.update_slots(_draft, _attacks)
-	fusion_button.disabled = WorkshopDraft.SLOT_COUNT - _attacks.count(null) < 2
+		slot_cards.assign(_slots.cards)
+		while not slot_cards.back().visible:
+			slot_cards.pop_back()
+	fusion_button.disabled = WorkshopDraft.SLOT_LIMIT - _attacks.count(null) < 2
 	fusion_button.tooltip_text = "先点空栏画出第二件图形" if fusion_button.disabled else "固定当前图形，试拼另一件。确认前可比较多种拼法"
-	var reserve := _draft.editing_slot >= WorkshopDraft.WEAPON_COUNT
+	var reserve := _draft.editing_slot >= 0 and not WorkshopDraft.is_weapon(_draft.editing_slot)
 	_preview.show_attack(_resolved, _equipped, _rules.world_px_per_grid, reserve)
 	_title.text = "待绘制" if _resolved == null else _resolved.title
 	_title.add_theme_color_override(&"font_color", InkArt.MUTED if _resolved == null else _resolved.color)
 	_summary.text = "拖动两个格点画出第一笔，或把已有图形拖回画板。" if _resolved == null else _resolved.summary
 	if _draft.editing_slot < 0:
 		_title.text = "选择图形" if placed > 0 else "空白画板"
-		var available := _attacks.find(null)
+		var available := _draft.first_empty_slot()
 		_summary.text = ("点击栏位或板上标签继续编辑。直接作画将使用%s。" % WorkshopSlots.slot_name(available)
-				if available >= 0 else "六个栏位都已放满。点击栏位或拖回画板继续编辑。")
+				if available >= 0 else "当前栏位都已放满。点击栏位或拖回画板继续编辑。")
 	elif reserve:
 		_summary.text = "备用素材不参战。拖到武器栏后可出战。"
 	_details.text = ""

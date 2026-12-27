@@ -1,8 +1,14 @@
 class_name WorkshopDraft
 extends RefCounted
 
-const WEAPON_COUNT: int = 2
-const SLOT_COUNT: int = 6
+# The original six indices never move. The two tracks unlock independently.
+const WEAPON_COUNT := 2
+const SLOT_COUNT := 6
+const WEAPON_SLOTS: Array[int] = [0, 1, 6, 7]
+const RESERVE_SLOTS: Array[int] = [2, 3, 4, 5, 8, 9]
+const SLOT_LIMIT := 10
+const INITIAL_CAPACITY := Vector2i(WEAPON_COUNT, SLOT_COUNT - WEAPON_COUNT)
+const MAX_CAPACITY := Vector2i(4, 6)
 const Join = preload("res://scripts/progression/workshop/workshop_join.gd")
 
 
@@ -23,6 +29,7 @@ class Drawing:
 class EditState:
 	var slots: Array[Drawing] = []
 	var editing_slot: int
+	var capacity: Vector2i
 
 
 var editing_slot: int:
@@ -34,7 +41,11 @@ var base_revision: int:
 var edit_serial: int:
 	get:
 		return _edit_serial
+var capacity: Vector2i:
+	get:
+		return _capacity
 
+var _capacity: Vector2i
 var _base_revision: int
 var _edit_serial: int
 var _rules: BoardRules
@@ -47,25 +58,26 @@ var _preview_serial: int
 
 
 func _init(rules: BoardRules, lines: Array[BoardStroke], revision: int, slots: Array[Array] = [],
-		placed: Array[bool] = []) -> void:
+		placed: Array[bool] = [], unlocked := INITIAL_CAPACITY) -> void:
 	_rules = rules.copy()
 	_base_revision = revision
-	for i in SLOT_COUNT:
+	_capacity = unlocked
+	for i in SLOT_LIMIT:
 		var drawing := Drawing.new()
-		if not slots.is_empty():
+		if i < slots.size():
 			drawing.originals = BoardStroke.copies(slots[i])
 		elif i == 0:
 			drawing.originals = BoardStroke.copies(lines)
 		drawing.lines = BoardStroke.copies(drawing.originals)
-		drawing.placed = not placed.is_empty() and placed[i]
+		drawing.placed = i < placed.size() and placed[i]
 		for line in drawing.lines:
 			_next_temp_id = mini(_next_temp_id, line.id - 1)
 		_slots.append(drawing)
 		if _editing_slot < 0 and on_board(i):
 			_editing_slot = i
 	if _editing_slot < 0:
-		for i in WEAPON_COUNT:
-			if not _slots[i].lines.is_empty():
+		for i in WEAPON_SLOTS:
+			if slot_open(i) and not _slots[i].lines.is_empty():
 				_slots[i].placed = true
 				_editing_slot = i
 				break
@@ -73,6 +85,30 @@ func _init(rules: BoardRules, lines: Array[BoardStroke], revision: int, slots: A
 
 func rules() -> BoardRules:
 	return _rules.copy()
+
+
+static func is_weapon(index: int) -> bool:
+	return index in WEAPON_SLOTS
+
+
+func slot_open(index: int) -> bool:
+	if index < 0 or index >= SLOT_LIMIT:
+		return false
+	return WEAPON_SLOTS.find(index) < _capacity.x if is_weapon(index) else RESERVE_SLOTS.find(index) < _capacity.y
+
+
+func expansion_price(weapon: bool) -> int:
+	if weapon:
+		return _rules.weapon_expansion_centi[_capacity.x - INITIAL_CAPACITY.x] if _capacity.x < MAX_CAPACITY.x else 0
+	return _rules.reserve_expansion_centi[_capacity.y - INITIAL_CAPACITY.y] if _capacity.y < MAX_CAPACITY.y else 0
+
+
+func expand_slot(weapon: bool) -> String:
+	if expansion_price(weapon) == 0:
+		return "该栏已达容量上限。"
+	_remember()
+	_capacity += Vector2i.RIGHT if weapon else Vector2i.DOWN
+	return ""
 
 
 func strokes() -> Array[BoardStroke]:
@@ -86,17 +122,27 @@ func editing_originals() -> Array[BoardStroke]:
 
 
 func slot_strokes(index: int) -> Array[BoardStroke]:
-	if index < 0 or index >= SLOT_COUNT:
+	if not slot_open(index):
 		return []
 	return BoardStroke.copies(_slots[index].lines)
 
 
+func recognized_slot(index: int) -> GridPatternRecognizer.MatchResult:
+	return GridPatternRecognizer.recognize(slot_strokes(index), _rules)
+
+
+func slot_weight(index: int) -> int:
+	if not slot_open(index) or _slots[index].lines.is_empty():
+		return 0
+	return _rules.slot_weights.get(recognized_slot(index).shape_id, 1)
+
+
 func on_board(index: int) -> bool:
-	return index >= 0 and index < SLOT_COUNT and _slots[index].placed and not _slots[index].lines.is_empty()
+	return slot_open(index) and _slots[index].placed and not _slots[index].lines.is_empty()
 
 
 func edit_slot(index: int) -> void:
-	if index < 0 or index >= SLOT_COUNT:
+	if not slot_open(index):
 		return
 	if not _slots[index].placed and not _slots[index].lines.is_empty():
 		_remember()
@@ -107,7 +153,7 @@ func edit_slot(index: int) -> void:
 
 
 func clamp_delta(index: int, delta: Vector2i) -> Vector2i:
-	if index < 0 or index >= SLOT_COUNT or _slots[index].lines.is_empty():
+	if not slot_open(index) or _slots[index].lines.is_empty():
 		return Vector2i.ZERO
 	var top_left := _rules.grid_size - Vector2i.ONE
 	var bottom_right := Vector2i.ZERO
@@ -119,7 +165,7 @@ func clamp_delta(index: int, delta: Vector2i) -> Vector2i:
 
 
 func place_slot(index: int, delta: Vector2i) -> void:
-	if index < 0 or index >= SLOT_COUNT or _slots[index].lines.is_empty():
+	if not slot_open(index) or _slots[index].lines.is_empty():
 		return
 	var shift := clamp_delta(index, delta)
 	if shift == Vector2i.ZERO:
@@ -137,11 +183,11 @@ func place_slot(index: int, delta: Vector2i) -> void:
 
 
 static func fusion_target(first: int, second: int) -> int:
-	return second if first >= WEAPON_COUNT and second < WEAPON_COUNT else first
+	return second if not is_weapon(first) and is_weapon(second) else first
 
 
 func fusion_error(first: int, second: int, offset: Vector2i, turns: int = 0) -> String:
-	if first == second or first < 0 or first >= SLOT_COUNT or second < 0 or second >= SLOT_COUNT:
+	if first == second or not slot_open(first) or not slot_open(second):
 		return "请选择两个不同的栏位。"
 	if _slots[first].lines.is_empty() or _slots[second].lines.is_empty():
 		return "请选择两件已有图形。"
@@ -168,7 +214,7 @@ func fuse_slots(first: int, second: int, offset: Vector2i, turns: int = 0) -> St
 func store_in(index: int, source: int = -1) -> void:
 	if source == -1:
 		source = _editing_slot
-	if index < 0 or index >= SLOT_COUNT or not on_board(source):
+	if not slot_open(index) or not on_board(source):
 		return
 	_remember()
 	_slots[source].placed = false
@@ -180,7 +226,7 @@ func store_in(index: int, source: int = -1) -> void:
 
 
 func swap_slots(a: int, b: int) -> void:
-	if a < 0 or a >= SLOT_COUNT or b < 0 or b >= SLOT_COUNT or a == b:
+	if not slot_open(a) or not slot_open(b) or a == b:
 		return
 	_remember()
 	_swap_drawings(a, b)
@@ -198,6 +244,7 @@ func _swap_drawings(a: int, b: int) -> void:
 
 func fork_for_preview() -> WorkshopDraft:
 	var result := WorkshopDraft.new(_rules, [], _base_revision)
+	result._capacity = _capacity
 	result._slots = _copy_slots()
 	result._editing_slot = _editing_slot
 	result._next_temp_id = _next_temp_id
@@ -218,6 +265,7 @@ func undo() -> bool:
 	if not can_undo():
 		return false
 	var previous: EditState = _undo.pop_back()
+	_capacity = previous.capacity
 	_slots = previous.slots
 	_editing_slot = previous.editing_slot
 	_edit_serial += 1
@@ -282,8 +330,12 @@ func draw_batch(lines: Array[BoardStroke], replace_existing: bool) -> String:
 func _target_for_line() -> int:
 	if _editing_slot >= 0:
 		return _editing_slot
-	for i in SLOT_COUNT:
-		if _slots[i].lines.is_empty():
+	return first_empty_slot()
+
+
+func first_empty_slot() -> int:
+	for i in WEAPON_SLOTS + RESERVE_SLOTS:
+		if slot_open(i) and _slots[i].lines.is_empty():
 			return i
 	return -1
 
@@ -291,7 +343,7 @@ func _target_for_line() -> int:
 func line_error(line: BoardStroke) -> String:
 	var target := _target_for_line()
 	if target < 0:
-		return "六个槽位都已占用，请先编辑或腾出一个槽位。"
+		return "当前栏位都已占用，请先编辑或腾出一个栏位。"
 	if not _rules.contains(line.a) or not _rules.contains(line.b):
 		return "端点必须落在画框内。"
 	if line.a == line.b:
@@ -348,6 +400,7 @@ func _copy_slots() -> Array[Drawing]:
 
 func _remember() -> void:
 	var state := EditState.new()
+	state.capacity = _capacity
 	state.slots = _copy_slots()
 	state.editing_slot = _editing_slot
 	_undo.append(state)

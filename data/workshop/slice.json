@@ -11,7 +11,8 @@
   },
   "economy": {
     "structure_ink_per_grid_centi": 400, "structure_rounding_centi": 5,
-    "thicken_price_centi": 500, "refund_percent": 60
+    "thicken_price_centi": 500, "refund_percent": 60,
+    "weapon_expansion_centi": [1200, 1800], "reserve_expansion_centi": [400, 600]
   },
   "growth": { "thick_damage_bonus": 0.20, "thick_knockback_bonus": 0.15, "whip_step_deg": 16, "whip_max_steps": 3 },
   "run": { "recovery_s": 3, "between_wave_heal": 10, "spawn_variation": 0.5 },
