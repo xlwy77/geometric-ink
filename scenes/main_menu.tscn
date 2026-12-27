@@ -58,7 +58,7 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-focus_neighbor_top = NodePath("../Sandbox")
+focus_neighbor_top = NodePath("../Inkhouse")
 focus_neighbor_bottom = NodePath("../Sandbox")
 theme_override_font_sizes/font_size = 22
 text = "正式四波"
@@ -74,7 +74,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_neighbor_top = NodePath("../FourWaves")
-focus_neighbor_bottom = NodePath("../FourWaves")
+focus_neighbor_bottom = NodePath("../Inkhouse")
 theme_override_font_sizes/font_size = 22
 text = "试笔沙盒"
 
@@ -82,6 +82,21 @@ text = "试笔沙盒"
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "随时画武器、摆木桩，没有固定波次。"
+horizontal_alignment = 1
+
+[node name="Inkhouse" type="Button" parent="Center/Sheet/Margin/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_neighbor_top = NodePath("../Sandbox")
+focus_neighbor_bottom = NodePath("../FourWaves")
+theme_override_font_sizes/font_size = 22
+text = "墨屋试炼"
+
+[node name="InkhouseHint" type="Label" parent="Center/Sheet/Margin/Modes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "从第 10 波工作台开始，试玩双框造物与单波战斗。"
 horizontal_alignment = 1
 
 [node name="Notice" type="Label" parent="Center/Sheet/Margin/Modes"]

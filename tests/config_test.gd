@@ -36,7 +36,8 @@ func _run() -> void:
 	_check(is_equal_approx(bulwark.guard_dot, 0.45) and is_equal_approx(bulwark.guard_multiplier, 0.34), "guard geometry and multiplier match the MVP")
 	bulwark.hp = 999.0
 	_check(is_equal_approx(production.enemy(&"enemy.bulwark").hp, 66.0), "public enemy snapshots do not mutate the catalog")
-	_check(production.fusion(&"fusion.inkhouse") == null and production.timeline(&"wave.draft_page_v12") == null, "design examples are not production content")
+	_check(production.fusion(&"fusion.inkhouse").not_before_wave == 10 and production.timeline(&"wave.draft_page_v12") == null,
+			"the first recipe is live without enabling the example fifteen-wave timeline")
 	var slice: WorkshopSliceConfig = production.workshop_slice()
 	_check(production.weapon(&"shape.triangle").id == &"triangle" and production.weapon(&"shape.square").id == &"square",
 		"formal shape IDs resolve the original weapon snapshots")
@@ -282,16 +283,6 @@ func _add_fixture_definitions(weapons: Array, enemies: Array) -> void:
 	legacy_enemy["id"] = "enemy.fixture_bulwark"
 	enemies.append(legacy_enemy)
 
-	var result: Dictionary = weapons[1].duplicate(true)
-	result["id"] = "construct.inkhouse"
-	result["tier"] = 3
-	result["slot_weight"] = 2
-	result["required_strokes"] = null
-	result["topology"] = {"mode": "parts", "closed": true, "parts": [
-		{"shape_id": "shape.triangle", "offset": [0, -0.5], "rotation_deg": 0, "scale": 1},
-		{"shape_id": "shape.square", "offset": [0, 0.5], "rotation_deg": 0, "scale": 1},
-	]}
-	weapons.append(result)
 
 
 func _fixture_profiles() -> Dictionary[StringName, Array]:

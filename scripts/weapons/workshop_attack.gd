@@ -8,6 +8,10 @@ const GRIP_RADIUS: float = 32.0
 const MAX_HELD_SPAN := 36.0
 const CHOP_LIFT := 0.67
 const PAPER_RIM: float = 2.4
+const House = preload("res://scripts/progression/crafting/inkhouse_recipe.gd")
+const HOUSE_STEP := 110.0
+const HOUSE_UNIT := 12.0
+const HOUSE_DOOR := Vector2(0, 11)
 const FLIGHT_SPINS_PER_S: float = 2.8
 
 class Beat extends RefCounted:
@@ -73,6 +77,8 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 		strokes: Array[BoardStroke], comparison_fold: bool = false) -> WorkshopAttack:
 	if identified == null:
 		return null
+	if identified.form == GridPatternRecognizer.Form.INKHOUSE:
+		return _house(identified)
 	var label: WorkshopSliceConfig.CombatProfile = config.profile(identified.form)
 	if label == null:
 		return null
@@ -194,6 +200,39 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 			result._add_beat(profile.windup, 0.0, 0.0, result.catch_pose() * result._flight_pivot)
 		_:
 			result._add_beat(profile.windup, 0.0, half)
+	return result
+
+
+static func _house(identified: GridPatternRecognizer.MatchResult) -> WorkshopAttack:
+	var source := ContentCatalog.current().weapon(House.OUTPUT)
+	var result := WorkshopAttack.new()
+	result.form = identified.form
+	result.blueprint_id = identified.blueprint_id
+	result.title = source.title
+	result.summary = source.summary
+	result.color = source.color
+	result.mode = WorkshopSliceConfig.Mode.PROJECTILES
+	result.action = WorkshopSliceConfig.Action.TIP_CAST
+	result.thickness = identified.thickness
+	result.damage = source.damage + 2 * result.thickness
+	result.cooldown = 1.6
+	result.pulse_gap = source.cooldown
+	result.reach = source.reach
+	result.speed = source.projectile_speed
+	result.knockback = source.knockback
+	result.penetration = source.penetration
+	result.recovery = 0.22
+	result.span = Vector2(2, 3).length()
+	for i in House.WALL.size() - 1:
+		for point in [House.WALL[i], House.WALL[i + 1]]:
+			result.endpoints.append((Vector2(point) - Vector2(0, 0.5)) * HOUSE_UNIT)
+		result.widths.append(2.5 + 0.5 * result.thickness)
+	result.held_scale = 0.72
+	var count := source.projectiles_per_fire
+	for i in count:
+		var angle := 0.0 if count == 1 else deg_to_rad(source.spread_deg) * (float(i) / (count - 1) - 0.5)
+		result.rays.append(Vector2.from_angle(angle))
+	result._add_beat(0.1, 0.0, 0.0, HOUSE_DOOR)
 	return result
 
 
@@ -367,6 +406,8 @@ func acquisition_reach() -> float:
 
 
 func range_label() -> String:
+	if form == GridPatternRecognizer.Form.INKHOUSE:
+		return "屋门射程 %.0f px" % reach
 	match mode:
 		WorkshopSliceConfig.Mode.TRACE:
 			return "施放距离 %.0f px · %.2f 秒" % [reach, duration]

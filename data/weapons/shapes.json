@@ -93,5 +93,27 @@
       "damage": 14.0, "cooldown_s": 4.1, "reach_px": 118.0, "knockback_px_s": 20.0,
       "params": { "duration_s": 3.25, "tick_s": 0.36, "slow_factor": 0.5, "slow_duration_s": 0.62 }
     }
+  },
+  {
+    "schema_version": 1,
+    "id": "construct.inkhouse",
+    "title": "墨屋",
+    "summary": "移动留下一座墨屋，挡住首枚敌弹并从门口喷墨。绕着屋群走，最多同时保留两座。",
+    "color": "#206a65",
+    "tier": 3,
+    "slot_weight": 2,
+    "topology": {
+      "mode": "parts", "closed": true,
+      "parts": [
+        { "shape_id": "shape.triangle", "offset": [0, -0.5], "rotation_deg": 0, "scale": 1 },
+        { "shape_id": "shape.square", "offset": [0, 0.5], "rotation_deg": 0, "scale": 1 }
+      ]
+    },
+    "upgrade_profile_id": "growth.mvp",
+    "combat": {
+      "behavior_id": "weapon.fire_projectile", "target_policy_id": "target.nearest_in_range", "damage_kind": "direct",
+      "damage": 20.0, "cooldown_s": 0.72, "reach_px": 340.0, "knockback_px_s": 50.0,
+      "params": { "speed_px_s": 670.0, "penetration": 1, "spread_deg": 28.0, "projectiles_per_fire": 3 }
+    }
   }
 ]

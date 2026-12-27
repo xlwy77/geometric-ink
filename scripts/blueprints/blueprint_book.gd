@@ -7,6 +7,7 @@ signal save_failed(message: String)
 
 const PROFILE := "user://blueprints.json"
 const STARTER := &"blueprint.line"
+const House = preload("res://scripts/progression/crafting/inkhouse_recipe.gd")
 
 var issue := ""
 var rules: Dictionary[StringName, WorkshopPatternRule] = {}
@@ -27,7 +28,7 @@ func _init(board: BoardRules, path := PROFILE) -> void:
 
 
 func knows(id: StringName) -> bool:
-	return rules.has(id) and (id == STARTER or _stored.has(id))
+	return (rules.has(id) or id == House.BLUEPRINT) and (id == STARTER or _stored.has(id))
 
 
 func entries() -> Array[StringName]:
@@ -35,11 +36,13 @@ func entries() -> Array[StringName]:
 	for id in rules:
 		if knows(id):
 			result.append(id)
+	if knows(House.BLUEPRINT):
+		result.append(House.BLUEPRINT)
 	return result
 
 
 func record(id: StringName) -> void:
-	if not rules.has(id) or knows(id) or _pending.has(id):
+	if (not rules.has(id) and id != House.BLUEPRINT) or knows(id) or _pending.has(id):
 		return
 	_pending[id] = true
 	retry()

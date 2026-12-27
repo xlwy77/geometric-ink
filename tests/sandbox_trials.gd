@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var options := {"seconds": "90", "start": "0", "count": str(Form.size() - 1),
+	var options := {"seconds": "90", "start": "0", "count": str(WorkshopForms.PROFILES.size()),
 		"path": "clockwise", "pair": "", "interval": "0"}
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=", true, 1)
@@ -35,7 +35,7 @@ func _run() -> void:
 	var seconds := int(options.seconds)
 	var interval := int(options.interval)
 	var path: String = options.path
-	if seconds == 0 or count == 0 or start >= Form.size() - 1 or path not in ["clockwise", "counter", "still", "brake"]:
+	if seconds == 0 or count == 0 or start >= WorkshopForms.PROFILES.size() or path not in ["clockwise", "counter", "still", "brake"]:
 		push_error("Invalid trial range or path")
 		quit(1)
 		return
@@ -47,13 +47,13 @@ func _run() -> void:
 			quit(1)
 			return
 		for index in pair:
-			if not index.is_valid_int() or int(index) < 0 or int(index) >= Form.size() - 1:
+			if not index.is_valid_int() or int(index) < 0 or int(index) >= WorkshopForms.PROFILES.size():
 				push_error("Invalid weapon index: " + index)
 				quit(1)
 				return
 		trials.append([int(pair[0]), int(pair[1])])
 	else:
-		for i in range(start, mini(start + count, Form.size() - 1)):
+		for i in range(start, mini(start + count, WorkshopForms.PROFILES.size())):
 			trials.append([i])
 	print("TRIAL,index,name,path,seconds,ink,kills,damage,taken,defeats,first_death_s,alive,spawned,slams,missed_slams")
 	for indices in trials:

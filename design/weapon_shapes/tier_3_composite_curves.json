@@ -1,6 +1,105 @@
 {
 	"schema_version": 1.0,
 	"shapes": {
+		"shape_311bcf49fba54884976fb86b207fe7ca": {
+			"binding": {
+				"form": "INKHOUSE",
+				"recipe_id": "fusion.inkhouse"
+			},
+			"description": "正方屋身上接三角屋顶，共用横梁。\n\n双框配方　任意完整三角和正方各一件，第 10 波前的工作台起可额外付 2 彩墨建造。用一件房屋剪影不能替代两件材料。\n\n攻击　移动时沿途落屋。每座挡一枚敌弹，定期瞄准射程内最近的敌人，从屋门喷射三路墨。绕房屋走，诱使追兵经过火力交叠区。",
+			"geometry_key": "g1_ac701a51e9bcb63960f270616cad8e65628296a377595dc9ae9171e2491fbcba",
+			"id": "shape_311bcf49fba54884976fb86b207fe7ca",
+			"name": "墨屋",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "line",
+					"points": [
+						[
+							5,
+							6
+						],
+						[
+							6,
+							5
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							6,
+							5
+						],
+						[
+							7,
+							6
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							7,
+							6
+						],
+						[
+							7,
+							8
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5,
+							8
+						],
+						[
+							7,
+							8
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5,
+							6
+						],
+						[
+							5,
+							8
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							5,
+							6
+						],
+						[
+							7,
+							6
+						]
+					]
+				}
+			],
+			"tags": [
+				"双框造物",
+				"配方",
+				"阵地"
+			],
+			"tier": 3,
+			"updated_at": 1798302463618
+		},
 		"shape_0a5fc2917e3a5aeeaeb8c31b4c23d31d": {
 			"binding": {
 				"form": "BOMB",

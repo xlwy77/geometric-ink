@@ -32,6 +32,9 @@ static func plan(book: Book, id: StringName, ledger: WorkshopLedger, draft: Work
 	if not book.knows(id):
 		result.issue = "尚未在实战中发现此图纸。"
 		return result
+	if not book.rules.has(id) or draft.is_house(draft.editing_slot):
+		result.issue = "造物仅可通过配方制成，无法用画笔替换。"
+		return result
 	if draft.editing_slot < 0:
 		result.issue = "请先点击一个要使用的栏位。"
 		return result

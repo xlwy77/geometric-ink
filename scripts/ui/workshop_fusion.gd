@@ -92,7 +92,7 @@ func begin(draft: WorkshopDraft, config: WorkshopSliceConfig, grid: WorkshopGrid
 	_draft = draft
 	var occupied: Array[int] = []
 	for i in WorkshopDraft.SLOT_LIMIT:
-		if not draft.slot_strokes(i).is_empty():
+		if not draft.is_house(i) and not draft.slot_strokes(i).is_empty():
 			occupied.append(i)
 	if occupied.size() < 2:
 		return
@@ -272,6 +272,8 @@ func _pointer(event: InputEventMouse, index: int) -> void:
 	var control: Control = _grid if board_event else _slots.cards[index]
 	var point: Vector2 = control.get_global_transform() * event.position
 	var hit := _grid.drawing_at(event.position) if board_event else index
+	if _draft.is_house(hit):
+		hit = -1
 	if board_event:
 		_grid.mouse_default_cursor_shape = Control.CURSOR_DRAG if hit >= 0 and hit != first else Control.CURSOR_ARROW
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:

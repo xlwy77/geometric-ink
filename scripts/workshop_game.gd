@@ -5,7 +5,10 @@ enum Phase { BATTLE, RECOVERY, WORKSHOP, FINISHED }
 
 const CLOCK_EPSILON: float = 0.00001
 const BlueprintBook = preload("res://scripts/blueprints/blueprint_book.gd")
+const House = preload("res://scripts/progression/crafting/inkhouse_recipe.gd")
+const TRIAL_WAVE := 10
 
+@export var inkhouse_trial := false
 var blueprint_path := BlueprintBook.PROFILE
 var blueprints: BlueprintBook
 var _notice: Label
@@ -47,10 +50,55 @@ func _ready() -> void:
 	_notice.offset_bottom = 134
 	_notice.hide()
 	editor.departure_requested.connect(_depart)
+	if inkhouse_trial:
+		_open_trial()
+		return
 	player.rack.mount(player, WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes()), shots)
 	_watch_equipped()
 	hud.workshop_total = config.waves.size()
 	_refresh_hud()
+
+
+func _open_trial() -> void:
+	# A single encounter reuses the last enemy schedule, with wave-ten
+	# scaling. Seed paid materials through the very same workshop ledger.
+	ledger.credit(160 * BoardRules.CENTI_PER_INK)
+	ledger.credit_color(2)
+	var preparation := ledger.begin()
+	for i in 2:
+		var form := WorkshopForms.Form.TIP_TRIANGLE if i == 0 else WorkshopForms.Form.SQUARE
+		var material: Array[BoardStroke] = []
+		for rule in config.board.patterns:
+			if rule.form == form:
+				material = rule.example(config.board.grid_size)
+				break
+		preparation.edit_slot(i)
+		var issue := preparation.draw_batch(material, true)
+		if not issue.is_empty():
+			push_error(issue)
+			get_tree().quit(1)
+			return
+	preparation.place_slot(0, Vector2i(-2, 0))
+	preparation.place_slot(1, Vector2i(2, 0))
+	preparation.edit_slot(0)
+	var seeded := ledger.commit(preparation)
+	if not seeded.committed:
+		push_error(seeded.error)
+		get_tree().quit(1)
+		return
+	phase = Phase.WORKSHOP
+	wave = TRIAL_WAVE - 1
+	hud.workshop_total = TRIAL_WAVE
+	hud.inkhouse_trial = true
+	ledger.prepare_wave(TRIAL_WAVE)
+	var equipped := WorkshopAttack.resolve(config, ledger.recognize(), ledger.strokes())
+	get_tree().paused = true
+	editor.open(ledger, config, TRIAL_WAVE, equipped, true)
+	_refresh_hud()
+
+
+func _encounter() -> WorkshopSliceConfig.Wave:
+	return config.waves[-1] if inkhouse_trial else config.waves[wave - 1]
 
 
 func _physics_process(delta: float) -> void:
@@ -74,7 +122,7 @@ func _physics_process(delta: float) -> void:
 func _battle(delta: float) -> void:
 	if _ending_battle:
 		return
-	var current: WorkshopSliceConfig.Wave = config.waves[wave - 1]
+	var current := _encounter()
 	var next_time: float = minf(wave_elapsed + delta, current.seconds)
 	if current.seconds - next_time <= CLOCK_EPSILON:
 		next_time = current.seconds
@@ -137,8 +185,8 @@ func _finish_recovery() -> void:
 	if phase != Phase.RECOVERY or finished:
 		return
 	_remove_children(drops)
-	ledger.credit(config.waves[wave - 1].clear_ink * BoardRules.CENTI_PER_INK)
-	if wave == config.waves.size():
+	ledger.credit(_encounter().clear_ink * BoardRules.CENTI_PER_INK)
+	if inkhouse_trial or wave == config.waves.size():
 		_finish(true)
 		return
 	phase = Phase.WORKSHOP
@@ -146,6 +194,7 @@ func _finish_recovery() -> void:
 	camera.offset = Vector2.ZERO
 	_shake_left = 0.0
 	get_tree().paused = true
+	ledger.prepare_wave(wave + 1)
 	editor.open(ledger, config, wave + 1, combat_weapon.attack)
 	_refresh_hud()
 
@@ -175,6 +224,8 @@ func _depart(draft: WorkshopDraft) -> void:
 func _watch_equipped() -> void:
 	for weapon in player.rack.equipped_weapons():
 		var source := weapon.attack
+		if inkhouse_trial and source.blueprint_id != House.BLUEPRINT:
+			continue
 		if source.blueprint_id.is_empty() or blueprints.knows(source.blueprint_id):
 			continue
 		if not source.effective_use.is_connected(_record_effect):
@@ -196,7 +247,8 @@ func _discovered(id: StringName) -> void:
 		var prefix := "已解锁图纸  ·  "
 		if _notice.visible and _notice.text.begins_with(prefix):
 			prefix = _notice.text + "、"
-		_notify(prefix + config.profile(blueprints.rules[id].form).title)
+		var title := "墨屋" if id == House.BLUEPRINT else config.profile(blueprints.rules[id].form).title
+		_notify(prefix + title)
 
 
 func _notify(message: String) -> void:
@@ -209,7 +261,7 @@ func _notify(message: String) -> void:
 func _refresh_hud() -> void:
 	if ledger == null:
 		return
-	hud.workshop_time = _recovery_left if phase == Phase.RECOVERY else maxf(0.0, config.waves[wave - 1].seconds - wave_elapsed)
+	hud.workshop_time = _recovery_left if phase == Phase.RECOVERY else maxf(0.0, _encounter().seconds - wave_elapsed)
 	match phase:
 		Phase.BATTLE:
 			var prefix := "本波剩余  /  " if player.rack.off_hand == null else ""
@@ -238,6 +290,9 @@ func _finish(won: bool) -> void:
 	get_tree().paused = true
 	_refresh_hud()
 	result.present(won, elapsed, kills, ledger.purchases, config.waves.size())
+	if inkhouse_trial:
+		result.heading.text = "墨屋试炼完成" if won else "墨屋试炼结束"
+		result.hint.text = "已收录墨屋配方图纸。" if blueprints.knows(House.BLUEPRINT) else "墨屋实际命中或拦弹可收录图纸。"
 
 
 func _remove_children(parent: Node) -> void:

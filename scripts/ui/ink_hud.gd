@@ -12,6 +12,7 @@ var level: int = 0
 var workshop_total: int = 0
 var workshop_time: float = 0.0
 var workshop_status: String = ""
+var inkhouse_trial := false
 
 
 func sync(new_hp: float, new_max_hp: float, new_ink: int, new_target: int, new_elapsed: float, new_wave: int, new_kills: int, new_level: int) -> void:
@@ -39,7 +40,8 @@ func _draw() -> void:
 	draw_rect(Rect2(24.0, 17.0, 1104.0, 70.0), Color("#c4b895"), false, 1.5, true)
 	draw_string(font, Vector2(43.0, 50.0), "几何墨迹", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, InkArt.INK)
 	var slice: bool = workshop_total > 0
-	draw_string(font, Vector2(45.0, 73.0), "四波试笔  /  WASD 移动" if slice else "草稿 01  /  WASD 移动", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, InkArt.MUTED)
+	var mode := "四波试笔" if slice else "草稿 01"
+	draw_string(font, Vector2(45.0, 73.0), ("墨屋试炼" if inkhouse_trial else mode) + "  /  WASD 移动", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, InkArt.MUTED)
 	draw_string(font, Vector2(240.0, 48.0), "纸张耐久  %d / %d" % [ceili(hp), ceili(max_hp)], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, InkArt.INK)
 	var ink_text: String = "墨水  %d / %d  ·  描线 %d" % [ink, ink_target, level]
 	if slice:
@@ -59,4 +61,6 @@ func _draw() -> void:
 		var hint: Rect2 = Rect2(304.0, 646.0, 544.0, 35.0)
 		draw_rect(hint, Color(InkArt.PAPER, 0.92 * alpha))
 		var tip: String = "移动与收墨  ·  自动攻击  ·  每波之间自由作画" if slice else "攻击自动触发  ·  靠近墨滴收集  ·  墨水装满就能描线"
+		if inkhouse_trial:
+			tip = "单波试炼  ·  移动建屋，绕屋引敌  ·  每座墨屋挡一弹" if "墨屋" in workshop_status else "单波试炼  ·  移动躲避追兵，留意狙击红线"
 		draw_string(font, Vector2(hint.position.x, 669.0), tip, HORIZONTAL_ALIGNMENT_CENTER, hint.size.x, 15, Color(InkArt.MUTED, alpha))

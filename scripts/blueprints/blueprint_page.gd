@@ -26,6 +26,7 @@ const TIPS := {
 
 signal apply_requested(plan: Planner.Plan, confirmed: bool)
 signal closed
+signal recipe_requested
 
 var _book: Book
 var _config: WorkshopSliceConfig
@@ -166,6 +167,9 @@ func _list() -> void:
 	if _selected not in entries:
 		_selected = entries.front() if not entries.is_empty() else &""
 	for id in entries:
+		if id == Book.House.BLUEPRINT:
+			_button(_buttons, "墨屋  ·  配方", _open_recipe)
+			continue
 		var profile := _config.profile(_book.rules[id].form)
 		var button := _button(_buttons, profile.title, _pick.bind(id))
 		button.toggle_mode = true
@@ -175,10 +179,16 @@ func _list() -> void:
 	_pick(_selected)
 
 
+func _open_recipe() -> void:
+	close()
+	recipe_requested.emit()
+
+
 func _pick(id: StringName) -> void:
 	_selected = id
 	for button: Button in _buttons.get_children():
-		button.set_pressed_no_signal(button.get_meta(&"id") == id)
+		if button.has_meta(&"id"):
+			button.set_pressed_no_signal(button.get_meta(&"id") == id)
 	for old in _variants.get_children():
 		_variants.remove_child(old)
 		old.queue_free()

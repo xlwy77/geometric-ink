@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.16
+# 几何墨迹 · M3 3.17
 
-**M3 3.16 黑墨扩容至四武器六素材，支持浮印协同出战**
+**M3 3.17 新增双框墨屋配方与第十波试炼**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.16.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.17.exe`，可按文末命令导出。
+
+主菜单选「墨屋试炼」，在第十波前使用「造墨屋」分别放入完整三角与正方，另付 2 彩墨。试炼提供材料，可先撤销再决定。出发后消耗两件实物，墨屋占 2 格出战位，每局限造一次。走动留下能射击、挡弹的墨屋，最多同时存在两座，有效命中或拦弹会解锁配方图纸。试炼单独使用第 4 波的出怪时间表和第 10 波强度。正式流程仍为四波。
 
 画板左侧可扩容。武器栏从 2 格增至 4 格，两次分别花 12、18 黑墨。备用素材从 4 格增至 6 格，分别花 4、6 黑墨。费用在出发时一并结算，撤销或取消不会扣墨，已购容量在本局保留。第三、第四件武器平时显示为肩侧浮印，攻击依次错开。
 
@@ -364,7 +366,7 @@ RunResult (Control, Full Rect, 初始隐藏) — ui/run_result.gd
 
 主菜单以及直接启动的游戏场景调用 `ContentBootstrap`，一次性读取 `data/` 下的正式 JSON，校验后发布强类型 `ContentCatalog`；查询返回快照，不会改写目录。配置错误会报告文件、条目和字段，游戏停止启动。形态库独立读取设计原稿，正式规则尚在修改时也能打开。现有三类敌人的基础值、随波成长、狙击预警和掉落可在 `data/enemies/archetypes.json` 调整。
 
-`data/recipes/fusion.json`、`data/waves/timelines.json` 已接入 v2 读取和校验，目前正式表为空。四波切片使用自己的数据，六波 MVP 继续使用 `InkRules` 和现有刷怪流程。`docs/specs/` 是设计夹具，不进发布包；图纸解锁、备战仓库、融合和完整 15 波不在 M2。
+`data/recipes/fusion.json` 已登记墨屋配方，`data/waves/timelines.json` 已接入校验，十五波正式表仍为空。四波切片使用自己的数据，六波 MVP 继续使用 `InkRules` 和现有刷怪流程。`docs/specs/` 是设计夹具，不进发布包；图纸解锁、备战仓库、融合和完整 15 波不在 M2。
 
 ### 重跑验证
 
@@ -394,5 +396,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.16.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.17.exe
 ```

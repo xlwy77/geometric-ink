@@ -5,6 +5,8 @@ const Fusion = preload("res://scripts/ui/workshop_fusion.gd")
 const BlueprintBook = preload("res://scripts/blueprints/blueprint_book.gd")
 const BlueprintPage = preload("res://scripts/blueprints/blueprint_page.gd")
 const PatternPicker = preload("res://scripts/ui/pattern_picker.gd")
+const House = preload("res://scripts/progression/crafting/inkhouse_recipe.gd")
+const HousePage = preload("res://scripts/ui/inkhouse_page.gd")
 const EDIT_GUIDE := "点空栏另画一件   ·   拖卡片上板   ·   点标签编辑，拖标签移动   ·   格点连线，右键擦除"
 
 signal departure_requested(draft: WorkshopDraft)
@@ -19,6 +21,10 @@ var example_cost: Label
 var blueprints: BlueprintBook
 var blueprint_button: Button
 var blueprint_page := BlueprintPage.new()
+var house_button: Button
+var house_page := HousePage.new()
+var _allow_house := false
+var _trial := false
 var drawing_tools: Array[Button] = []
 var grid: WorkshopGrid
 var slot_cards: Array[Control] = []
@@ -200,6 +206,9 @@ func _ready() -> void:
 	stack.add_child(footer)
 	_wallet = _label(footer, 18)
 	_wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	house_button = _button(footer, "造墨屋", _open_house)
+	house_button.custom_minimum_size = Vector2(120, 40)
+	house_button.add_theme_stylebox_override(&"normal", InkType.box(Color("#f7ead4"), Color("#a26936"), 2))
 	depart_button = _button(footer, "出发", _request_departure)
 	depart_button.custom_minimum_size = Vector2(158.0, 40.0)
 	depart_button.add_theme_stylebox_override(&"normal", InkType.box(Color("#d4e5d6"), InkArt.TEAL, 2))
@@ -224,14 +233,25 @@ func _ready() -> void:
 	add_child(example_picker)
 	example_picker.chosen.connect(_choose_example)
 	example_picker.closed.connect(example_entry.grab_focus)
-	for modal in [blueprint_page, example_picker]:
-		modal.visibility_changed.connect(func(): sheet.visible = not blueprint_page.visible and not example_picker.visible)
+	blueprint_page.recipe_requested.connect(_open_house)
+	add_child(house_page)
+	house_page.assembled.connect(_house_staged)
+	house_page.closed.connect(func(): (house_button if house_button.visible else blueprint_button).grab_focus())
+	for modal in [blueprint_page, example_picker, house_page]:
+		modal.visibility_changed.connect(func(): sheet.visible = not blueprint_page.visible and not example_picker.visible and not house_page.visible)
 
 
-func open(ledger: WorkshopLedger, config: WorkshopSliceConfig, next_wave: int, equipped: WorkshopAttack) -> void:
+func open(ledger: WorkshopLedger, config: WorkshopSliceConfig, next_wave: int, equipped: WorkshopAttack,
+		trial := false) -> void:
 	_open_editor(ledger, config, false, false, equipped)
+	_trial = trial
+	var recipe := ContentCatalog.current().fusion(House.ID)
+	_allow_house = recipe != null and ledger.next_wave >= recipe.not_before_wave
 	_header.text = "波间画板  /  准备第 %d 波" % next_wave
-	_hint.text = "下一波敌情\n" + config.waves[next_wave - 1].hint
+	if _trial:
+		_header.text = "墨屋试炼  /  准备第 %d 波" % next_wave
+	else:
+		_hint.text = "下一波敌情\n" + config.waves[next_wave - 1].hint
 	_refresh()
 	show()
 
@@ -245,6 +265,8 @@ func open_sandbox(ledger: WorkshopLedger, config: WorkshopSliceConfig, unlimited
 
 
 func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: bool, unlimited: bool, equipped: WorkshopAttack, comparison_fold: bool = false) -> void:
+	_trial = false
+	_allow_house = false
 	_ledger = ledger
 	_config = config
 	_sandbox = sandbox
@@ -288,6 +310,8 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 func close() -> void:
 	if example_picker.visible:
 		example_picker.close()
+	if house_page.visible:
+		house_page.close()
 	if blueprint_page.visible:
 		blueprint_page.close()
 	if _fusion.visible:
@@ -306,7 +330,7 @@ func show_issue(message: String) -> void:
 
 
 func _open_examples() -> void:
-	if _draft == null or _fusion.visible or blueprint_page.visible:
+	if _draft == null or _fusion.visible or blueprint_page.visible or house_page.visible:
 		return
 	grid.cancel_pencil()
 	_slots.cancel_drag()
@@ -314,7 +338,7 @@ func _open_examples() -> void:
 
 
 func _choose_example(rule_index: int, load_draft: bool) -> void:
-	if _draft == null or _fusion.visible or blueprint_page.visible:
+	if _draft == null or _fusion.visible or blueprint_page.visible or house_page.visible:
 		return
 	var index := example_menu.get_item_index(rule_index)
 	if index > 0:
@@ -349,7 +373,7 @@ func _show_example(index: int) -> void:
 
 
 func _load_example() -> void:
-	if not _sandbox or _draft == null or example_menu.selected <= 0 or _fusion.visible or example_picker.visible:
+	if not _sandbox or _draft == null or example_menu.selected <= 0 or _fusion.visible or example_picker.visible or house_page.visible or blueprint_page.visible:
 		return
 	_message = _draft.try_example(_rules.patterns[example_menu.get_selected_id()])
 	_selected_id = 0
@@ -360,8 +384,25 @@ func _load_example() -> void:
 	_refresh()
 
 
+func _open_house() -> void:
+	if _sandbox or _draft == null or _fusion.visible or example_picker.visible or blueprint_page.visible or house_page.visible:
+		return
+	if not house_button.visible and (blueprints == null or not blueprints.knows(House.BLUEPRINT)):
+		return
+	grid.cancel_pencil()
+	_slots.cancel_drag()
+	house_page.open(_ledger, _draft)
+
+
+func _house_staged() -> void:
+	example_menu.select(0)
+	_show_example(0)
+	_choose_tool(BoardStroke.Kind.LINE)
+	_candidate.text = "墨屋已加入草稿。出发才消耗材料和彩墨，按 Ctrl+Z 恢复两件。"
+
+
 func _open_blueprints() -> void:
-	if _sandbox or blueprints == null or _draft == null or _fusion.visible or example_picker.visible:
+	if _sandbox or blueprints == null or _draft == null or _fusion.visible or example_picker.visible or house_page.visible or blueprint_page.visible:
 		return
 	grid.cancel_pencil()
 	_slots.cancel_drag()
@@ -442,7 +483,7 @@ func _undo() -> void:
 
 
 func _expand_slot(weapon: bool) -> void:
-	if _draft == null or _fusion.visible:
+	if _draft == null or _fusion.visible or house_page.visible or blueprint_page.visible or example_picker.visible:
 		return
 	_slots.cancel_drag()
 	grid.cancel_pencil()
@@ -451,7 +492,7 @@ func _expand_slot(weapon: bool) -> void:
 
 
 func _start_fusion() -> void:
-	if _draft == null or fusion_button.disabled or _fusion.visible or example_picker.visible:
+	if _draft == null or fusion_button.disabled or _fusion.visible or example_picker.visible or house_page.visible or blueprint_page.visible:
 		return
 	_slots.cancel_drag()
 	grid.cancel_pencil()
@@ -459,6 +500,7 @@ func _start_fusion() -> void:
 
 
 func _show_fusion() -> void:
+	house_button.hide()
 	_editing_tools.hide()
 	for button in drawing_tools:
 		button.hide()
@@ -564,7 +606,7 @@ func _set_select_mode(value: bool) -> void:
 
 
 func _shortcut_input(event: InputEvent) -> void:
-	if not visible or blueprint_page.visible or example_picker.visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
+	if not visible or blueprint_page.visible or house_page.visible or example_picker.visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _fusion.visible:
 		if event.keycode == KEY_ESCAPE or (event.ctrl_pressed and event.keycode == KEY_Z):
@@ -584,7 +626,7 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _request_departure() -> void:
-	if _draft != null and not _fusion.visible and not blueprint_page.visible and not example_picker.visible and not depart_button.disabled:
+	if _draft != null and not _fusion.visible and not blueprint_page.visible and not house_page.visible and not example_picker.visible and not depart_button.disabled:
 		departure_requested.emit(_draft)
 
 
@@ -662,8 +704,9 @@ func _refresh() -> void:
 	stow_button.disabled = strokes.is_empty()
 	undo_button.disabled = not _draft.can_undo()
 	thicken_button.text = "加粗 · %s" % BoardRules.format_ink(_rules.thicken_price_centi)
-	thicken_button.disabled = selected == null or selected.thickness >= _rules.thick_limit
-	erase_button.disabled = selected == null
+	var locked := _draft.is_house(_draft.editing_slot)
+	thicken_button.disabled = locked or selected == null or selected.thickness >= _rules.thick_limit
+	erase_button.disabled = locked or selected == null
 	depart_button.disabled = not plan.error.is_empty()
 	var action: String = "应用" if _sandbox else "出发"
 	var prefix: String = "无限试画 · 模拟黑墨" if _unlimited else "黑墨"
@@ -671,6 +714,14 @@ func _refresh() -> void:
 		BoardRules.format_ink(plan.refunded), BoardRules.format_ink(plan.spent), action, BoardRules.format_ink(plan.balance_after)]
 	if plan.expansion_cost > 0:
 		_wallet.text += "   （含扩容 %s）" % BoardRules.format_ink(plan.expansion_cost)
+	house_button.visible = _allow_house
+	house_button.disabled = plan.building_house
+	house_button.text = "已选墨屋" if plan.building_house else "造墨屋"
+	if _trial:
+		_hint.text = ("出发后移动留屋，绕着屋群引敌。" if plan.building_house else "点「造墨屋」预览配方，也可直接带两件出战。")
+		_hint.text += "\n试炼仅记录墨屋的实战发现。"
+	if house_button.visible:
+		_wallet.text += "   /   彩墨 %d → %d" % [_ledger.color_ink, _ledger.color_ink - plan.color_spent]
 	_wallet.add_theme_color_override(&"font_color", InkArt.RED if plan.balance_after < 0 and not _unlimited else InkArt.INK)
 	if _resolved_serial != _draft.edit_serial or identified == null:
 		_attacks.clear()
@@ -688,7 +739,11 @@ func _refresh() -> void:
 		slot_cards.assign(_slots.cards)
 		while not slot_cards.back().visible:
 			slot_cards.pop_back()
-	fusion_button.disabled = WorkshopDraft.SLOT_LIMIT - _attacks.count(null) < 2
+	var fusible := 0
+	for i in WorkshopDraft.SLOT_LIMIT:
+		if _attacks[i] != null and not _draft.is_house(i):
+			fusible += 1
+	fusion_button.disabled = locked or fusible < 2
 	fusion_button.tooltip_text = "先点空栏画出第二件图形" if fusion_button.disabled else "固定当前图形，试拼另一件。确认前可比较多种拼法"
 	var reserve := _draft.editing_slot >= 0 and not WorkshopDraft.is_weapon(_draft.editing_slot)
 	_preview.show_attack(_resolved, _equipped, _rules.world_px_per_grid, reserve)
@@ -731,6 +786,10 @@ func _refresh() -> void:
 			changes.append("单尾不加战力")
 		if not changes.is_empty():
 			_details.text += "\n" + "  /  ".join(changes)
+		if locked:
+			_details.text = "移动 %.0f px 建屋  ·  最短间隔 %.2f 秒\n屋门每 %.2f 秒喷一轮  ·  每发 %.0f\n%s  ·  出战占 %d 格" % [
+					WorkshopAttack.HOUSE_STEP, _resolved.cooldown, _resolved.pulse_gap, _resolved.damage,
+					distance, _draft.slot_weight(_draft.editing_slot)]
 	var status := "拖动和换栏免费。相接不会自动合并，点「融合」可预览不同拼法。%s前可撤销。" % action
 	if selected != null:
 		if selected.id > 0:
@@ -741,6 +800,8 @@ func _refresh() -> void:
 		else:
 			status = "选中本次试画：%s时结构线花 %s；撤销不会产生退款。" % [
 				action, BoardRules.format_ink(plan.new_costs.get(selected.id, 0))]
+	if locked:
+		status = House.LOCKED
 	if not plan.error.is_empty():
 		status = plan.error
 	if not _message.is_empty():

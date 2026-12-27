@@ -25,6 +25,12 @@ func _run() -> void:
 			continue
 		var binding: Dictionary = shape.binding
 		var form: int = GridPatternRecognizer.Form.get(binding.form, GridPatternRecognizer.Form.EMPTY)
+		if binding.has("recipe_id"):
+			var recipe := ContentCatalog.current().fusion(binding.recipe_id)
+			_check(recipe != null and recipe.result_id == &"construct.inkhouse"
+					and form == GridPatternRecognizer.Form.INKHOUSE and not binding.has("pattern_id"),
+					"the house is a recipe reference, never a direct shape rule")
+			continue
 		_check(slice.profiles.has(form), "%s: unknown combat form %s" % [shape.id, binding.form])
 		if form >= GridPatternRecognizer.Form.STAR:
 			var lines: Array[BoardStroke] = []

@@ -10,16 +10,22 @@ const SLOT_LIMIT := 10
 const INITIAL_CAPACITY := Vector2i(WEAPON_COUNT, SLOT_COUNT - WEAPON_COUNT)
 const MAX_CAPACITY := Vector2i(4, 6)
 const Join = preload("res://scripts/progression/workshop/workshop_join.gd")
+const House = preload("res://scripts/progression/crafting/inkhouse_recipe.gd")
 
 
 class Drawing:
 	var lines: Array[BoardStroke]
 	var placed := false
+	var construct_id: StringName
+	# Immutable source snapshots exist until the ledger charges this assembly.
+	var ingredients: Array[Array] = []
 	# Immutable paid strokes, including erased ones, in the drawing's current coordinates.
 	var originals: Array[BoardStroke]
 
 	func copy() -> Drawing:
 		var snapshot := Drawing.new()
+		snapshot.construct_id = construct_id
+		snapshot.ingredients = ingredients
 		snapshot.originals = originals.duplicate()
 		snapshot.placed = placed
 		snapshot.lines = BoardStroke.copies(lines)
@@ -58,12 +64,14 @@ var _preview_serial: int
 
 
 func _init(rules: BoardRules, lines: Array[BoardStroke], revision: int, slots: Array[Array] = [],
-		placed: Array[bool] = [], unlocked := INITIAL_CAPACITY) -> void:
+		placed: Array[bool] = [], unlocked := INITIAL_CAPACITY, constructs: Array[StringName] = []) -> void:
 	_rules = rules.copy()
 	_base_revision = revision
 	_capacity = unlocked
 	for i in SLOT_LIMIT:
 		var drawing := Drawing.new()
+		if i < constructs.size():
+			drawing.construct_id = constructs[i]
 		if i < slots.size():
 			drawing.originals = BoardStroke.copies(slots[i])
 		elif i == 0:
@@ -128,7 +136,45 @@ func slot_strokes(index: int) -> Array[BoardStroke]:
 
 
 func recognized_slot(index: int) -> GridPatternRecognizer.MatchResult:
+	if is_house(index):
+		return House.identify(slot_strokes(index))
 	return GridPatternRecognizer.recognize(slot_strokes(index), _rules)
+
+
+func is_house(index: int) -> bool:
+	return slot_open(index) and _slots[index].construct_id == House.OUTPUT
+
+
+func reserved_inputs(index: int) -> Array[Array]:
+	var snapshot: Array[Array] = []
+	for lines in _slots[index].ingredients:
+		snapshot.append(BoardStroke.copies(lines))
+	return snapshot
+
+
+func _assemble_house(first: int, second: int, recipe: FusionRecipeConfig) -> String:
+	if first == second or not slot_open(first) or not slot_open(second):
+		return "请选择两个不同的栏位。"
+	for i in SLOT_LIMIT:
+		if is_house(i):
+			return "本局已经造过墨屋。"
+	var inputs: Array[Array] = [slot_strokes(first), slot_strokes(second)]
+	var error := House.validate(inputs, recipe, _rules)
+	if not error.is_empty():
+		return error
+	var house := Drawing.new()
+	house.construct_id = recipe.result_id
+	house.ingredients = inputs
+	house.lines = House.outline(_rules.grid_size, House.inherited(inputs, _rules.thick_limit))
+	for line in house.lines:
+		if not line.fits(_rules.grid_size):
+			return "当前画板放不下墨屋。"
+	_remember()
+	house.placed = true
+	_editing_slot = fusion_target(first, second)
+	_slots[_editing_slot] = house
+	_slots[first if _editing_slot == second else second] = Drawing.new()
+	return ""
 
 
 func slot_weight(index: int) -> int:
@@ -187,6 +233,8 @@ static func fusion_target(first: int, second: int) -> int:
 
 
 func fusion_error(first: int, second: int, offset: Vector2i, turns: int = 0) -> String:
+	if is_house(first) or is_house(second):
+		return House.LOCKED
 	if first == second or not slot_open(first) or not slot_open(second):
 		return "请选择两个不同的栏位。"
 	if _slots[first].lines.is_empty() or _slots[second].lines.is_empty():
@@ -342,6 +390,8 @@ func first_empty_slot() -> int:
 
 func line_error(line: BoardStroke) -> String:
 	var target := _target_for_line()
+	if is_house(target):
+		return House.LOCKED
 	if target < 0:
 		return "当前栏位都已占用，请先编辑或腾出一个栏位。"
 	if not _rules.contains(line.a) or not _rules.contains(line.b):
@@ -360,7 +410,7 @@ func line_error(line: BoardStroke) -> String:
 
 
 func erase(stroke_id: int) -> bool:
-	if _editing_slot < 0:
+	if _editing_slot < 0 or is_house(_editing_slot):
 		return false
 	var drawing := _slots[_editing_slot]
 	var lines := drawing.lines
@@ -379,6 +429,8 @@ func erase(stroke_id: int) -> bool:
 
 
 func thicken(stroke_id: int) -> String:
+	if is_house(_editing_slot):
+		return House.LOCKED
 	if _editing_slot >= 0:
 		for line: BoardStroke in _slots[_editing_slot].lines:
 			if line.id != stroke_id:

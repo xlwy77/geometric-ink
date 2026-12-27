@@ -114,7 +114,9 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 					InkArt.stroke(self, launch, end, Color(color, 0.58), 1.2)
 					InkArt.stroke(self, end, end - ray.rotated(0.52) * 5.0, color, 1.2)
 					InkArt.stroke(self, end, end - ray.rotated(-0.52) * 5.0, color, 1.2)
-				_draw_ink(resolved, resolved.endpoints, origin, factor, resolved.reference_pose(beat.at), color)
+				var deployed := resolved.form == GridPatternRecognizer.Form.INKHOUSE
+				_draw_ink(resolved, resolved.endpoints, origin, factor,
+						Transform2D.IDENTITY if deployed else resolved.reference_pose(beat.at), color)
 			WorkshopSliceConfig.Mode.HAMMER:
 				draw_circle(from, radius, Color(color, 0.13), true, -1.0, true)
 				draw_circle(from, radius, Color(color, 0.75), false, 1.3, true)
@@ -142,7 +144,7 @@ func _draw_panel(resolved: WorkshopAttack, origin: Vector2, factor: float, left:
 func _bounds(resolved: WorkshopAttack) -> Rect2:
 	var bounds := Rect2(-20.0, -20.0, 40.0, 40.0)
 	for beat: WorkshopAttack.Beat in resolved.beats:
-		var pose := resolved.reference_pose(beat.at)
+		var pose := Transform2D.IDENTITY if resolved.form == GridPatternRecognizer.Form.INKHOUSE else resolved.reference_pose(beat.at)
 		for point in resolved.endpoints:
 			bounds = bounds.expand(pose * point)
 		if resolved.action == WorkshopSliceConfig.Action.HAMMER_SLAM:
