@@ -19,6 +19,7 @@ func setup(player: Node2D, is_rare: bool, value: int) -> void:
 
 
 func _ready() -> void:
+	add_to_group(&"ink_pickups")
 	body_entered.connect(_on_body_entered)
 
 

@@ -1,5 +1,6 @@
 extends RefCounted
 ## The cast axis points from the player at release toward the original target.
+const Curves = preload("curve_traces.gd")
 const Frame = preload("trace_frame.gd")
 const Form = WorkshopForms.Form
 
@@ -82,3 +83,5 @@ static func sample(frame: Frame, weapon: WorkshopAttack, t: float, target: Vecto
 				for i in 4:
 					frame.line(center + span, center + span.orthogonal(), 4.5)
 					span = span.orthogonal()
+		_:
+			Curves.sample(frame, weapon, t, target, hand)

@@ -6,11 +6,23 @@ var window := 0
 var slow := 0.0
 var pull := false
 var bypass := false
+var collect_radius := 0.0
 
 func line(a: Vector2, b: Vector2, radius: float) -> void:
 	segments.append(a)
 	segments.append(b)
 	radii.append(maxf(0.01, radius))
+
+func arc(center: Vector2, radius: float, start: float, end: float, width: float, count := 8) -> void:
+	if radius <= 0.01:
+		dot(center, width)
+		return
+	var previous := center + Vector2.from_angle(start) * radius
+	for i in range(1, count + 1):
+		var point := center + Vector2.from_angle(lerpf(start, end, float(i) / count)) * radius
+		line(previous, point, width)
+		previous = point
+
 
 func dot(point: Vector2, radius: float) -> void:
 	line(point, point, radius)

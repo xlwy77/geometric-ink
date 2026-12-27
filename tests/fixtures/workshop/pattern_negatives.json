@@ -15,7 +15,7 @@
   "pattern.cane": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[0,1],[1,0]]},{"kind":"line","points":[[1,0],[2,1]]},{"kind":"line","points":[[2,1],[1,2]]}]},
   "pattern.lightning": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[1,0],[0,3]]},{"kind":"line","points":[[0,3],[1,3]]},{"kind":"line","points":[[1,3],[1,5]]},{"kind":"line","points":[[1,5],[2,2]]},{"kind":"line","points":[[2,2],[1,2]]}]},
   "pattern.bomb": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[1,2],[1,1]]},{"kind":"line","points":[[1,1],[1,2]]}]},
-  "pattern.bow": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"arc","points":[[0,2],[1,1],[2,2]]},{"kind":"line","points":[[0,2],[2,2]]}]},
+  "pattern.bow": {"expect":"BELL","strokes":[{"kind":"arc","points":[[0,2],[1,1],[2,2]]},{"kind":"line","points":[[0,2],[2,2]]}]},
   "pattern.anchor": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[1,1],[1,2]]},{"kind":"line","points":[[1,2],[1,5]]},{"kind":"arc","points":[[0,4],[1,5],[2,4]]}]},
   "pattern.branch": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"line","points":[[0,2],[2,2]]},{"kind":"line","points":[[2,2],[4,2]]},{"kind":"line","points":[[2,2],[2,4]]}]},
   "pattern.square": {"expect":"RECTANGLE","strokes":[{"kind":"line","points":[[1,1],[4,1]]},{"kind":"line","points":[[4,1],[4,3]]},{"kind":"line","points":[[4,3],[1,3]]},{"kind":"line","points":[[1,3],[1,1]]}]},
@@ -43,5 +43,16 @@
   "pattern.sail": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"line","points":[[0,3],[4,3]]},{"kind":"line","points":[[4,3],[3,4]]},{"kind":"line","points":[[3,4],[1,4]]},{"kind":"line","points":[[1,4],[0,3]]}]},
   "pattern.banner": {"expect":"RECTANGLE","strokes":[{"kind":"line","points":[[1,1],[3,1]]},{"kind":"line","points":[[3,1],[3,2]]},{"kind":"line","points":[[3,2],[1,2]]},{"kind":"line","points":[[1,2],[1,1]]}]},
   "pattern.peak": {"expect":"WIDE_TRIANGLE","strokes":[{"kind":"line","points":[[0,3],[1,1]]},{"kind":"line","points":[[1,1],[3,3]]},{"kind":"line","points":[[3,3],[0,3]]}]},
-  "pattern.twin": {"expect":"SQUARE","strokes":[{"kind":"line","points":[[0,1],[1,0]]},{"kind":"line","points":[[1,0],[2,1]]},{"kind":"line","points":[[2,1],[1,2]]},{"kind":"line","points":[[1,2],[0,1]]}]}
+  "pattern.twin": {"expect":"SQUARE","strokes":[{"kind":"line","points":[[0,1],[1,0]]},{"kind":"line","points":[[1,0],[2,1]]},{"kind":"line","points":[[2,1],[1,2]]},{"kind":"line","points":[[1,2],[0,1]]}]},
+  "pattern.ring": {"expect":"ARC_BLADE","strokes":[{"kind":"arc","points":[[1,2],[2,1],[3,2]]}]},
+  "pattern.arc_blade": {"expect":"BELL","strokes":[{"kind":"arc","points":[[1,2],[2,1],[3,2]]},{"kind":"line","points":[[1,2],[3,2]]}]},
+  "pattern.eclipse": {"expect":"ROLLERS","strokes":[{"kind":"circle","points":[[2,2],[3,2]]},{"kind":"circle","points":[[4,2],[5,2]]}]},
+  "pattern.rollers": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[2,2],[3,2]]},{"kind":"circle","points":[[3,2],[4,2]]}]},
+  "pattern.sight": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[2,2],[3,2]]},{"kind":"line","points":[[1,2],[3,2]]}]},
+  "pattern.sun": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[3,3],[4,3]]},{"kind":"line","points":[[4,3],[5,3]]},{"kind":"line","points":[[2,3],[1,3]]},{"kind":"line","points":[[3,2],[3,1]]}]},
+  "pattern.moon": {"expect":"RING","strokes":[{"kind":"arc","points":[[1,3],[3,1],[5,3]]},{"kind":"arc","points":[[1,3],[3,5],[5,3]]}]},
+  "pattern.wave": {"expect":"FALLBACK_WHIP","strokes":[{"kind":"arc","points":[[1,2],[2,1],[3,2]]},{"kind":"arc","points":[[3,2],[4,1],[5,2]]}]},
+  "pattern.bell": {"expect":"ARC_BLADE","strokes":[{"kind":"arc","points":[[1,2],[2,1],[3,2]]}]},
+  "pattern.planet": {"expect":"FALLBACK_HAMMER","strokes":[{"kind":"circle","points":[[3,3],[4,3]]},{"kind":"line","points":[[2,3],[5,3]]}]},
+  "pattern.wand": {"expect":"BOMB","strokes":[{"kind":"circle","points":[[2,2],[3,2]]},{"kind":"line","points":[[3,2],[4,2]]}]}
 }

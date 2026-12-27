@@ -46,6 +46,139 @@
 			"tier": 3.0,
 			"updated_at": 1797229119545.0
 		},
+		"shape_1432017e983bafeca90775342f88e1bf": {
+			"binding": {
+				"form": "MOON",
+				"pattern_id": "pattern.moon"
+			},
+			"description": "两条弧共用两个端点，往同一侧弯，弯曲程度不同。 支持平移、镜像与四向旋转。\n\n弯月绕出手点旋转半圈后划回，在弧顶减速。让追兵从侧面切入。\n\n实战规则 pattern.moon",
+			"geometry_key": "g1_ac3d51505cdefc1bbc00359f8f96a652a8bf9e5b1bc79096b2bc945ab6474e15",
+			"id": "shape_1432017e983bafeca90775342f88e1bf",
+			"name": "弦月",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "arc",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							3.0,
+							1.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "arc",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							3.0,
+							2.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634814.0
+		},
+		"shape_146294361be68695f5ca53a448069b7e": {
+			"binding": {
+				"form": "ROLLERS",
+				"pattern_id": "pattern.rollers"
+			},
+			"description": "画两个等大的相切圆，圆心相距两个半径。 支持平移、镜像与四向旋转。\n\n两轮沿相反曲线向前滚，分开后再汇合。把敌人引到远端交会点。\n\n实战规则 pattern.rollers",
+			"geometry_key": "g1_4832e1a60b7f48a8c6f81e8f828b596ecb45bfab5f638ae9239cbb06e21123c5",
+			"id": "shape_146294361be68695f5ca53a448069b7e",
+			"name": "双轮",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "circle",
+					"points": [
+						[
+							4.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634803.0
+		},
+		"shape_20e959084974443bfefb51bcb4623901": {
+			"binding": {
+				"form": "RING",
+				"pattern_id": "pattern.ring"
+			},
+			"description": "用圆规画一个圆，也可用两条同圆互补弧围成整环。 支持平移、镜像与四向旋转。\n\n向外扩圈，收圈时牵引周围掉落的墨滴。走到散落的墨滴之间再折返。\n\n实战规则 pattern.ring",
+			"geometry_key": "g1_088baaa429903cf1004dbbd378d6fad82f313359bb4101d9b703bea968bc5bba",
+			"id": "shape_20e959084974443bfefb51bcb4623901",
+			"name": "回墨环",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634793.0
+		},
 		"shape_2a3700652e68f517f1762c54161d3e2c": {
 			"binding": {
 				"form": "FISH",
@@ -215,6 +348,250 @@
 			"tier": 3.0,
 			"updated_at": 1797229119585.0
 		},
+		"shape_4dc7fb906001dac697725fc7b58f6f6e": {
+			"binding": {
+				"form": "SIGHT",
+				"pattern_id": "pattern.sight"
+			},
+			"description": "两条垂直直径在圆心交叉，四端落在圆上。 支持平移、镜像与四向旋转。\n\n在目标处收紧准星，中心补一束细长穿甲光。沿直线后退使敌人排队。\n\n实战规则 pattern.sight",
+			"geometry_key": "g1_8e69549dc2410a9ef8206275d55e95bf6c243496d2e98b008c02c7b373f3cd33",
+			"id": "shape_4dc7fb906001dac697725fc7b58f6f6e",
+			"name": "准星",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							1.0
+						],
+						[
+							2.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634807.0
+		},
+		"shape_65719ede8cfbc1c0fb018201e6a22c5a": {
+			"binding": {
+				"form": "SUN",
+				"pattern_id": "pattern.sun"
+			},
+			"description": "圆周向上下左右各伸出一根短光芒，要求两两相对。 支持平移、镜像与四向旋转。\n\n四束阳光环绕你扫过一周。贴近来敌后穿出包围。\n\n实战规则 pattern.sun",
+			"geometry_key": "g1_f5b4ab3fc4ce0fdef84a1c70f2fff35376441293337adfd002f219d479557b74",
+			"id": "shape_65719ede8cfbc1c0fb018201e6a22c5a",
+			"name": "朝阳",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							4.0,
+							3.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							3.0
+						],
+						[
+							1.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							3.0,
+							1.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							3.0,
+							4.0
+						],
+						[
+							3.0,
+							5.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634811.0
+		},
+		"shape_7eb9f33dae0947e5b712b4c47708b020": {
+			"binding": {
+				"form": "ECLIPSE",
+				"pattern_id": "pattern.eclipse"
+			},
+			"description": "同一圆心画大小两个圆。 支持平移、镜像与四向旋转。\n\n在目标处从外向内吞没，收至核心再伤并绕开正面护甲。绕圈留怪。\n\n实战规则 pattern.eclipse",
+			"geometry_key": "g1_ccdb2c5c9a64a17d892673513e2f03a329ab4e5469453a5eebf9caa26812a3cb",
+			"id": "shape_7eb9f33dae0947e5b712b4c47708b020",
+			"name": "日蚀",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "circle",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634800.0
+		},
+		"shape_924e94c99e7ff2b1b685532ecf442845": {
+			"binding": {
+				"form": "WAVE",
+				"pattern_id": "pattern.wave"
+			},
+			"description": "两条弧首尾相接，三端点共线，两段朝相反方向弯。 支持平移、镜像与四向旋转。\n\n波峰先向外推，波谷再拉回。沿波纹移动让敌人吃到第二拍。\n\n实战规则 pattern.wave",
+			"geometry_key": "g1_1949ba62b8f7b14e2be42f4c3d40426530c38828e106bad727857b2b13374e37",
+			"id": "shape_924e94c99e7ff2b1b685532ecf442845",
+			"name": "潮汐",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "arc",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							2.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "arc",
+					"points": [
+						[
+							3.0,
+							2.0
+						],
+						[
+							4.0,
+							3.0
+						],
+						[
+							5.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634818.0
+		},
 		"shape_b8cb5ccdff9a2c030e953f4678c1cb11": {
 			"binding": {
 				"form": "BOW",
@@ -276,6 +653,89 @@
 			],
 			"tier": 3.0,
 			"updated_at": 1797229119540.0
+		},
+		"shape_c5c485ec9b0c8a9c714f2d5dce8933af": {
+			"binding": {
+				"form": "ARC_BLADE",
+				"pattern_id": "pattern.arc_blade"
+			},
+			"description": "用三点弧留出一个弯曲的刃口，不补弦。 支持平移、镜像与四向旋转。\n\n弯刃贴地前推，越远开口越大。正对来敌后向侧面撤离。\n\n实战规则 pattern.arc_blade",
+			"geometry_key": "g1_f44b8739c52a35c71c60c9f404730d31f540ffdb2ffb0ec05008c502dc72aa0f",
+			"id": "shape_c5c485ec9b0c8a9c714f2d5dce8933af",
+			"name": "弧刃",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "arc",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							2.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634796.0
+		},
+		"shape_d8a0a88c57e032ed31acf86b5031a128": {
+			"binding": {
+				"form": "WAND",
+				"pattern_id": "pattern.wand"
+			},
+			"description": "从圆心向外拉一根超过半径的直杆，起点在圆内正中。 支持平移、镜像与四向旋转。\n\n向前吹出逐渐长大的泡泡，末端破裂再伤。保持距离，瞄准爆开处。\n\n实战规则 pattern.wand",
+			"geometry_key": "g1_5de1037eea1ed8d06af7db59a2b489c3b82a22b991e66c5654b5038c43550874",
+			"id": "shape_d8a0a88c57e032ed31acf86b5031a128",
+			"name": "泡泡杖",
+			"revision": 1,
+			"schema_version": 1,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							2.0,
+							2.0
+						],
+						[
+							2.0,
+							4.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3,
+			"updated_at": 1798303634830
 		},
 		"shape_f8cc07e3d8229ecefcee8e55c6263a42": {
 			"binding": {
@@ -351,6 +811,102 @@
 			],
 			"tier": 3.0,
 			"updated_at": 1797229119534.0
+		},
+		"shape_fc9abf46297312e47d236bbb5f899b45": {
+			"binding": {
+				"form": "PLANET",
+				"pattern_id": "pattern.planet"
+			},
+			"description": "直线穿过圆心，向两边都伸出圆周。 支持平移、镜像与四向旋转。\n\n在目标处架起星轨，卫星沿长轴横扫再回摆。绕着轨道尽头走。\n\n实战规则 pattern.planet",
+			"geometry_key": "g1_b0f648266da47906995eb969670b87a16c04771cb90852adc4f4d70827b7527d",
+			"id": "shape_fc9abf46297312e47d236bbb5f899b45",
+			"name": "星轨",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "circle",
+					"points": [
+						[
+							3.0,
+							3.0
+						],
+						[
+							4.0,
+							3.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							3.0
+						],
+						[
+							5.0,
+							3.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634826.0
+		},
+		"shape_fd12a5b12396b3005297d0e0eb160db7": {
+			"binding": {
+				"form": "BELL",
+				"pattern_id": "pattern.bell"
+			},
+			"description": "用直线连接一条弧的两端，成为闭合弓形。 支持平移、镜像与四向旋转。\n\n在最近目标处悬钟，先震近处，第二声扩至外圈。把后排拖进钟声。\n\n实战规则 pattern.bell",
+			"geometry_key": "g1_b4e4c9505eb3c6242a3ce68cde39b388e0e898f52457df3d4a2839c0cf11603d",
+			"id": "shape_fd12a5b12396b3005297d0e0eb160db7",
+			"name": "鸣钟",
+			"revision": 1.0,
+			"schema_version": 1.0,
+			"strokes": [
+				{
+					"kind": "arc",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							2.0,
+							1.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				},
+				{
+					"kind": "line",
+					"points": [
+						[
+							1.0,
+							2.0
+						],
+						[
+							3.0,
+							2.0
+						]
+					]
+				}
+			],
+			"tags": [
+				"M3 3.15",
+				"圆弧组合"
+			],
+			"tier": 3.0,
+			"updated_at": 1798303634822.0
 		}
 	}
 }

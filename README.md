@@ -1,8 +1,10 @@
-# 几何墨迹 · M3 3.14
+# 几何墨迹 · M3 3.15
 
-**M3 3.14 新增纸鸢、冰窗等十一种闭合图案与实战效果**
+**M3 3.15 新增回墨环等十一种圆弧武器与可检索画法图册**
 
-用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.14.exe`，可按文末命令导出。
+用 Godot 4.7.2 导入本工程后按 F5。Windows 本地试玩版为 `builds/GeometryInk-M3.15.exe`，可按文末命令导出。
+
+打开画板上的「画法参考」，按开放、闭合、圆弧或三笔以内筛选，也可搜索武器名或攻击说明，查看逐笔演示和墨价。3.15 有 54 种独立轮廓、56 条实战范本。新增回墨环、弧刃、日蚀、双轮、准星、朝阳、弦月、潮汐、鸣钟、星轨和泡泡杖。回墨环收圈时会牵引场上已有的墨滴，实际拾取才到账。
 
 3.14 新增纸鸢、飞笺、冰窗、晶石、沙漏、灯笼、王冠、帆船、战旗、双峰与连环扣。试试方框加十字的冰窗，或在斜放方框下接尾线放纸鸢。
 
@@ -390,5 +392,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/sandbox_trials.gd 
 
 ```powershell
 New-Item -ItemType Directory -Force builds
-godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.14.exe
+godot --headless --path . --export-release "Windows Desktop" builds/GeometryInk-M3.15.exe
 ```

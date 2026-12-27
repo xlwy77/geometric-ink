@@ -4,12 +4,16 @@ extends Control
 const Fusion = preload("res://scripts/ui/workshop_fusion.gd")
 const BlueprintBook = preload("res://scripts/blueprints/blueprint_book.gd")
 const BlueprintPage = preload("res://scripts/blueprints/blueprint_page.gd")
+const PatternPicker = preload("res://scripts/ui/pattern_picker.gd")
 const EDIT_GUIDE := "点空栏另画一件   ·   拖卡片上板   ·   点标签编辑，拖标签移动   ·   格点连线，右键擦除"
 
 signal departure_requested(draft: WorkshopDraft)
 signal cancel_requested
 
 var example_menu: OptionButton
+var example_picker := PatternPicker.new()
+var example_entry: Button
+var example_clear: Button
 var example_button: Button
 var example_cost: Label
 var blueprints: BlueprintBook
@@ -168,15 +172,17 @@ func _ready() -> void:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var examples := HBoxContainer.new()
 	right.add_child(examples)
+	# Retain the indexed selection API without displaying a second dropdown.
 	example_menu = OptionButton.new()
-	example_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	example_menu.hide()
 	examples.add_child(example_menu)
-	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-		example_menu.add_theme_color_override(state, InkArt.INK)
-	for state in ["hover","pressed"]:
-		example_menu.add_theme_stylebox_override(state, InkType.box(Color("#e8f1e5"), InkArt.TEAL, 2))
-	example_menu.add_theme_stylebox_override(&"normal", InkType.box(Color("#fffaf0"), Color("#c8bea5")))
 	example_menu.item_selected.connect(_show_example)
+	example_entry = _button(examples, "画法参考", _open_examples)
+	example_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	example_entry.clip_text = true
+	example_entry.tooltip_text = "按图形浏览、搜索武器和逐笔查看画法"
+	example_clear = _button(examples, "清除描线", _show_example.bind(0))
+	example_clear.add_theme_font_size_override(&"font_size", 14)
 	example_button = _button(examples,"载入当前栏", _load_example)
 	example_button.tooltip_text = "替换当前栏的草稿，可撤销。应用后才换装。"
 	blueprint_button = _button(examples, "实战图纸", _open_blueprints)
@@ -215,7 +221,11 @@ func _ready() -> void:
 	add_child(blueprint_page)
 	blueprint_page.apply_requested.connect(_apply_blueprint)
 	blueprint_page.closed.connect(blueprint_button.grab_focus)
-	blueprint_page.visibility_changed.connect(func(): sheet.visible = not blueprint_page.visible)
+	add_child(example_picker)
+	example_picker.chosen.connect(_choose_example)
+	example_picker.closed.connect(example_entry.grab_focus)
+	for modal in [blueprint_page, example_picker]:
+		modal.visibility_changed.connect(func(): sheet.visible = not blueprint_page.visible and not example_picker.visible)
 
 
 func open(ledger: WorkshopLedger, config: WorkshopSliceConfig, next_wave: int, equipped: WorkshopAttack) -> void:
@@ -259,11 +269,13 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 	grid.select_mode = false
 	grid.tool = BoardStroke.Kind.LINE
 	example_menu.clear()
-	example_menu.add_item("画法参考 · 关闭", 1000)
-	for i in _rules.patterns.size():
-		var form := _rules.patterns[i].form
-		if form >= GridPatternRecognizer.Form.STAR:
-			example_menu.add_item(_config.profile(form).title, i)
+	example_menu.add_item("画法参考 · 关闭", _rules.patterns.size())
+	# Existing sandboxes address the original sketch examples by menu index.
+	for basic in [false, true]:
+		for i in _rules.patterns.size():
+			var form := _rules.patterns[i].form
+			if (form < GridPatternRecognizer.Form.STAR) == basic:
+				example_menu.add_item(_config.profile(form).title, i)
 	example_button.visible = sandbox
 	blueprint_button.visible = not sandbox and blueprints != null
 	_show_example(0)
@@ -274,6 +286,8 @@ func _open_editor(ledger: WorkshopLedger, config: WorkshopSliceConfig, sandbox: 
 
 
 func close() -> void:
+	if example_picker.visible:
+		example_picker.close()
 	if blueprint_page.visible:
 		blueprint_page.close()
 	if _fusion.visible:
@@ -291,9 +305,30 @@ func show_issue(message: String) -> void:
 	_refresh()
 
 
+func _open_examples() -> void:
+	if _draft == null or _fusion.visible or blueprint_page.visible:
+		return
+	grid.cancel_pencil()
+	_slots.cancel_drag()
+	example_picker.open(_config, _rules, example_menu.get_selected_id() if example_menu.selected > 0 else -1, _sandbox)
+
+
+func _choose_example(rule_index: int, load_draft: bool) -> void:
+	if _draft == null or _fusion.visible or blueprint_page.visible:
+		return
+	var index := example_menu.get_item_index(rule_index)
+	if index > 0:
+		_show_example(index)
+		if _sandbox and load_draft:
+			_load_example()
+
+
 func _show_example(index: int) -> void:
 	grid.cancel_pencil()
 	grid.guide_lines.clear()
+	example_menu.select(index)
+	example_clear.visible = index > 0
+	example_entry.text = "画法参考  ·  " + (example_menu.get_item_text(index) if index > 0 else "%d 件" % _rules.patterns.size())
 	example_button.disabled = index == 0
 	example_cost.text = ""
 	if index > 0:
@@ -314,7 +349,7 @@ func _show_example(index: int) -> void:
 
 
 func _load_example() -> void:
-	if not _sandbox or _draft == null or example_menu.selected <= 0 or _fusion.visible:
+	if not _sandbox or _draft == null or example_menu.selected <= 0 or _fusion.visible or example_picker.visible:
 		return
 	_message = _draft.try_example(_rules.patterns[example_menu.get_selected_id()])
 	_selected_id = 0
@@ -326,7 +361,7 @@ func _load_example() -> void:
 
 
 func _open_blueprints() -> void:
-	if _sandbox or blueprints == null or _draft == null or _fusion.visible:
+	if _sandbox or blueprints == null or _draft == null or _fusion.visible or example_picker.visible:
 		return
 	grid.cancel_pencil()
 	_slots.cancel_drag()
@@ -407,7 +442,7 @@ func _undo() -> void:
 
 
 func _start_fusion() -> void:
-	if _draft == null or fusion_button.disabled or _fusion.visible:
+	if _draft == null or fusion_button.disabled or _fusion.visible or example_picker.visible:
 		return
 	_slots.cancel_drag()
 	grid.cancel_pencil()
@@ -520,7 +555,7 @@ func _set_select_mode(value: bool) -> void:
 
 
 func _shortcut_input(event: InputEvent) -> void:
-	if not visible or blueprint_page.visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
+	if not visible or blueprint_page.visible or example_picker.visible or _draft == null or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _fusion.visible:
 		if event.keycode == KEY_ESCAPE or (event.ctrl_pressed and event.keycode == KEY_Z):
@@ -540,7 +575,7 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _request_departure() -> void:
-	if _draft != null and not _fusion.visible and not blueprint_page.visible and not depart_button.disabled:
+	if _draft != null and not _fusion.visible and not blueprint_page.visible and not example_picker.visible and not depart_button.disabled:
 		departure_requested.emit(_draft)
 
 

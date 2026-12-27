@@ -74,8 +74,8 @@ func _run() -> void:
 		if WorkshopForms.PROFILES[name].has("topology"):
 			named += 1
 			_check(forms.has(name), "named combat profile without playable template: " + name)
-	_check(forms.size() == named and named >= 34, "all named forms are covered, excluding fallbacks")
-	_check(shapes.size() >= 32 and outlines.size() >= shapes.size(), "distinct shape IDs and visible templates")
+	_check(forms.size() == named and named >= 56, "all named forms are covered, excluding fallbacks")
+	_check(shapes.size() >= 54 and outlines.size() >= shapes.size(), "distinct shape IDs and visible templates")
 	_check(paid == board.patterns.size() and effective == paid, "every paid example caused a real hit or block")
 	# A second authoring variant, a fallback drawing or an unbound original
 	# must not inflate the playable total. A shape may have several forms.

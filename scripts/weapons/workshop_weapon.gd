@@ -174,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	if _age < 0.0 and _cooldown <= 0.0 and _flight == null and _catch_left <= 0.0:
 		var guarding := attack.mode == WorkshopSliceConfig.Mode.POLYGON and attack.form != GridPatternRecognizer.Form.OCTAGON
 		var target: Node2D = _nearest(520.0 if guarding else attack.acquisition_reach())
-		if target == null and not guarding:
+		if target == null and not guarding and attack.form != GridPatternRecognizer.Form.RING:
 			_delay_first_attack = _secondary
 		elif _delay_first_attack:
 			_delay_first_attack = false

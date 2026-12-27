@@ -53,6 +53,15 @@ func _advance(t: float) -> void:
 	if _frame == null or _frame.window != frame.window:
 		_hitbox.reset_hits()
 	_frame = frame
+	if frame.collect_radius > 0.0:
+		for pickup: InkPickup in get_tree().get_nodes_in_group(&"ink_pickups"):
+			if pickup.claimed or pickup.magnetized or not is_instance_valid(pickup.target):
+				continue
+			if not pickup.target.is_ancestor_of(_source):
+				continue
+			if pickup.global_position.distance_to(_source.global_position) <= frame.collect_radius:
+				pickup.magnetized = true
+				attack.report_use()
 	_hitbox.bypass_guard = frame.bypass
 	_hitbox.slow_duration = frame.slow
 	for i in frame.radii.size():

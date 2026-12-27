@@ -65,6 +65,7 @@ func _run() -> void:
 		if attack.form == Form.HARPOON:
 			_check(not Trace.sample(attack, 0.3, distance, Vector2.ZERO).pull
 				and Trace.sample(attack, 0.7, distance, Vector2.ZERO).pull, "only the returning hook pulls")
+	await _collection(game)
 	print("INK TRACE %s (%d assertions)" % ["PASS" if failures == 0 else "FAILED", checks])
 	quit(0 if failures == 0 else 1)
 
@@ -85,3 +86,39 @@ func _split(rule: WorkshopPatternRule, board: BoardRules) -> void:
 				pieces.append(BoardStroke.new(lines.size() + 1, mid, edge.b))
 				pieces.reverse()
 				_check(GridPatternRecognizer.recognize(pieces, board).form == rule.form, "%s split at %s" % [rule.id, mid])
+
+func _collection(game: WeaponSandbox) -> void:
+	game.clear_field()
+	var rules := game.config.board
+	var arcs: Array[BoardStroke] = [
+		BoardStroke.new(1, Vector2i(2, 2), Vector2i(4, 2), 0, 0, BoardStroke.Kind.ARC, Vector2i(3, 1)),
+		BoardStroke.new(2, Vector2i(2, 2), Vector2i(4, 2), 0, 0, BoardStroke.Kind.ARC, Vector2i(3, 3)),
+	]
+	var result := GridPatternRecognizer.recognize(arcs, rules)
+	_check(result.form == Form.RING, "two complementary arcs also make a return ring")
+	var ring := WorkshopAttack.resolve(game.config, result, arcs)
+	_check(is_equal_approx(ring.reach, 188.0), "ring size uses the diameter")
+	var collected: Array[int] = []
+	var uses: Array[int] = []
+	ring.effective_use.connect(func(source): uses.append(source.form))
+	var pickups: Array[InkPickup] = []
+	for distance in [176.0, 265.0]:
+		var drop := preload("res://scenes/world/ink_pickup.tscn").instantiate() as InkPickup
+		drop.setup(game.player, false, 3)
+		drop.position = game.START + Vector2.RIGHT * distance
+		drop.collected.connect(func(value): collected.append(value))
+		game.add_child(drop)
+		pickups.append(drop)
+	var weapon := game.combat_weapon
+	weapon.equip_attack(ring, game.player_effects)
+	weapon.set_physics_process(true)
+	for tick in 21:
+		await physics_frame
+	_check(not pickups[0].magnetized and uses.is_empty(), "outbound wave does not give income or discovery")
+	for tick in 15:
+		await physics_frame
+	_check(pickups[0].magnetized and not pickups[1].magnetized and uses == [Form.RING], "return wave attracts once only within reach")
+	for tick in 45:
+		await physics_frame
+	_check(collected == [3] and not is_instance_valid(pickups[0]) and not pickups[1].magnetized,
+		"one physical pickup collected at face value, no synthetic drops")
