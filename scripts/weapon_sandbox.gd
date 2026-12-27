@@ -186,21 +186,37 @@ func _spawn_preset(target_kind: int, preset: int) -> void:
 	_disarm()
 	var points: Array[Vector2]
 	var attack := combat_weapon.attack
+	var reach := attack.acquisition_reach()
 	var front_distance := 52.0
-	if attack.mode in [WorkshopSliceConfig.Mode.PROJECTILES,WorkshopSliceConfig.Mode.PULSE,WorkshopSliceConfig.Mode.DRIFT]:
+	var inside := reach - 26.0
+	if attack.mode in [WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE, WorkshopSliceConfig.Mode.DRIFT]:
 		front_distance = maxf(front_distance, attack.beats[0].origin.x + attack.star_radius + (40.0 if attack.form >= GridPatternRecognizer.Form.STAR else 20.0))
+	elif attack.mode == WorkshopSliceConfig.Mode.HAMMER:
+		front_distance = attack.beats[0].origin.length()
+	elif attack.mode == WorkshopSliceConfig.Mode.TRACE:
+		# At larger sizes the old fixed dummy can be wholly inside the
+		# blind spot. Keep both presets within the trace's active band.
+		var inner := attack.minimum_reach() + 10.0
+		front_distance = minf(reach * 0.9, maxf(front_distance, inner))
+		inside = maxf(inside, inner)
+	elif attack.form in [GridPatternRecognizer.Form.SQUARE, GridPatternRecognizer.Form.RECTANGLE]:
+		# Only the rim blocks or deals damage. The rectangle's reach
+		# describes its half-width, not its forward displacement.
+		var rim := WorkshopWeapon.PolygonField.outline(attack.form, attack.effect_radius)
+		front_distance = rim[0].x
+		inside = front_distance
+		reach = front_distance + WorkshopWeapon.PolygonField.EDGE_RADIUS
 	match preset:
 		Preset.FLANKS:
 			points = [START + Vector2(front_distance, 0.0), START + Vector2(40.0, -68.0), START + Vector2(40.0, 68.0)]
 		Preset.RANGE_EDGE:
 			# The reach is measured from the player, including the boomerang's
 			# advertised forward limit, rather than from a projectile muzzle.
-			var reach: float = attack.acquisition_reach()
 			var axis: Vector2 = _range_axis(reach + 26.0)
 			if axis == Vector2.ZERO:
 				_set_notice("此武器射程的外侧超出测试纸面，无法准确放置。")
 				return
-			points = [START + axis * (reach - 26.0), START + axis * (reach + 26.0)]
+			points = [START + axis * inside, START + axis * (reach + 26.0)]
 		_:
 			points = [START + Vector2(front_distance, 0.0)]
 	_spawn_group(target_kind as TargetKind, points, START)

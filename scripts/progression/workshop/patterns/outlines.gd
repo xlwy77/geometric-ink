@@ -20,7 +20,30 @@ static func _star(points: Array, crossed: bool) -> Dictionary:
 
 
 static func crossed_star(input: Geometry, _rules: BoardRules) -> Dictionary:
-	return _star(input.loop, true) if input.loop.size() == 5 else {}
+	# A pen stop at a crossing turns it into a four-way graph vertex. Use
+	# the five merged strokes and require all five diagonals of a convex hull.
+	var vertices: Array[Vector2i] = []
+	for edge in input.parts:
+		for point in [edge.a, edge.b]:
+			if point not in vertices:
+				vertices.append(point)
+	if vertices.size() != 5:
+		return {}
+	var hull := Geometry2D.convex_hull(PackedVector2Array(vertices))
+	if hull.size() != 6: # The last point repeats the first.
+		return {}
+	var points: Array[Vector2i] = []
+	for i in 5:
+		points.append(Vector2i(hull[(2 * i) % 5]))
+	for i in 5:
+		var found := false
+		for edge in input.parts:
+			if points[i] in [edge.a, edge.b] and points[i - 1] in [edge.a, edge.b]:
+				found = true
+				break
+		if not found:
+			return {}
+	return _star(points, true)
 
 
 static func outlined_star(input: Geometry, _rules: BoardRules) -> Dictionary:

@@ -32,6 +32,9 @@ static func theme() -> Theme:
 		_theme.default_font = font()
 		_theme.default_font_size = 16
 		_theme.set_color(&"font_color", &"Label", InkArt.INK)
+		# The engine's translucent tooltip otherwise inherits our dark label ink.
+		_theme.set_stylebox(&"panel", &"TooltipPanel", box(InkArt.PAPER, InkArt.INK, 1, 5))
+		_theme.set_color(&"font_color", &"TooltipLabel", InkArt.INK)
 		_theme.set_color(&"font_color", &"Button", InkArt.INK)
 		_theme.set_color(&"font_hover_color", &"Button", InkArt.INK)
 		_theme.set_color(&"font_pressed_color", &"Button", InkArt.INK)

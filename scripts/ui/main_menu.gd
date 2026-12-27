@@ -17,6 +17,8 @@ var _loading: bool = false
 func _ready() -> void:
 	if not ContentBootstrap.start(get_tree()):
 		return
+	# A result or a workshop can leave the SceneTree paused across a scene switch.
+	get_tree().paused = false
 	theme = InkType.theme()
 	_sheet.add_theme_stylebox_override(&"panel", theme.get_stylebox(&"panel", &"Panel"))
 	_notice.add_theme_color_override(&"font_color", InkArt.RED)

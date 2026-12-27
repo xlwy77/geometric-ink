@@ -30,6 +30,7 @@ func _run() -> void:
 	var first: Dictionary = store.save_shape("shape_00000000000000000000000000000001", "", [" 草图 ", "", "草图"], STROKES)
 	_check(not first.is_empty(), "save unknown form without a title: %s" % store.last_error)
 	if not first.is_empty():
+		_test_file_integrity(store, location, first)
 		_test_store(store, location, first)
 		_parallel_neighbors(store)
 	# All files here belong to this invocation's fresh fixture.
@@ -38,6 +39,47 @@ func _run() -> void:
 	DirAccess.remove_absolute(location)
 	print("INK SHAPE STORE %s (%d assertions)" % ["FAILED" if failures else "PASS", checks])
 	quit(1 if failures else 0)
+
+
+func _test_file_integrity(store: Store, location: String, first: Dictionary) -> void:
+	var path := location.path_join(Store.VOLUMES[0])
+	var original := FileAccess.get_file_as_string(path)
+	var legacy := location.path_join(first.id + ".json")
+	for version in ["1", true, [], {}]:
+		var text := JSON.stringify({"schema_version": version, "shapes": {first.id: first}})
+		_write(path, text)
+		_check(store.load_all().is_empty() and path.get_file() in store.last_error,
+				"bad volume version is reported")
+		_check(not store.delete_shape(first.id, 1) and not store.last_error.is_empty()
+				and FileAccess.get_file_as_string(path) == text, "failed deletion leaves the damaged volume unchanged")
+		_check(store.save_shape(first.id, "retry", [], STROKES, 1).is_empty()
+				and FileAccess.get_file_as_string(path) == text, "failed write preserves the original")
+		var damaged := first.duplicate(true)
+		damaged.schema_version = version
+		_write(legacy, JSON.stringify(damaged))
+		_check(store.import_draft(legacy).is_empty() and not store.last_error.is_empty(),
+				"bad single-shape version cannot import")
+
+	# Destination installed, source cleanup interrupted. A different legacy
+	# drawing at the old path can have exactly the expected revision.
+	var destination := first.duplicate(true)
+	destination.revision = 2
+	var target := JSON.stringify({"schema_version": 1, "shapes": {first.id: destination}})
+	_write(path, target)
+	var journal := location.path_join(Store.MOVE)
+	var intent := JSON.stringify({"id": first.id, "source": legacy.get_file(), "target": Store.VOLUMES[0], "revision": 1})
+	_write(journal, intent)
+	var replacement := first.duplicate(true)
+	replacement.id = "shape_00000000000000000000000000000009"
+	for source in [JSON.stringify(replacement), "{", JSON.stringify({"revision": 1, "schema_version": 1, "id": 17})]:
+		_write(legacy, source)
+		_check(store.load_all().is_empty() and first.id in store.last_error
+				and FileAccess.get_file_as_string(legacy) == source and FileAccess.get_file_as_string(path) == target
+				and FileAccess.get_file_as_string(journal) == intent, "conflicting move keeps both originals and the journal")
+	_write(legacy, JSON.stringify(first))
+	_check(store.load_all() == [destination] and not FileAccess.file_exists(legacy) and not FileAccess.file_exists(journal),
+			"recovery resumes only after the expected source is present")
+	_write(path, original)
 
 
 func _test_store(store: Store, location: String, first: Dictionary) -> void:

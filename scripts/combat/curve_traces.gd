@@ -47,9 +47,10 @@ static func sample(frame: Frame, weapon: WorkshopAttack, t: float, target: Vecto
 			frame.window = int(t > 0.50)
 			frame.slow = 0.50 if absf(t - 0.5) < 0.22 else 0.0
 			var phase := -PI * 0.5 * cos(t * TAU)
-			var center := Vector2.from_angle(phase) * reach * 0.40
-			frame.arc(center, 0.60 * reach, phase - 1.6, phase + 1.6, 6.0)
-			frame.line(center, center + forward.rotated(phase) * 0.60, 4.0)
+			var center := Vector2.from_angle(phase) * reach * WorkshopAttack.MOON_CORE
+			var length := 1.0 - WorkshopAttack.MOON_CORE
+			frame.arc(center, length * reach, phase - 1.6, phase + 1.6, 6.0)
+			frame.line(center, center + forward.rotated(phase) * length, WorkshopAttack.MOON_RIB)
 		Form.WAVE:
 			frame.window = int(t > 0.50)
 			frame.pull = frame.window == 1

@@ -78,8 +78,17 @@ static func _search(best: Plan, example: Array[BoardStroke], current: Array[Boar
 		history: Array[BoardStroke], board: BoardRules, ledger: WorkshopLedger,
 		draft: WorkshopDraft, rule: WorkshopPatternRule) -> void:
 	var ordinary_quoted := false
-	for turns in 4:
-		var rotated := Join.transform(example, Vector2i.ZERO, turns)
+	# A reflected template can already be paid for. Try the original rotations
+	# first, then the reflected rotations, checking every result with the same
+	# rule as the hand-drawn version before suggesting a replacement.
+	for pose in 8:
+		if pose == 4:
+			example = BoardStroke.copies(example)
+			for line in example:
+				line.a.x = -line.a.x
+				line.b.x = -line.b.x
+				line.via.x = -line.via.x
+		var rotated := Join.transform(example, Vector2i.ZERO, pose % 4)
 		var offsets := _offsets(rotated, current, history, board.grid_size)
 		for offset in offsets:
 			if ordinary_quoted and not offsets[offset]:

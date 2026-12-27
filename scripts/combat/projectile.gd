@@ -1,6 +1,9 @@
 class_name InkProjectile
 extends Node2D
 
+const FISH_TURN_RATE := 12.0 # radians per second
+const FISH_SCATTER_TIME := 0.07
+
 var axis: Vector2 = Vector2.RIGHT
 var speed: float = 800.0
 var distance_left: float = 0.0
@@ -45,10 +48,14 @@ func _physics_process(delta: float) -> void:
 		_age += delta
 		if not is_instance_valid(prey) or prey.is_queued_for_deletion():
 			prey = nearest_prey(null)
-		if _age >= 0.07 and is_instance_valid(prey):
-			var desired := global_position.direction_to(prey.global_position)
-			axis = axis.rotated(clampf(axis.angle_to(desired), -delta * 12.0, delta * 12.0))
-			rotation = axis.angle()
+		if is_instance_valid(prey):
+			# A full opening fan can leave a close target inside the fish's
+			# turn circle, where it would orbit until the flight expires.
+			var toward := prey.global_position - global_position
+			if _age >= FISH_SCATTER_TIME or toward.length() <= speed / FISH_TURN_RATE:
+				var turn := delta * FISH_TURN_RATE
+				axis = axis.rotated(clampf(axis.angle_to(toward), -turn, turn))
+				rotation = axis.angle()
 		queue_redraw()
 	var step: float = minf(distance_left, speed * delta)
 	if step <= 0.0:

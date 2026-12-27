@@ -330,14 +330,18 @@ func _finish_move(root: String) -> bool:
 			_fail("换册时发现版本冲突：%s" % id)
 			return false
 		if _exists(source_path):
-			var source: Variant = _read_json(source_path)
-			if intent.source != id + ".json":
+			var source: Variant
+			if intent.source == id + ".json":
+				# Interrupted moves can outlive a legacy file. Never remove a
+				# replacement or damaged file solely on the basis of its revision.
+				source = _decode_shape(_read_json(source_path), id)
+			else:
 				var volume := _read_volume(source_path, true)
 				if volume.is_empty():
 					return false
 				source = volume.shapes.get(id)
 			if source != null:
-				if source is not Dictionary or source.get("revision") != intent.revision:
+				if source.is_empty() or source.revision != intent.revision:
 					_fail("原分册中出现其他版本，请核对：%s" % id)
 					return false
 				if not _set_record(source_path, id, {}):
@@ -362,7 +366,8 @@ func _read_volume(path: String, for_update: bool = false) -> Dictionary:
 	if not _exists(path):
 		return {"schema_version": 1, "shapes": {}}
 	var doc: Variant = _read_json(path)
-	if doc is not Dictionary or doc.get("schema_version") != 1 or doc.get("shapes") is not Dictionary:
+	if doc is not Dictionary or not _integer(doc.get("schema_version")) or doc.schema_version != 1 \
+			or doc.get("shapes") is not Dictionary:
 		return _fail("无法读取分册，文件已保留：%s" % path.get_file())
 	var invalid := PackedStringArray()
 	for id: String in doc.shapes.keys():
@@ -439,7 +444,8 @@ func _decode_shape(value: Variant, id: String) -> Dictionary:
 	if value is not Dictionary or not _valid_id(id):
 		return {}
 	var shape: Dictionary = value
-	if shape.get("schema_version") != SCHEMA_VERSION or shape.get("id") != id:
+	if not _integer(shape.get("schema_version")) or shape.schema_version != SCHEMA_VERSION \
+			or shape.get("id") is not String or shape.id != id:
 		return {}
 	if not _integer(shape.get("revision")) or shape.revision < 1:
 		return {}

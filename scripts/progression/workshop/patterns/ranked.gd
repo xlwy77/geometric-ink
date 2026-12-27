@@ -29,10 +29,16 @@ const LAYOUTS := {
 	"TWIN": [[0,1,1,0],[1,0,2,1],[2,1,1,2],[1,2,0,1],[2,1,3,0],[3,0,4,1],[4,1,3,2],[3,2,2,1]],
 }
 
+# For shared junctions, changing row or column gaps can turn a straight
+# through-stroke into two non-collinear edges. Match the explicit junction
+# too. Keys are the simplified graph's vertex, cycle and crossing counts.
+const JUNCTION_LAYOUTS := {"TWIN": Vector3i(7, 2, 0)}
+
 
 static func install(index: RefCounted) -> void:
 	for name: String in LAYOUTS:
 		var variants := {}
+		var joined := {}
 		var count := 0
 		for swap: bool in [false, true]:
 			for scale: Vector2i in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
@@ -44,6 +50,8 @@ static func install(index: RefCounted) -> void:
 						a = Vector2i(a.y, a.x)
 						b = Vector2i(b.y, b.x)
 					lines.append(BoardStroke.new(lines.size() + 1, a * scale, b * scale))
+				if name in JUNCTION_LAYOUTS:
+					joined[_key(lines)] = true
 				var input := Geometry.new()
 				input.read_parts(lines)
 				count = input.parts.size()
@@ -51,11 +59,22 @@ static func install(index: RefCounted) -> void:
 				variants[signature] = true
 		var geometry_id := StringName("geometry." + name.to_lower())
 		index.parts(count, 0, 0, geometry_id, check.bind(variants, name))
+		if name in JUNCTION_LAYOUTS:
+			var key: Vector3i = JUNCTION_LAYOUTS[name]
+			index.network(key.x, key.y, key.z, geometry_id, check.bind(joined, name))
 
 
 static func check(input: Geometry, _rules: BoardRules, variants: Dictionary, name: String) -> Dictionary:
 	if input.layout.is_empty():
-		input.layout = _key(input.parts)
+		if input.graph.is_empty():
+			input.layout = _key(input.parts)
+		else:
+			var edges: Array[BoardStroke] = []
+			for a: Vector2i in input.graph:
+				for b: Vector2i in input.graph[a]:
+					if BoardStroke.before(a, b):
+						edges.append(BoardStroke.new(0, a, b))
+			input.layout = _key(edges)
 	return {"name": name} if variants.has(input.layout) else {}
 
 

@@ -85,6 +85,7 @@ func _read() -> bool:
 	var file := FileAccess.open(_path, FileAccess.READ)
 	var parser := JSON.new()
 	if file == null or parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary \
+			or typeof(parser.data.get("version")) not in [TYPE_INT, TYPE_FLOAT] \
 			or parser.data.get("version") != 1 or not parser.data.get("discovered") is Array:
 		issue = "无法读取图纸存档。已保留原文件，修复后可重试。"
 		return false

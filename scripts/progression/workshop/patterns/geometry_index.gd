@@ -40,7 +40,6 @@ func _init() -> void:
 	network(6, 1, 0, &"geometry.hammer", Basic.hammer, false)
 	network(5, 1, 1, &"geometry.fish", Fish.crossed)
 	network(6, 2, 0, &"geometry.fish", Fish.joined)
-	network(5, 1, 5, &"geometry.star", Outlines.crossed_star)
 	network(10, 1, 0, &"geometry.star", Outlines.outlined_star)
 	network(8, 1, 0, &"geometry.morning_star", Outlines.morning_star)
 	network(6, 1, 0, &"geometry.lightning", Outlines.lightning)
@@ -57,6 +56,7 @@ func _init() -> void:
 	Ranked.install(self)
 	Curves.install(self)
 	# Parts key = merged straight lines, circles, three-point arcs.
+	parts(5, 0, 0, &"geometry.star", Outlines.crossed_star)
 	parts(4, 0, 0, &"geometry.fork", Parts.fork)
 	parts(4, 1, 0, &"geometry.eye", Eye.check)
 	parts(1, 1, 0, &"geometry.bomb", Parts.bomb)

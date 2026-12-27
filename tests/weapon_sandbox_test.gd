@@ -21,6 +21,10 @@ func _run() -> void:
 	_check(sandbox != null and sandbox.scene_file_path == SCENE, "sandbox can still start directly")
 	_check(not sandbox.tools.fold_comparison_button.button_pressed and sandbox.tools.fold_comparison_button.text == "折角：回旋",
 		"the sandbox defaults to the returning fold")
+	var tooltip := sandbox.tools.stream_button.get_theme_stylebox(&"panel", &"TooltipPanel") as StyleBoxFlat
+	var text := sandbox.tools.stream_button.get_theme_color(&"font_color", &"TooltipLabel")
+	_check(tooltip != null and tooltip.bg_color.a == 1.0 and tooltip.bg_color.get_luminance() - text.get_luminance() > 0.6,
+		"toolbar instructions have an opaque high-contrast background above the second row")
 	await _edit_and_apply(sandbox)
 	await _targets_and_reset(sandbox)
 	await _melee_growth(sandbox)

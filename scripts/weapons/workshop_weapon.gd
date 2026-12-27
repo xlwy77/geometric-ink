@@ -296,7 +296,10 @@ func _impact_offset() -> Vector2:
 
 func _nearest(reach: float, preferred_offset := Vector2.ZERO) -> Node2D:
 	var best: Node2D
+	var return_target: Node2D
+	var return_score := INF
 	var nearest_squared := INF
+	var inner := attack.minimum_reach()
 	for node: Node in get_tree().get_nodes_in_group(&"ink_enemies"):
 		var enemy: Node2D = node as Node2D
 		if enemy == null or enemy.is_queued_for_deletion():
@@ -307,16 +310,29 @@ func _nearest(reach: float, preferred_offset := Vector2.ZERO) -> Node2D:
 			continue
 		var squared := offset.length_squared()
 		var hurt_radius: float = enemy.call(&"hurt_radius") if enemy.has_method(&"hurt_radius") else 0.0
-		if squared > (reach + hurt_radius) * (reach + hurt_radius):
+		# A fish travels along a curve, so its path budget cannot also
+		# promise a hit on a target just grazing the outer range circle.
+		var outer := reach if attack.form == GridPatternRecognizer.Form.FISH else reach + hurt_radius
+		if squared > outer * outer:
+			continue
+		if inner > hurt_radius and squared < (inner - hurt_radius) * (inner - hurt_radius):
+			# Prefer a target in front of the release point. The rotating
+			# return can still clip a closer target as the thrower moves.
+			if attack.mode == WorkshopSliceConfig.Mode.BOOMERANG and score < return_score:
+				return_target = enemy
+				return_score = score
 			continue
 		if attack.mode in [WorkshopSliceConfig.Mode.HAMMER, WorkshopSliceConfig.Mode.PROJECTILES, WorkshopSliceConfig.Mode.PULSE]:
 			var impact := attack.beats[0].origin.length()
 			var minimum := impact - attack.reach if attack.mode == WorkshopSliceConfig.Mode.HAMMER else impact + attack.star_radius
-			if sqrt(squared) + hurt_radius < minimum:
+			# A pulse tests the direction to the hurtbox center. A target
+			# behind the pupil cannot be hit even if its rim overlaps it.
+			var margin := 0.0 if attack.mode == WorkshopSliceConfig.Mode.PULSE else hurt_radius
+			if sqrt(squared) + margin < minimum:
 				continue
 		best = enemy
 		nearest_squared = score
-	return best
+	return best if best != null else return_target
 
 
 func _strike(beat: WorkshopAttack.Beat) -> void:

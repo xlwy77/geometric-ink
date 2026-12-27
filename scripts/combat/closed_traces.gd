@@ -45,8 +45,8 @@ static func sample(frame: Frame, weapon: WorkshopAttack, t: float, target: Vecto
 				frame.line(target + end - spread, target - end + spread, 5.5)
 		Form.LANTERN:
 			frame.window = mini(2, int(3.0 * t))
-			var wick := hand + forward.rotated(t * TAU) * 0.68
-			frame.dot(wick, weapon.reach * (0.28 + 0.10 * absf(cos(t * 3.0 * PI))))
+			var wick := hand + forward.rotated(t * TAU) * WorkshopAttack.LANTERN_ORBIT
+			frame.dot(wick, weapon.reach * (WorkshopAttack.LANTERN_RADIUS + WorkshopAttack.LANTERN_FLARE * absf(cos(t * 3.0 * PI))))
 		Form.CROWN:
 			if t < 0.6:
 				for sign_y in [-1.0, 1.0]:

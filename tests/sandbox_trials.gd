@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless sandbox comparison, outside the routine regression suite.
 ## godot --headless --fixed-fps 60 --script res://tests/sandbox_trials.gd -- --seconds=90 --start=0 --count=20 --path=clockwise
-## Use --pair=12,18 instead of start/count for one two-weapon trial.
+## Use --pair=12,18 or --pair=12,18,25,38 instead of start/count for one loadout.
+## Ink includes only the reference drawings, never slot expansion charges.
 ## Indices are GridPatternRecognizer.Form minus one. Each row is cumulative.
 ## For a single hammer, count impact frames with no damage. "brake" releases
 ## movement during the wind-up on the same route as "clockwise".
@@ -40,18 +41,20 @@ func _run() -> void:
 		quit(1)
 		return
 	var trials := []
-	if options.pair != "":
+	if options.pair != "" or "--pair=" in OS.get_cmdline_user_args():
 		var pair: PackedStringArray = options.pair.split(",")
-		if pair.size() != 2:
-			push_error("Expected --pair=INDEX,INDEX")
+		if pair.size() < 2 or pair.size() > WorkshopDraft.MAX_CAPACITY.x:
+			push_error("Expected 2 to %d weapon indices in --pair" % WorkshopDraft.MAX_CAPACITY.x)
 			quit(1)
 			return
+		var selected: Array[int] = []
 		for index in pair:
 			if not index.is_valid_int() or int(index) < 0 or int(index) >= WorkshopForms.PROFILES.size():
 				push_error("Invalid weapon index: " + index)
 				quit(1)
 				return
-		trials.append([int(pair[0]), int(pair[1])])
+			selected.append(int(index))
+		trials.append(selected)
 	else:
 		for i in range(start, mini(start + count, WorkshopForms.PROFILES.size())):
 			trials.append([i])
@@ -64,6 +67,7 @@ func _run() -> void:
 		var labels := PackedStringArray()
 		var ids := PackedStringArray()
 		var cost := 0
+		var weight := 0
 		for index in indices:
 			var lines := _lines(index + 1, game.config.board)
 			var facts := GridPatternRecognizer.recognize(lines, game.config.board)
@@ -72,12 +76,21 @@ func _run() -> void:
 				quit(1)
 				return
 			var attack := WorkshopAttack.resolve(game.config, facts, lines)
+			weight += game.config.board.slot_weights.get(facts.shape_id, 1)
+			if attack == null or weight > WorkshopDraft.MAX_CAPACITY.x:
+				push_error("Unavailable or overweight trial loadout: " + str(indices))
+				quit(1)
+				return
 			loadout.append(attack)
 			labels.append(attack.title)
 			ids.append(str(index))
 			for line in lines:
 				cost += game.config.board.stroke_cost(line)
 		game.player.rack.set_loadout(game.player, loadout, game.player_effects)
+		if game.player.rack.equipped_weapons().size() != indices.size():
+			push_error("Failed to equip every trial weapon: " + str(indices))
+			quit(1)
+			return
 		await physics_frame
 		game.set_streaming(true)
 		var clockwise := path != "counter"

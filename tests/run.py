@@ -34,8 +34,10 @@ def run(engine, project, logs, name, args, expected=0):
     output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
     if log.is_file():
         output = log.read_text(encoding="utf-8", errors="replace")
-    if result.returncode != expected or "SCRIPT ERROR:" in output:
+    if result.returncode != expected or "SCRIPT ERROR:" in output or (expected == 0 and "ERROR:" in output):
         raise RuntimeError(f"{name} exited with {result.returncode}\n{output}")
+    for warning in re.findall(r"^WARNING:.*", output, re.MULTILINE):
+        print(f"{name} {warning}", flush=True)
     return output
 
 
@@ -53,7 +55,7 @@ def check_tool_isolation(engine, scratch):
     output = run(engine, project, scratch, "isolated-library", [*args, "res://scenes/weapon_shape_library.tscn"])
     if "JSON parse error" in output or not (project / "design/weapon_shapes").is_dir():
         raise RuntimeError(f"shape library failed to initialize independently\n{output}")
-    for scene in ("main_menu", "workshop_game", "weapon_sandbox", "game"):
+    for scene in ("main_menu", "workshop_game", "inkhouse_trial", "weapon_sandbox", "game"):
         output = run(engine, project, scratch, "isolated-" + scene, [*args, f"res://scenes/{scene}.tscn"], expected=1)
         if "patterns/slice.json" not in output or "JSON parse error" not in output:
             raise RuntimeError(f"{scene} did not diagnose the invalid rule file\n{output}")

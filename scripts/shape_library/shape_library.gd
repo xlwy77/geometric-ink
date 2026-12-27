@@ -279,6 +279,11 @@ func _refresh_identity() -> void:
 
 
 func _status(message: String, is_error: bool = false) -> void:
+	# The M2 card is preserved in both the project and the standalone
+	# references. Clarify its old fallback without loading the game catalog.
+	if not is_error and "M2 规则卡" in _original.get("tags", []) \
+			and _original.get("binding", {}).get("form") == "FALLBACK_HAMMER":
+		message += "\nM2 历史示例。现在正方形会生成环盾，想画不规则重锤可试试只有一条斜边的梯形。"
 	%StatusLabel.text = message
 	%StatusLabel.tooltip_text = message
 	%StatusLabel.add_theme_color_override(&"font_color", ERROR if is_error else MUTED)

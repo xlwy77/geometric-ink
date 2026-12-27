@@ -159,7 +159,25 @@ func _run() -> void:
 	await _test_refresh_and_conflict(first_id)
 	await _test_share_drawing(first_id)
 	await _test_reference_drawing(first_id)
+	_test_historical_fallback(first_id)
 	await _finish()
+
+
+func _test_historical_fallback(id: String) -> void:
+	var card := _by_id(id)
+	card.tags = ["M2 规则卡", "有环图保底"]
+	card.binding = {"form": "FALLBACK_HAMMER"}
+	card.description = "旧正方示例。"
+	var status := _control("StatusLabel") as Label
+	for prefix in ["", "reference:"]:
+		card.id = prefix + id
+		library._open_shape(card)
+		_check("环盾" in status.text and "梯形" in status.text
+			and (_control("DescriptionEdit") as TextEdit).text == card.description and not library._dirty(),
+			"the old square card explains today's fallback without editing either source")
+	card.binding = {"form": "STICK", "pattern_id": "pattern.line"}
+	library._open_shape(card)
+	_check("环盾" not in status.text, "other M2 cards never inherit the square notice")
 
 
 func _test_drawing_area() -> void:

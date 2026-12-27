@@ -6,6 +6,11 @@ signal effective_use(source: WorkshopAttack)
 
 const GRIP_RADIUS: float = 32.0
 const MAX_HELD_SPAN := 36.0
+const MOON_CORE := 0.40
+const MOON_RIB := 4.0
+const LANTERN_ORBIT := 0.68
+const LANTERN_RADIUS := 0.28
+const LANTERN_FLARE := 0.10
 const CHOP_LIFT := 0.67
 const PAPER_RIM: float = 2.4
 const House = preload("res://scripts/progression/crafting/inkhouse_recipe.gd")
@@ -67,6 +72,7 @@ var hammer_raised_at: float
 var _tip: Vector2
 var _flight_pivot: Vector2
 var _turn_spin: float
+var _inner_edge := 0.0
 
 
 func report_use() -> void:
@@ -118,7 +124,13 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 		if result.mode in [WorkshopSliceConfig.Mode.SWEEP, WorkshopSliceConfig.Mode.SPLIT_SWEEP, WorkshopSliceConfig.Mode.CANOPY]:
 			result._measure_sweep()
 		else:
-			result.reach = profile.reach * result.span / profile.base_span * effect_scale
+			var factor := result.span / profile.base_span
+			# Large projected fields gain reach at a decreasing rate. Leave the
+			# physical ink, raw span, price and timing on their original scales.
+			if result.mode in [WorkshopSliceConfig.Mode.TRACE, WorkshopSliceConfig.Mode.POLYGON] and factor > 1.0:
+				var extra := factor - 1.0
+				factor = 1.0 + extra / (1.0 + 1.4 * extra)
+			result.reach = profile.reach * factor * effect_scale
 	if result.mode == WorkshopSliceConfig.Mode.POLYGON:
 		result.guard_time = profile.guard_time
 		result.effect_radius = result.reach
@@ -200,6 +212,10 @@ static func resolve(config: WorkshopSliceConfig, identified: GridPatternRecogniz
 			result._add_beat(profile.windup, 0.0, 0.0, result.catch_pose() * result._flight_pivot)
 		_:
 			result._add_beat(profile.windup, 0.0, half)
+	if result.mode in [WorkshopSliceConfig.Mode.SWEEP, WorkshopSliceConfig.Mode.THRUST, WorkshopSliceConfig.Mode.BOOMERANG]:
+		result._measure_inner_edge()
+	elif result.mode == WorkshopSliceConfig.Mode.CLEAVE:
+		result._inner_edge = maxf(0.0, GRIP_RADIUS - result.effect_radius)
 	return result
 
 
@@ -340,6 +356,16 @@ func _measure_sweep() -> void:
 			sweep_edge_angle = point.angle()
 
 
+func _measure_inner_edge() -> void:
+	# The smallest forward projection bounds the inner radius of a
+	# rotating stroke too. A slanted tooth can extend behind the grip.
+	var pose := catch_pose() if mode == WorkshopSliceConfig.Mode.BOOMERANG else _swing_pose(0.0)
+	var edge := INF
+	for i in endpoints.size():
+		edge = minf(edge, (pose * endpoints[i]).x - widths[i >> 1] * 0.5)
+	_inner_edge = maxf(0.0, edge)
+
+
 static func _head_radius(strokes: Array[BoardStroke], identified: GridPatternRecognizer.MatchResult,
 		px_per_grid: float) -> float:
 	var grip := Vector2i(identified.hammer_grip)
@@ -401,6 +427,22 @@ func action_duration() -> float:
 	return beats[-1].at + sweep_time + guard_time + recovery
 
 
+## Inner edge of a cast at rest. A throw can still hit on the return.
+func minimum_reach() -> float:
+	match form:
+		GridPatternRecognizer.Form.MOON:
+			return maxf(0.0, reach * MOON_CORE - MOON_RIB)
+		GridPatternRecognizer.Form.LANTERN:
+			return reach * (LANTERN_ORBIT - LANTERN_RADIUS - LANTERN_FLARE)
+		GridPatternRecognizer.Form.SUN:
+			return maxf(0.0, reach * 0.16 - 6.0)
+		GridPatternRecognizer.Form.ROTOR:
+			return maxf(0.0, reach * 0.20 - 4.5)
+		GridPatternRecognizer.Form.STAIR:
+			return reach * (1.0 / 3.0 - 0.21)
+	return _inner_edge
+
+
 func acquisition_reach() -> float:
 	return reach + beats[0].origin.x + star_radius
 
@@ -410,6 +452,8 @@ func range_label() -> String:
 		return "屋门射程 %.0f px" % reach
 	match mode:
 		WorkshopSliceConfig.Mode.TRACE:
+			if minimum_reach() > 0.0:
+				return "索敌 %.0f–%.0f px · %.2f 秒" % [minimum_reach(), reach, duration]
 			return "施放距离 %.0f px · %.2f 秒" % [reach, duration]
 		WorkshopSliceConfig.Mode.POLYGON:
 			if form == GridPatternRecognizer.Form.RECTANGLE:
