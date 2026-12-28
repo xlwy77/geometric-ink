@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="blueprint-sha256" content="62af16fe1498c9b3f3270b828213840d1f11b039947888364d48daebdc9a6410">
+<meta name="blueprint-sha256" content="ea009ba55f00f5b6e167ab2880f7ccbe96bcd4d7a336630742d2eff325126ac7">
 <title>《几何墨迹》总设计蓝图 v2.1</title>
 <style>
 :root{color-scheme:light;--ink:#212c2a;--sub:#4c5c58;--teal:#16554e;--link:#115a55;--line:#c8cec5;--paper:#fcfbf3;--orange:#c95637;--rule-bg:#f0f3e8}
@@ -87,7 +87,7 @@ body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
 <div class="finder" hidden><label><input id="query" type="search" aria-label="搜索蓝图全文" placeholder="搜索标题或正文"></label></div>
 <div id="result-status" role="status"></div><nav id="results" aria-label="搜索结果" hidden></nav>
 <nav id="chapter-nav" aria-label="目录"><a href="#当前进度与验证"><span>01</span>当前进度与验证</a><a href="#开发顺序"><span>02</span>开发顺序</a><a href="#m3-首项武器形态库"><span>03</span>M3 首项｜武器形态库</a><a href="#游戏基调与武器构思"><span>04</span>游戏基调与武器构思</a><a href="#模块-1十五波长局m4-目标"><span>05</span>模块 1｜十五波长局（M4 目标）</a><a href="#模块-2自由画板战斗手感与四阶成长"><span>06</span>模块 2｜自由画板、战斗手感与四阶成长</a><a href="#模块-3局外发现与重玩"><span>07</span>模块 3｜局外发现与重玩</a><a href="#模块-4json-配置契约与实例模型"><span>08</span>模块 4｜JSON 配置契约与实例模型</a><a href="#模块-5目标目录状态流与独立试笔沙盒"><span>09</span>模块 5｜目标目录、状态流与独立试笔沙盒</a><a href="#模块-6分阶段验收"><span>10</span>模块 6｜分阶段验收</a><a href="#待定事项与交接"><span>11</span>待定事项与交接</a></nav></details></aside>
-<main class="main" id="opening"><div class="intro"><p><strong>M3 3.18 第三阶段整体验收，武器平衡与系统稳定性优化</strong> · 本地 Git 标签 <code>3.18</code></p>
+<main class="main" id="opening"><div class="intro"><p><strong>M3 3.18 第三阶段整体验收，武器平衡与系统稳定性优化</strong> · <a href="https://github.com/xlwy77/geometric-ink/tree/3.18">GitHub 标签 <code>3.18</code></a> · 封板提交 <code>dc79be5</code></p>
 <p><strong>封板范围。</strong> 60 份原稿，54 种独立轮廓，56 个命名实战范本。全部范本在正式工作台逐一识别、付费、装备并有效命中或拦弹。修复连环扣不等距、交叉星拆笔、镜像补画、损坏文件保护、近距空转、过大场域和工具提示对比度。基础伤害、冷却、每格墨价与近战尺寸保持不变。四波、试笔沙盒、独立墨屋试炼、旧六波和开发工具均已回归。</p>
 <p><strong>验证。</strong> 独立工程通过 37 套、13,599 项断言和启动隔离。对照原有 132 局，复跑 132 局并补做 60 局固定条件测试。正常收入完成三条四波路线，含从两栏扩至四持。两种分辨率各 150 秒图形压力、600 秒模拟压力、工程外 Windows 单文件启动与墨屋操作通过。包内资源另通过 15 套、11,422 项断言。全高清压力样本最长帧 95.08 ms，待复核卡顿、真人手感与外机兼容性。无已知未解决 P0、P1。</p>
 <p><a href="history/M3阶段测试文档/M3-3.18-整体验收报告.md" title="仓库文件 · history/M3阶段测试文档/M3-3.18-整体验收报告.md">验收报告</a> · <a href="history/M3阶段测试文档/M3-3.18-武器平衡性测试报告.md" title="仓库文件 · history/M3阶段测试文档/M3-3.18-武器平衡性测试报告.md">平衡与数据</a> · <a href="history/M3阶段测试文档/M3-3.18-问题修复记录.md" title="仓库文件 · history/M3阶段测试文档/M3-3.18-问题修复记录.md">修复记录</a> · <a href="history/M3阶段测试文档/M3-3.18-真人试玩检查清单.md" title="仓库文件 · history/M3阶段测试文档/M3-3.18-真人试玩检查清单.md">真人试玩清单</a></p>
@@ -497,7 +497,7 @@ body.js #results[hidden],body.js #chapter-nav[hidden]{display:none}
 </tr>
 </tbody>
 </table>
-</div><p><strong>下一次接手从这里开始。</strong> 先由项目作者试玩 <code>builds/GeometryInk-M3.18.exe</code>。本地封板，未推送。等待明确反馈与发布决定，暂停自动开发，不进入 M4。</p>
+</div><p><strong>下一次接手从这里开始。</strong> 3.9 至 3.18 的阶段提交和对应标签已推送到 GitHub。等待项目作者试玩 <code>builds/GeometryInk-M3.18.exe</code>，试玩反馈及相应修改归入后续版本。保留 3.18 封板内容，暂停自动开发，不进入 M4。</p>
 <p><strong>自由融合验收（12 月 13 日）。</strong> <a href="../scripts/progression/workshop/workshop_join.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_join.gd">几何与推荐</a>、<a href="../scripts/ui/workshop_fusion.gd" title="仓库文件 · ../scripts/ui/workshop_fusion.gd">融合预览</a>和<a href="../scripts/progression/workshop/workshop_draft.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_draft.gd">草稿提交</a>复用现有账本。首轮<a href="../tests/workshop_fusion_ui_test.gd" title="仓库文件 · ../tests/workshop_fusion_ui_test.gd">鼠标回归</a>通过 29 项，覆盖武器与素材的三种配对、原位冲突、手动拖动和推荐、取消、撤销、应用和跨波重开。<a href="../tests/workshop_fusion_test.gd" title="仓库文件 · ../tests/workshop_fusion_test.gd">模型回归</a>通过 35 项，覆盖历史笔画和旋转后恢复。已在 1280×720 实机检查融合前后界面。</p>
 <p><strong>共享画板验收（12 月 13 日）。</strong> <a href="../scripts/ui/workshop_grid.gd" title="仓库文件 · ../scripts/ui/workshop_grid.gd">共享画板</a>、<a href="../scripts/ui/workshop_slots.gd" title="仓库文件 · ../scripts/ui/workshop_slots.gd">栏位与拖放</a>、<a href="../scripts/progression/workshop/workshop_draft.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_draft.gd">六栏草稿</a>、<a href="../scripts/progression/workshop/workshop_ledger.gd" title="仓库文件 · ../scripts/progression/workshop/workshop_ledger.gd">统一账本</a>及<a href="../scripts/weapons/weapon_rack.gd" title="仓库文件 · ../scripts/weapons/weapon_rack.gd">武器架</a>已用于正式四波和沙盒。Godot 4.7.2 全部 14 套、671 项断言及启动隔离检查通过。新 EXE 已在工程外独立启动，读取包内资源复跑<a href="../tests/workshop_drag_test.gd" title="仓库文件 · ../tests/workshop_drag_test.gd">鼠标拖放</a>、<a href="../tests/dual_loadout_test.gd" title="仓库文件 · ../tests/dual_loadout_test.gd">双武器</a>和<a href="../tests/workshop_loadout_test.gd" title="仓库文件 · ../tests/workshop_loadout_test.gd">六栏结算</a>共 123 项。覆盖六件重叠点选、单件移动与收起、边界吸附、换栏、撤销、取消、跨波恢复、平移零费用与双持分别命中。已查看 1920×1080 与 1280×720 的实机画面。全高清下中央画板区域约 870×642 像素，格距约 91 像素。<a href="specs/m3-workshop-loadout.png" title="仓库文件 · specs/m3-workshop-loadout.png">上一版六栏截图</a>保留供对照。当前无开发阻塞。</p>
 <p><strong>武器尺寸验收（12 月 11 日）。</strong> Godot 4.7.2 完整通过 11 套、511 项自动检查及启动隔离检查。沙盒从初始两格棍补四笔成锤，原棍与新柄同为 60 像素，新增的一格头厚使握点到锤头远边达到 90 像素。木桩中心稍远于棍尖、近侧能碰到笔迹时仍可命中。另已核对锤击圈的内外边界、旋转与换序、加长手柄、放大锤头、回旋镖飞行中的真实笔迹，以及全局格距翻倍时的表现。实际渲染的画板在两栏使用同一标尺。正式四波回归跑满 72 秒。</p>
